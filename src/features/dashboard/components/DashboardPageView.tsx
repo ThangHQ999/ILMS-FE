@@ -1,100 +1,187 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/auth';
-import { useUserRole } from '@/hooks/useUserRole';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
-import { useDashboardMode } from '../hooks/useDashboardMode';
-import { useDashboardData } from '../hooks/useDashboardData';
-import { DashboardSidebar } from './DashboardSidebar';
+import {
+  useAgenda,
+  useAttention,
+  useDashboardClasses,
+  useSessionsOn,
+  useTeachingQueue,
+} from '../hooks/useOverview';
+import { availableViews, groupClasses, resolveView, sessionsForClasses, toLocalDate } from '../utils/overview';
 import { DashboardHeader } from './DashboardHeader';
-import { AnalyticsView } from './AnalyticsView/AnalyticsView';
-import { FocusView } from './FocusView/FocusView';
-import { TeacherOverviewView } from './TeacherOverview/TeacherOverviewView';
+import { DashboardSidebar } from './DashboardSidebar';
+import { TeacherCreateAnnouncementModal } from './TeacherCreateAnnouncementModal';
+import { GradesCard, TodoCard } from './overview/AgendaCards';
+import { AttentionCard } from './overview/AttentionCard';
+import { Block } from './overview/Block';
+import { MyClassesCard } from './overview/MyClassesCard';
+import { NotificationsCard } from './overview/NotificationsCard';
+import { TeachingQueueCard, UpcomingCard } from './overview/TeachingQueueCard';
+import { TodayCard } from './overview/TodayCard';
 
-export function DashboardPageView() {
-  const t = useTranslations('dashboard');
+const ACTION_CLASS =
+  'rounded-full px-5 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+interface DashboardPageViewProps {
+  /** Study suggestions belong to another feature, so the route composes them in. */
+  reviewSlot?: ReactNode;
+}
+
+export function DashboardPageView({ reviewSlot }: DashboardPageViewProps) {
+  const t = useTranslations('dashboard.overview');
+  const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { data: user } = useCurrentUser();
-  const { isTeacher } = useUserRole();
-  const { isFocus, toggleMode, switchMode } = useDashboardMode();
-  const { analytics, competency, aiInsight, courses, aiTasks, isLoading } = useDashboardData();
+  const [isCollapsed, setIsCollapsed] = useSidebarCollapsed();
+  const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
+  const userId = user?.id ? String(user.id) : undefined;
+  const fullName = `${user?.lastName ?? ''} ${user?.firstName ?? ''}`.trim();
+  const today = new Date();
 
-  const handleToggleSidebarCollapse = useCallback(() => {
-    setIsSidebarCollapsed((prev) => !prev);
-  }, [setIsSidebarCollapsed]);
+  const classes = useDashboardClasses(userId);
+  const groups = groupClasses(classes.data ?? []);
+  const views = availableViews(groups);
+  const view = resolveView(searchParams.get('view'), views);
+  const isTeaching = view === 'teaching';
 
-  const userFullName =
-    user?.firstName || user?.lastName
-      ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
-      : '';
-
-  const isDataReady =
-    !isLoading && analytics && competency && aiInsight && courses && aiTasks;
+  const sessions = useSessionsOn(userId, toLocalDate(today));
+  const hasLearning = groups.learning.length > 0 && !isTeaching;
+  const agenda = useAgenda(userId, hasLearning);
+  const queue = useTeachingQueue(userId, isTeaching);
+  const attention = useAttention(userId, isTeaching);
+  const agendaState = {
+    agenda: agenda.data,
+    isLoading: agenda.isPending,
+    isError: agenda.isError,
+    onRetry: () => void agenda.refetch(),
+  };
+  const queueState = {
+    queue: queue.data,
+    isLoading: queue.isPending,
+    isError: queue.isError,
+    onRetry: () => void queue.refetch(),
+  };
 
   return (
-    <div className="min-h-screen bg-[#E1E5EA] dark:bg-[#131314] text-[#1F1F1F] dark:text-[#E3E3E3] antialiased font-sans selection:bg-[#D3E3FD] selection:text-[#041E49] dark:selection:bg-[#0842A0] dark:selection:text-white">
-      {/* Dynamic Sidebar (80px in Focus Mode, 80px/260px in Analytics Mode) */}
-      <DashboardSidebar
-        isFocus={isFocus}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={handleToggleSidebarCollapse}
+    <div className="min-h-screen bg-background text-foreground">
+      <DashboardSidebar isFocus={false} isCollapsed={isCollapsed} onToggleCollapse={() => setIsCollapsed(!isCollapsed)} />
+      <DashboardHeader
+        isFocus={false}
+        showFocusMode={false}
+        showRoleSwitcher={false}
+        isSidebarCollapsed={isCollapsed}
+        onToggleMode={() => {}}
+        userFullName={fullName}
       />
-
-      {/* Main Container */}
-      <div
-        className={`transition-all duration-300 pl-0 ${
-          isFocus || isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
-        }`}
-      >
-        {/* Dynamic Header */}
-        <DashboardHeader
-          isFocus={isFocus}
-          isSidebarCollapsed={isSidebarCollapsed}
-          onToggleMode={toggleMode}
-          userFullName={userFullName}
-        />
-
-        {/* Dynamic Content View */}
-        <main
-          className={`w-full min-h-screen transition-all duration-300 ${isFocus ? 'pt-14' : 'pt-16'
-            }`}
-        >
-          {!isDataReady ? (
-            <div className="p-6 space-y-6 max-w-7xl mx-auto animate-pulse">
-              <div className="h-44 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="h-28 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-                <div className="h-28 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-                <div className="h-28 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-                <div className="h-28 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="h-96 lg:col-span-8 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-                <div className="h-96 lg:col-span-4 rounded-3xl bg-slate-200/70 dark:bg-[#1E1F20]" />
-              </div>
-            </div>
-          ) : isTeacher ? (
-            <div className="p-4 sm:p-6 lg:p-8">
-              <TeacherOverviewView />
-            </div>
-          ) : isFocus ? (
-            <FocusView userFullName={userFullName} aiTasks={aiTasks!} />
-          ) : (
-            <AnalyticsView
-              userFullName={userFullName}
-              onSwitchToFocus={() => switchMode('focus')}
-              stats={analytics!}
-              heatmap={competency!.heatmap}
-              pillars={competency!.pillars}
-              insight={aiInsight!}
-              courses={courses!}
-            />
+      <main className={`mx-auto max-w-7xl space-y-5 px-4 pb-16 pt-20 sm:px-8 ${isCollapsed ? 'lg:pl-24' : 'lg:pl-72'}`}>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-bold">{t('greeting', { name: fullName })}</h1>
+            <p className="text-sm text-muted-foreground">
+              {new Intl.DateTimeFormat(locale, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(today)}
+            </p>
+          </div>
+          {views.length > 1 && (
+            <nav aria-label={t('viewsLabel')} className="inline-flex gap-1 rounded-full bg-surface p-1">
+              {views.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-current={item === view ? 'page' : undefined}
+                  onClick={() => router.replace(`${pathname}?view=${item}`, { scroll: false })}
+                  className={`${ACTION_CLASS} ${item === view ? 'bg-primary text-primary-foreground' : ''}`}
+                >
+                  {t(item)}
+                </button>
+              ))}
+            </nav>
           )}
-        </main>
-      </div>
+        </header>
+
+        {!classes.data || views.length === 0 ? (
+          <Block
+            id="dashboard-start"
+            title={t('startTitle')}
+            isLoading={classes.isPending}
+            isError={classes.isError}
+            onRetry={() => void classes.refetch()}
+          >
+            <p className="text-sm text-muted-foreground">{t('noClasses')}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link className={`${ACTION_CLASS} bg-primary text-primary-foreground`} href="/classes">
+                {t('joinClass')}
+              </Link>
+              <Link className={`${ACTION_CLASS} bg-background`} href="/classes/create">
+                {t('createClass')}
+              </Link>
+            </div>
+          </Block>
+        ) : (
+          <>
+            {isTeaching && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Link className={`${ACTION_CLASS} bg-primary text-primary-foreground`} href="/assignments">
+                  {t('manageAssessments')}
+                </Link>
+                <button type="button" className={`${ACTION_CLASS} bg-surface`} onClick={() => setIsAnnouncementOpen(true)}>
+                  {t('createAnnouncement')}
+                </button>
+                <span role="status" className="text-sm">
+                  {notice}
+                </span>
+              </div>
+            )}
+            <div className="grid items-start gap-5 lg:grid-cols-12">
+              <div className="min-w-0 space-y-5 lg:col-span-8">
+                {isTeaching ? (
+                  <>
+                    <TeachingQueueCard {...queueState} />
+                    <AttentionCard
+                      attention={attention.data}
+                      isLoading={attention.isPending}
+                      isError={attention.isError}
+                      onRetry={() => void attention.refetch()}
+                    />
+                    <UpcomingCard {...queueState} />
+                  </>
+                ) : (
+                  <>
+                    <TodoCard {...agendaState} />
+                    {reviewSlot}
+                  </>
+                )}
+              </div>
+              <div className="min-w-0 space-y-5 lg:col-span-4">
+                <TodayCard
+                  sessions={sessionsForClasses(sessions.data ?? [], groups[view])}
+                  isTeaching={isTeaching}
+                  isLoading={sessions.isPending}
+                  isError={sessions.isError}
+                  onRetry={() => void sessions.refetch()}
+                />
+                {!isTeaching && <GradesCard {...agendaState} />}
+                <NotificationsCard userId={userId} />
+              </div>
+            </div>
+            <MyClassesCard classes={groups[view]} isTeaching={isTeaching} />
+          </>
+        )}
+      </main>
+      <TeacherCreateAnnouncementModal
+        isOpen={isAnnouncementOpen}
+        onClose={() => setIsAnnouncementOpen(false)}
+        onSuccess={setNotice}
+      />
     </div>
   );
 }

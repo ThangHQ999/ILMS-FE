@@ -13,3 +13,6 @@ export { useStudentMastery } from './hooks/useStudentMastery';
 export { getClassGaps, getClassHeatmap, getStudentMastery } from './services/mastery.service';
 export * from './schemas/mastery.schema';
 export { compareByMastery, getMasteryLevel, MASTERY_LEVELS } from './utils/mastery-level';
+export { ReviewHubCard } from './components/student/ReviewHubCard';
+export { ScopeSelect } from './components/student/ScopeSelect';
+export { useStudentClasses, useStudentCourses } from './hooks/useEnrollment';

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
 import { DashboardPageView } from '@/features/dashboard';
+import { ReviewSlot } from './ReviewSlot';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -16,5 +17,9 @@ export default function DashboardPage() {
     }
   }, [isLoading, isError, user, router]);
 
-  return <DashboardPageView />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <DashboardPageView reviewSlot={<ReviewSlot />} />
+    </Suspense>
+  );
 }
