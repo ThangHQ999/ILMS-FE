@@ -258,7 +258,7 @@ export function ClassSettingsTab({
   // 4. COPY DIRECT ENROLLMENT LINK
   const handleCopyDirectLink = () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ilms.edu.vn';
-    const link = `${origin}/classes/join?code=${encodeURIComponent(enrollmentKey)}`;
+    const link = `${origin}/classes?code=${encodeURIComponent(enrollmentKey)}`;
     navigator.clipboard.writeText(link).catch(() => {});
     showToast('Đã sao chép liên kết ghi danh trực tiếp!');
   };

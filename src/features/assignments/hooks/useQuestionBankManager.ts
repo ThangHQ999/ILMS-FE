@@ -212,8 +212,9 @@ export function usePushToAssessment() {
       const label = vars.kind === 'QUIZ' ? 'Quiz' : 'Bài kiểm tra';
       toast.success(`Đã thêm ${vars.questionIds.length} câu hỏi vào ${label}`);
     },
-    onError: () => {
-      toast.error('Không thể đưa câu hỏi vào đề. Vui lòng thử lại.');
+    // The backend's reason (published, started, duplicate) tells the user what to do next.
+    onError: (error) => {
+      toast.error(error.message || 'Không thể đưa câu hỏi vào đề. Vui lòng thử lại.');
     },
   });
 }

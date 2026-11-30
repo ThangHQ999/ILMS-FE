@@ -355,6 +355,11 @@ export async function joinClassByCode(classCode: string): Promise<unknown> {
   return data.data ?? data;
 }
 
+/** Endpoint: POST /api/v1/classes/invitations/accept */
+export async function acceptClassInvitation(token: string): Promise<void> {
+  await api.post('/classes/invitations/accept', { token });
+}
+
 /**
  * Get KPI overview summary for classes.
  * Endpoint: GET /api/v1/classes/kpi-summary

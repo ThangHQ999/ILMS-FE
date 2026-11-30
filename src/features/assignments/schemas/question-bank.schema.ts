@@ -156,6 +156,8 @@ export interface BankCourseOption {
 }
 
 export interface TargetAssessmentOption {
+  /** Its questions can no longer change. */
+  locked: boolean;
   id: string;
   title: string;
   kind: 'QUIZ' | 'EXAM';

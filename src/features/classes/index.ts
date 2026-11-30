@@ -29,6 +29,7 @@ export { TeacherClasses } from './components/TeacherClasses';
 export * from './components/StudentClassListView';
 export * from './components/FacultyClassListView';
 export * from './components/JoinClassModal';
+export * from './components/AcceptInvitationView';
 export * from './components/detail/ClassDetailPageView';
 export * from './components/detail/StudentDetailDrawer';
 export * from './components/detail/InviteMemberModal';

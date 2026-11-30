@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
 import { ClassListPageView } from '@/features/classes';
+import { buildLoginRedirectUrl } from '@/lib/auth-redirect';
 
 export default function ClassesPage() {
   const router = useRouter();
@@ -11,7 +12,7 @@ export default function ClassesPage() {
 
   useEffect(() => {
     if (!isLoading && (isError || !user)) {
-      router.replace('/login');
+      router.replace(buildLoginRedirectUrl(`${window.location.pathname}${window.location.search}`));
     }
   }, [isLoading, isError, user, router]);
 

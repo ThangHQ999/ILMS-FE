@@ -393,6 +393,17 @@ export async function getClassCoursesForBank(classId: string): Promise<BankCours
 }
 
 /**
+ * Mirrors the backend: questions of a published quiz or exam cannot change, nor those of a started exam.
+ * Server times carry no zone and are Vietnam time.
+ */
+export function isLocked(kind: 'QUIZ' | 'EXAM', item: Record<string, unknown>, now = Date.now()): boolean {
+  if (item.isPublished === true) return true;
+  if (kind === 'QUIZ' || typeof item.startTime !== 'string' || !item.startTime) return false;
+  const zoned = /(?:Z|[+-]\d{2}:\d{2})$/i.test(item.startTime) ? item.startTime : `${item.startTime}+07:00`;
+  return Date.parse(zoned) <= now;
+}
+
+/**
  * Quizzes & Exams in a class for "Push to Assessment"
  */
 export async function getClassTargetAssessments(
@@ -422,6 +433,7 @@ export async function getClassTargetAssessments(
         title: String(rec.title ?? 'Quiz không tên'),
         kind: 'QUIZ',
         status: rec.status ? String(rec.status) : undefined,
+        locked: isLocked('QUIZ', rec),
       });
     }
   }
@@ -438,6 +450,7 @@ export async function getClassTargetAssessments(
         title: String(rec.title ?? 'Bài kiểm tra không tên'),
         kind: 'EXAM',
         status: rec.status ? String(rec.status) : undefined,
+        locked: isLocked('EXAM', rec),
       });
     }
   }

@@ -1731,6 +1731,7 @@
     "activatePath": "Activate Learning Path"
   },
   "classes": {
+    "classFull": "This class has reached its student limit.",
     "pageTitle": "Class Management",
     "pageSubtitle": "Multi-modal instructional and administrative workspace",
     "semester": "Semester 1 (2026-2027)",
@@ -4499,6 +4500,28 @@
       "EXPIRED": "Timed out",
       "WAITING_FOR_RESULTS": "Waiting for release"
     }
+  },
+  "classInvitation": {
+    "title": "Class invitation",
+    "description": "You are signed in as {email}. Accept to join the class.",
+    "accept": "Accept invitation",
+    "accepting": "Working",
+    "accepted": "Invitation accepted. If the class requires approval, you will get in once a teacher approves.",
+    "missingToken": "This invitation link is incomplete.",
+    "toClasses": "Go to classes",
+    "errors": {
+      "notFound": "Invitation not found.",
+      "processed": "This invitation has already been used.",
+      "expired": "This invitation has expired.",
+      "emailMismatch": "This invitation was sent to another email. Sign in with the invited account and open the link again.",
+      "classFull": "This class has reached its student limit.",
+      "generic": "Could not accept the invitation. Please try again."
+    }
+  },
+  "pushToAssessment": {
+    "none": "This class has no quiz or exam",
+    "noneOpen": "No assessment can still be edited",
+    "locked": "{count} published or started assessments are hidden because questions cannot be added."
   },
   "mastery": {
     "conceptPicker": {

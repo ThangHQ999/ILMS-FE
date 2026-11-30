@@ -1731,6 +1731,7 @@
     "activatePath": "Kích hoạt lộ trình học"
   },
   "classes": {
+    "classFull": "Lớp học đã đạt giới hạn số học sinh.",
     "pageTitle": "Quản lý Lớp học",
     "pageSubtitle": "Không gian quản trị & tương tác giảng dạy đa phương thức",
     "semester": "Học kỳ 1 (2026-2027)",
@@ -4499,6 +4500,28 @@
       "EXPIRED": "Hết giờ",
       "WAITING_FOR_RESULTS": "Chờ công bố"
     }
+  },
+  "classInvitation": {
+    "title": "Lời mời vào lớp học",
+    "description": "Bạn đang đăng nhập bằng {email}. Bấm chấp nhận để tham gia lớp.",
+    "accept": "Chấp nhận lời mời",
+    "accepting": "Đang xử lý",
+    "accepted": "Đã chấp nhận lời mời. Nếu lớp cần duyệt, bạn sẽ vào được sau khi giáo viên duyệt.",
+    "missingToken": "Đường dẫn lời mời không đầy đủ.",
+    "toClasses": "Đến danh sách lớp",
+    "errors": {
+      "notFound": "Không tìm thấy lời mời.",
+      "processed": "Lời mời này đã được sử dụng.",
+      "expired": "Lời mời đã hết hạn.",
+      "emailMismatch": "Lời mời này gửi cho email khác. Hãy đăng nhập bằng đúng tài khoản được mời rồi mở lại link.",
+      "classFull": "Lớp học đã đạt giới hạn số học sinh.",
+      "generic": "Chưa chấp nhận được lời mời. Vui lòng thử lại."
+    }
+  },
+  "pushToAssessment": {
+    "none": "Lớp này chưa có Quiz hoặc Bài kiểm tra",
+    "noneOpen": "Không còn đề nào sửa được",
+    "locked": "Đã ẩn {count} đề đã công bố hoặc đã bắt đầu, vì không thêm được câu hỏi."
   },
   "mastery": {
     "conceptPicker": {

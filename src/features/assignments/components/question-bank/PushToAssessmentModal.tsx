@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import type { BankClassOption } from '../../schemas/question-bank.schema';
 import {
@@ -41,22 +42,27 @@ export function PushToAssessmentModal({
 
   const { data: assessments = [], isLoading } = useClassTargetAssessments(selectedClassId);
   const pushMutation = usePushToAssessment();
+  const t = useTranslations('pushToAssessment');
+  const open = assessments.filter((a) => !a.locked);
+  const lockedCount = assessments.length - open.length;
 
   if (!isOpen) return null;
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
     if (!selectedAssessmentKey || questionIds.length === 0) return;
     const [kind, targetId] = selectedAssessmentKey.split('::') as ['QUIZ' | 'EXAM', string];
     if (!kind || !targetId) return;
 
-    await pushMutation.mutateAsync({
-      kind,
-      targetId,
-      questionIds,
-      pointPerQuestion: Math.max(0.25, pointPerQuestion),
-    });
-    onSuccess();
-    onClose();
+    // `mutate`, not `mutateAsync`: a refusal is reported by the hook and must not escape as a runtime error.
+    pushMutation.mutate(
+      { kind, targetId, questionIds, pointPerQuestion: Math.max(0.25, pointPerQuestion) },
+      {
+        onSuccess: () => {
+          onSuccess();
+          onClose();
+        },
+      }
+    );
   };
 
   return (
@@ -108,22 +114,25 @@ export function PushToAssessmentModal({
             </label>
             <CustomSelect
               value={selectedAssessmentKey}
-              disabled={!selectedClassId || isLoading || assessments.length === 0}
+              disabled={!selectedClassId || isLoading || open.length === 0}
               onChange={setSelectedAssessmentKey}
               options={
                 isLoading
                   ? [{ value: '', label: 'Đang tải danh sách đề...' }]
-                  : assessments.length === 0
-                    ? [{ value: '', label: 'Lớp này chưa có Quiz hoặc Bài kiểm tra' }]
+                  : open.length === 0
+                    ? [{ value: '', label: t(lockedCount > 0 ? 'noneOpen' : 'none') }]
                     : [
                         { value: '', label: 'Chọn Quiz hoặc Bài kiểm tra...' },
-                        ...assessments.map((a) => ({
+                        ...open.map((a) => ({
                           value: `${a.kind}::${a.id}`,
                           label: `[${a.kind === 'QUIZ' ? 'Quiz' : 'Bài kiểm tra'}] ${a.title}`,
                         })),
                       ]
               }
             />
+            {!isLoading && lockedCount > 0 && (
+              <p className="mt-1.5 text-xs text-[#444746] dark:text-[#C4C7C5]">{t('locked', { count: lockedCount })}</p>
+            )}
           </div>
 
           <div>

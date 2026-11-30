@@ -55,8 +55,10 @@ export function JoinClassModal({
         'Không thể tham gia lớp học. Vui lòng kiểm tra lại mã lớp.'
       );
       if (typeof err === 'object' && err !== null) {
-        const anyErr = err as { httpStatus?: number };
-        if (anyErr.httpStatus === 401) {
+        const anyErr = err as { httpStatus?: number; errorCode?: string };
+        if (anyErr.errorCode === 'CLASS_FULL') {
+          msg = t('classFull');
+        } else if (anyErr.httpStatus === 401) {
           msg = 'Bạn cần đăng nhập để tham gia lớp học!';
         } else if (anyErr.httpStatus === 404) {
           msg = 'Mã lớp không tồn tại hoặc đã bị khóa!';
