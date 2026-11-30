@@ -23,7 +23,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
   onKpiClick,
   activeKpi,
 }: ClassKpiStatsBarProps) {
-  const t = useTranslations('classes');
+  const t = useTranslations('classes.kpi');
 
   if (workspaceMode === 'student') {
     const hasGpa = typeof studentStats.gpa === 'number' && !isNaN(studentStats.gpa);
@@ -51,7 +51,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              LỚP ĐANG THEO HỌC
+              {t('studentEnrolledLabel')}
             </span>
             <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center transition-transform group-hover:scale-110">
               <span className="material-symbols-outlined text-[22px]">school</span>
@@ -63,7 +63,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
               {studentStats.enrolledClassesCount ?? 0}
             </span>
             <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              lớp tín chỉ
+              {t('studentEnrolledUnit')}
             </span>
           </div>
 
@@ -76,7 +76,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
               {hasEnrolled ? 'check_circle' : 'info'}
             </span>
             <span className="truncate">
-              {hasEnrolled ? 'Theo kế hoạch học tập hiện tại' : 'Chưa đăng ký lớp học nào'}
+              {hasEnrolled ? t('studentEnrolledActive') : t('studentEnrolledEmpty')}
             </span>
           </div>
         </div>
@@ -109,7 +109,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
               }`}
             >
               {hasTasks && <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />}
-              <span>BÀI TẬP CẦN NỘP</span>
+              <span>{t('studentTasksLabel')}</span>
             </span>
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 ${
@@ -133,7 +133,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
               {studentStats.upcomingAssignmentsCount ?? 0}
             </span>
             <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-              bài tập cần hoàn thành
+              {t('studentTasksUnit')}
             </span>
           </div>
 
@@ -149,8 +149,8 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
             </span>
             <span className="truncate font-semibold">
               {hasTasks
-                ? `${studentStats.upcomingAssignmentsCount} bài tập chưa hoàn thành`
-                : 'Không có bài tập cần nộp'}
+                ? t('studentTasksPending', { count: studentStats.upcomingAssignmentsCount ?? 0 })
+                : t('studentTasksEmpty')}
             </span>
           </div>
         </div>
@@ -176,7 +176,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              ĐIỂM TRUNG BÌNH HỆ 10
+              {t('studentGpaLabel')}
             </span>
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 ${
@@ -216,8 +216,8 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
             </span>
             <span className="truncate">
               {hasGpa
-                ? (studentStats.gpaTrendText || (studentStats.gpa! >= 8.5 ? 'Xếp loại Giỏi • Đạt chuẩn' : studentStats.gpa! >= 7.0 ? 'Xếp loại Khá' : studentStats.gpa! >= 5.0 ? 'Đạt yêu cầu môn học' : 'Cần cải thiện kết quả'))
-                : 'Chưa có dữ liệu đánh giá'}
+                ? (studentStats.gpaTrendText || (studentStats.gpa! >= 8.5 ? t('studentGpaExcellent') : studentStats.gpa! >= 7.0 ? t('studentGpaGood') : studentStats.gpa! >= 5.0 ? t('studentGpaPass') : t('studentGpaNeedsWork')))
+                : t('studentGpaEmpty')}
             </span>
           </div>
         </div>
@@ -247,7 +247,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
       >
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Đang giảng dạy
+            {t('facultyTeachingLabel')}
           </span>
           <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center transition-transform group-hover:scale-110">
             <span className="material-symbols-outlined text-[22px]">school</span>
@@ -259,13 +259,13 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
             {stats.activeClassesCount ?? 0}
           </span>
           <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            lớp học trực tiếp
+            {t('facultyTeachingUnit')}
           </span>
         </div>
 
         <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
           <span className="material-symbols-outlined text-[16px]">check_circle</span>
-          <span className="truncate">Theo kế hoạch giảng dạy học kỳ</span>
+          <span className="truncate">{t('facultyTeachingSub')}</span>
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
       >
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Tổng học viên
+            {t('facultyStudentsLabel')}
           </span>
           <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center transition-transform group-hover:scale-110">
             <span className="material-symbols-outlined text-[22px]">group</span>
@@ -300,13 +300,13 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
             {stats.totalStudentsCount ?? 0}
           </span>
           <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            thành viên ghi danh
+            {t('facultyStudentsUnit')}
           </span>
         </div>
 
         <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400">
           <span className="material-symbols-outlined text-[16px]">trending_up</span>
-          <span className="truncate">Theo danh sách sinh viên thực tế</span>
+          <span className="truncate">{t('facultyStudentsSub')}</span>
         </div>
       </div>
 
@@ -330,7 +330,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 uppercase tracking-wider">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-            <span>Cần xử lý ngay</span>
+            <span>{t('facultyPendingLabel')}</span>
           </span>
           <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center transition-transform group-hover:scale-110">
             <span className="material-symbols-outlined text-[22px]">pending_actions</span>
@@ -342,7 +342,7 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
             {stats.needsAttentionCount ?? 0}
           </span>
           <span className="text-sm font-semibold text-rose-600/80 dark:text-rose-400/80">
-            yêu cầu chờ
+            {t('facultyPendingUnit')}
           </span>
         </div>
 
@@ -354,8 +354,8 @@ export const ClassKpiStatsBar = React.memo(function ClassKpiStatsBar({
               }`}
             />
             {(stats.needsAttentionCount ?? 0) > 0
-              ? `${stats.needsAttentionCount} yêu cầu đang chờ xử lý`
-              : 'Không có yêu cầu chờ xử lý'}
+              ? t('facultyPendingCount', { count: stats.needsAttentionCount ?? 0 })
+              : t('facultyPendingEmpty')}
           </span>
         </div>
       </div>

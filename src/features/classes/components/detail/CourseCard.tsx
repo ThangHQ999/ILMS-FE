@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   MoreVertical as MoreVerticalIcon,
   User as UserIcon,
@@ -44,12 +45,13 @@ export function CourseCard({
   onRemove,
   canRemove = false,
 }: CourseCardProps) {
+  const t = useTranslations('classes.detail.courseCard');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const code = propCode || course?.code || 'COURSE';
   const credits = propCredits ?? course?.credits ?? 3;
-  const title = propTitle || course?.name || 'Môn học';
-  const instructorName = propInstructor || course?.instructorName || 'Giảng viên';
+  const title = propTitle || course?.name || t('defaultTitle');
+  const instructorName = propInstructor || course?.instructorName || t('defaultInstructor');
   const studentsCount = propStudents ?? course?.studentsCount ?? 0;
   const knowledgeNodesCount = propNodes ?? course?.knowledgeNodesCount ?? 0;
   const classAvgScore = propAvg ?? course?.classAvgScore ?? '--';
@@ -78,13 +80,13 @@ export function CourseCard({
             {code}
           </span>
           <span className="bg-gray-100 dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] px-2.5 py-1 rounded-md text-[11px] font-semibold">
-            {credits} Tín chỉ
+            {t('creditsCount', { count: credits })}
           </span>
         </div>
         <div className="relative">
           <button
             type="button"
-            aria-label="Tùy chọn môn học"
+            aria-label={t('optionsAria')}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             className="text-gray-500 hover:bg-gray-100 dark:hover:bg-[#282A2C] rounded-full p-1 transition-colors border-none bg-transparent cursor-pointer flex items-center justify-center"
           >
@@ -109,7 +111,7 @@ export function CourseCard({
                     className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-gray-50 dark:hover:bg-[#333537] text-gray-800 dark:text-[#E3E3E3] cursor-pointer border-none bg-transparent"
                   >
                     <span className="material-symbols-outlined text-[16px]">person_add</span>
-                    <span>Phân công giảng viên</span>
+                    <span>{t('assignInstructor')}</span>
                   </button>
                 )}
                 {onAiExtract && (
@@ -122,7 +124,7 @@ export function CourseCard({
                     className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-gray-50 dark:hover:bg-[#333537] text-gray-800 dark:text-[#E3E3E3] cursor-pointer border-none bg-transparent"
                   >
                     <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
-                    <span>Bóc tách thực thể AI</span>
+                    <span>{t('aiExtract')}</span>
                   </button>
                 )}
                 {canRemove && onRemove && (
@@ -136,7 +138,7 @@ export function CourseCard({
                       className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-red-50 dark:hover:bg-red-950/30 text-red-600 dark:text-red-400 cursor-pointer border-none bg-transparent"
                     >
                       <span className="material-symbols-outlined text-[16px]">delete</span>
-                      <span>Gỡ khỏi lớp học</span>
+                      <span>{t('removeFromClass')}</span>
                     </button>
                   </div>
                 )}
@@ -164,19 +166,19 @@ export function CourseCard({
         </p>
       </div>
 
-      {/* Flat Stats Row (REPLACING THE CRAMPED TABLE) */}
+      {/* Flat Stats Row */}
       <div className="relative z-10 flex justify-between items-center mt-5 mb-5 px-4 py-3 bg-[#F0F4F8]/90 dark:bg-[#131314]/90 rounded-2xl border-none">
         <div className="flex flex-col items-center gap-0.5">
           <span className="text-[15px] font-bold text-gray-900 dark:text-[#E3E3E3]">{studentsCount}</span>
-          <span className="text-[10px] font-medium text-gray-500 dark:text-[#8E918F]">Sinh viên</span>
+          <span className="text-[10px] font-medium text-gray-500 dark:text-[#8E918F]">{t('studentsLabel')}</span>
         </div>
         <div className="flex flex-col items-center gap-0.5">
           <span className="text-[15px] font-bold text-gray-900 dark:text-[#E3E3E3]">{knowledgeNodesCount}</span>
-          <span className="text-[10px] font-medium text-gray-500 dark:text-[#8E918F]">Node Tri thức</span>
+          <span className="text-[10px] font-medium text-gray-500 dark:text-[#8E918F]">{t('knowledgeNodesLabel')}</span>
         </div>
         <div className="flex flex-col items-center gap-0.5">
           <span className="text-[15px] font-bold text-green-600 dark:text-[#81C995]">{classAvgScore}</span>
-          <span className="text-[10px] font-medium text-gray-500 dark:text-[#8E918F]">ĐTB Lớp</span>
+          <span className="text-[10px] font-medium text-gray-500 dark:text-[#8E918F]">{t('classAvgLabel')}</span>
         </div>
       </div>
 
@@ -184,7 +186,7 @@ export function CourseCard({
       <div className="relative z-10 mt-auto flex flex-col gap-4">
         <div>
           <div className="flex justify-between text-[11px] font-medium mb-1.5 text-gray-600 dark:text-[#C4C7C5]">
-            <span>Tiến độ hoàn tất</span>
+            <span>{t('completionProgress')}</span>
             <span className="text-blue-600 dark:text-[#A8C7FA]">{progressPercent}%</span>
           </div>
           <div className="w-full bg-gray-200 dark:bg-[#282A2C] rounded-full h-1.5 overflow-hidden">
@@ -200,7 +202,7 @@ export function CourseCard({
             href={`/courses/${courseId}`}
             className="w-full flex justify-center items-center gap-2 bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] rounded-full py-2.5 text-sm font-semibold hover:brightness-95 transition-all border-none cursor-pointer"
           >
-            <span>Vào môn học</span>
+            <span>{t('enterSubjectBtn')}</span>
             <ArrowRightIcon size={16} />
           </Link>
         ) : (
@@ -209,7 +211,7 @@ export function CourseCard({
             onClick={onEnter}
             className="w-full flex justify-center items-center gap-2 bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] rounded-full py-2.5 text-sm font-semibold hover:brightness-95 transition-all border-none cursor-pointer"
           >
-            <span>Vào môn học</span>
+            <span>{t('enterSubjectBtn')}</span>
             <ArrowRightIcon size={16} />
           </button>
         )}

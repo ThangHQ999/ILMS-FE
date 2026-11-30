@@ -2,6 +2,7 @@
 
 import React, { Suspense, use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/auth';
 import { TeacherSubmissionDetailView } from '@/features/assignments';
 
@@ -18,6 +19,7 @@ function TeacherSubmissionDetailContent({
   assignmentId: string;
   submissionId: string;
 }) {
+  const t = useTranslations('assignments.routeErrors');
   const router = useRouter();
   const { data: user, isLoading, isError } = useCurrentUser();
 
@@ -30,7 +32,7 @@ function TeacherSubmissionDetailContent({
   const userFullName =
     user?.firstName || user?.lastName
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
-      : 'TS. Lê Hoàng Nam';
+      : t('defaultInstructorName');
 
   return (
     <TeacherSubmissionDetailView

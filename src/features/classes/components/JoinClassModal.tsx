@@ -52,18 +52,18 @@ export function JoinClassModal({
     } catch (err: unknown) {
       let msg = getUserFriendlyErrorMessage(
         err,
-        'Không thể tham gia lớp học. Vui lòng kiểm tra lại mã lớp.'
+        t('modals.joinErrorDefault')
       );
       if (typeof err === 'object' && err !== null) {
         const anyErr = err as { httpStatus?: number; errorCode?: string };
         if (anyErr.errorCode === 'CLASS_FULL') {
           msg = t('classFull');
         } else if (anyErr.httpStatus === 401) {
-          msg = 'Bạn cần đăng nhập để tham gia lớp học!';
+          msg = t('modals.joinError401');
         } else if (anyErr.httpStatus === 404) {
-          msg = 'Mã lớp không tồn tại hoặc đã bị khóa!';
+          msg = t('modals.joinError404');
         } else if (anyErr.httpStatus === 409) {
-          msg = 'Bạn đã tham gia lớp học này rồi!';
+          msg = t('modals.joinError409');
         }
       }
       setApiError(msg);
@@ -133,7 +133,7 @@ export function JoinClassModal({
               <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB] font-medium">{error}</p>
             )}
             <p className="mt-1.5 text-[11px] text-muted-foreground">
-              Mã tham gia được cấp bởi Giảng viên chủ nhiệm hoặc qua email mời lớp học.
+              {t('modals.joinCodeHint')}
             </p>
           </div>
 

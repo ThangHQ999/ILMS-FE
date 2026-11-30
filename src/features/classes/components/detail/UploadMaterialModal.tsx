@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 interface UploadMaterialModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export function UploadMaterialModal({
   onCancelAll,
   onRunInBackground,
 }: UploadMaterialModalProps) {
+  const t = useTranslations('classes.detail.uploadModal');
   const [isPaused, setIsPaused] = useState(false);
   const [isFile2Removed, setIsFile2Removed] = useState(false);
 
@@ -60,7 +62,7 @@ export function UploadMaterialModal({
                   id="upload-modal-title"
                   className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug"
                 >
-                  Đang tải lên &amp; Phân tích Trí tuệ nhân tạo
+                  {t('title')}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 animate-pulse" />
@@ -68,13 +70,13 @@ export function UploadMaterialModal({
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-                Hệ thống đang tải tệp lên Cloud và chạy pipeline trích xuất thực thể Đồ thị tri thức tự động
+                {t('subtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Đóng hộp thoại"
+            aria-label={t('closeAria')}
             onClick={onClose}
             className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
           >
@@ -84,16 +86,15 @@ export function UploadMaterialModal({
 
         {/* Modal Body */}
         <div className="p-6 space-y-5 overflow-y-auto max-h-[75vh]">
-          {/* 1. Danh sách tệp đang tải lên */}
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              <span>Tiến độ truyền tải tệp ({isFile2Removed ? '1 tệp' : '2 tệp'})</span>
+              <span>{t('progressHeader', { count: isFile2Removed ? 1 : 2 })}</span>
               <span className="text-blue-700 dark:text-blue-400 font-mono">
-                Tổng: {isFile2Removed ? '8.4 MB' : '22.6 MB'}
+                {t('totalSize', { size: isFile2Removed ? '8.4 MB' : '22.6 MB' })}
               </span>
             </div>
 
-            {/* File 1: Slide hoàn thành tải lên, chuyển AI */}
+            {/* File 1 */}
             <div className="p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/50 dark:bg-emerald-950/30 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -113,7 +114,7 @@ export function UploadMaterialModal({
                       <span className="material-symbols-outlined text-[14px] text-emerald-600 dark:text-emerald-400">
                         check_circle
                       </span>
-                      <span>Đã tải lên 100% • Đang chuyển giao sang AI Pipeline</span>
+                      <span>{t('file1DoneStatus')}</span>
                     </div>
                   </div>
                 </div>
@@ -140,7 +141,7 @@ export function UploadMaterialModal({
                           Giao_trinh_Cau_truc_du_lieu_Nang_cao_2024.pdf
                         </span>
                         <span className="font-mono font-bold text-blue-700 dark:text-blue-400 ml-2 flex-shrink-0">
-                          {isPaused ? 'Tạm dừng (72%)' : '72%'}
+                          {isPaused ? t('pausedLabel', { percent: 72 }) : '72%'}
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5 font-mono">
@@ -150,7 +151,7 @@ export function UploadMaterialModal({
                           {isPaused ? '0 MB/s' : '4.5 MB/s'}
                         </span>
                         <span className="text-slate-300 dark:text-slate-600">•</span>
-                        <span>{isPaused ? 'Đã tạm dừng' : 'Còn ~1 giây'}</span>
+                        <span>{isPaused ? t('pausedText') : t('remainingTime')}</span>
                       </div>
                     </div>
                   </div>
@@ -159,7 +160,7 @@ export function UploadMaterialModal({
                       type="button"
                       onClick={() => setIsPaused(!isPaused)}
                       className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      title={isPaused ? 'Tiếp tục tải' : 'Tạm dừng'}
+                      title={isPaused ? t('resumeTitle') : t('pauseTitle')}
                     >
                       <span className="material-symbols-outlined text-[16px]">
                         {isPaused ? 'play_arrow' : 'pause'}
@@ -169,7 +170,7 @@ export function UploadMaterialModal({
                       type="button"
                       onClick={() => setIsFile2Removed(true)}
                       className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      title="Hủy tải"
+                      title={t('cancelUploadTitle')}
                     >
                       <span className="material-symbols-outlined text-[16px]">close</span>
                     </button>
@@ -196,16 +197,16 @@ export function UploadMaterialModal({
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                    AI Knowledge Extraction Pipeline (Thời gian thực)
+                    {t('pipelineTitle')}
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Đang phân tích cấu trúc &amp; tự động trích xuất thực thể học phần
+                    {t('pipelineDesc')}
                   </p>
                 </div>
               </div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 animate-pulse flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
-                Đang xử lý
+                {t('processingBadge')}
               </span>
             </div>
 
@@ -219,14 +220,14 @@ export function UploadMaterialModal({
                 <div className="flex-1 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-800 dark:text-slate-200">
-                      Bước 1: Quét OCR &amp; Phân tích cấu trúc trang bài giảng
+                      {t('step1Title')}
                     </span>
                     <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                      100% Hoàn thành
+                      {t('step1Badge')}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                    Đã quét 42 trang slide &amp; phân đoạn chương trình học chuẩn xác
+                    {t('step1Desc')}
                   </p>
                 </div>
               </div>
@@ -239,7 +240,7 @@ export function UploadMaterialModal({
                 <div className="flex-1 text-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-blue-700 dark:text-[#A8C7FA] flex items-center gap-1.5">
-                      Bước 2: Bóc tách khái niệm &amp; Thực thể tri thức (Concepts &amp; Entities)
+                      {t('step2Title')}
                       <span className="w-1.5 h-1.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA] animate-pulse" />
                     </span>
                     <span className="text-[10px] font-bold text-blue-700 dark:text-[#A8C7FA] font-mono">
@@ -253,16 +254,16 @@ export function UploadMaterialModal({
                   {/* Live Entity Badges Stream */}
                   <div className="p-2.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none space-y-1.5">
                     <span className="text-[10px] font-bold text-gray-500 dark:text-[#8E918F] uppercase tracking-wide block">
-                      Thực thể AI vừa nhận diện tức thì:
+                      {t('step2EntitiesLabel')}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 dark:bg-[#162B4D] text-blue-800 dark:text-[#A8C7FA] flex items-center gap-1 border-none">
                         <span className="w-1 h-1 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA]" />
-                        Cây Fenwick (BIT)
+                        {t('step2Entity1')}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center gap-1 border-none">
                         <span className="w-1 h-1 rounded-full bg-purple-600 dark:bg-purple-400" />
-                        Truy vấn đoạn O(log N)
+                        {t('step2Entity2')}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] flex items-center gap-1 border-none">
                         <span className="w-1 h-1 rounded-full bg-emerald-600 dark:bg-[#81C995]" />
@@ -285,12 +286,12 @@ export function UploadMaterialModal({
                 <div className="flex-1 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-slate-700 dark:text-slate-300">
-                      Bước 3: Tạo ma trận tiên quyết &amp; Liên kết Đồ thị tri thức
+                      {t('step3Title')}
                     </span>
-                    <span className="text-[10px] text-slate-400">Đang chuẩn bị</span>
+                    <span className="text-[10px] text-slate-400">{t('step3Status')}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Ánh xạ thực thể vào 142 nút mạng kiến thức sẵn có của lớp
+                    {t('step3Desc')}
                   </p>
                 </div>
               </div>
@@ -303,12 +304,12 @@ export function UploadMaterialModal({
                 <div className="flex-1 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-slate-700 dark:text-slate-300">
-                      Bước 4: Khởi tạo ngân hàng Auto-Quiz chuẩn Bloom
+                      {t('step4Title')}
                     </span>
-                    <span className="text-[10px] text-slate-400">Hàng đợi</span>
+                    <span className="text-[10px] text-slate-400">{t('step4Status')}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Sinh 10 câu trắc nghiệm khách quan đa tầng nhận thức
+                    {t('step4Desc')}
                   </p>
                 </div>
               </div>
@@ -322,7 +323,7 @@ export function UploadMaterialModal({
             <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">
               info
             </span>
-            <span>Bạn có thể tiếp tục làm việc, hệ thống sẽ gửi thông báo khi hoàn tất.</span>
+            <span>{t('footerHint')}</span>
           </div>
           <div className="flex items-center justify-end gap-2.5">
             <button
@@ -330,7 +331,7 @@ export function UploadMaterialModal({
               onClick={handleCancelAll}
               className="px-4 py-2 rounded-full text-xs font-semibold bg-red-100 dark:bg-[#F2B8B5] text-red-900 dark:text-[#601410] hover:brightness-95 transition-all cursor-pointer border-none"
             >
-              Hủy toàn bộ tiến trình
+              {t('cancelAllBtn')}
             </button>
             <Link
               href="/materials/tasks"
@@ -338,7 +339,7 @@ export function UploadMaterialModal({
               className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-4 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border-none bg-transparent"
             >
               <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA]">queue</span>
-              <span>Xem hàng đợi AI</span>
+              <span>{t('viewAiQueueBtn')}</span>
             </Link>
             <button
               type="button"
@@ -346,7 +347,7 @@ export function UploadMaterialModal({
               className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 shadow-xs flex items-center gap-1.5 transition-all cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-[16px]">visibility_off</span>
-              <span>Ẩn xuống để chạy ngầm</span>
+              <span>{t('runInBackgroundBtn')}</span>
             </button>
           </div>
         </div>

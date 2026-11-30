@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import type { ClassworkType } from './CreateClassworkPageView';
 import type {
@@ -69,6 +70,7 @@ export function ClassAssignmentsTab({
   onInterveneClick = () => {},
   initialSubTab = 'assignments',
 }: ClassAssignmentsTabProps) {
+  const t = useTranslations('classes.detail.classwork.assignmentsTab');
   const router = useRouter();
   const [subView, setSubView] = useState<'assignments' | 'gradebook'>(initialSubTab);
   const [filterStatus, setFilterStatus] = useState<'all' | 'open' | 'submitted' | 'graded'>('all');
@@ -148,13 +150,13 @@ export function ClassAssignmentsTab({
   const handleSaveGrade = async (studentName: string, submissionId: string) => {
     const scoreStr = studentGrades[submissionId];
     if (scoreStr === undefined || scoreStr.trim() === '') {
-      onToast(`Vui lòng nhập điểm số cho sinh viên ${studentName}!`);
+      onToast(t('enterScoreToast', { name: studentName }));
       return;
     }
     const numScore = parseFloat(scoreStr);
     const max = activeAssignment?.studentMaxScore || 10;
     if (isNaN(numScore) || numScore < 0 || numScore > max) {
-      onToast(`Điểm số không hợp lệ (từ 0 đến ${max})!`);
+      onToast(t('invalidScoreToast', { max }));
       return;
     }
 
@@ -163,16 +165,16 @@ export function ClassAssignmentsTab({
         submissionId,
         payload: { score: numScore },
       });
-      onToast(`Đã lưu điểm ${numScore}/${max} cho sinh viên ${studentName}!`);
+      onToast(t('savedScoreToast', { score: numScore, max, name: studentName }));
     } catch {
-      onToast('Không thể lưu điểm lúc này. Vui lòng thử lại.');
+      onToast(t('saveScoreErrorToast'));
     }
   };
 
   const handleSubmitAssignmentSubmit = async () => {
     if (!submitTargetAssignment) return;
     if (!submitContent.trim()) {
-      onToast('Vui lòng nhập nội dung hoặc link bài nộp!');
+      onToast(t('enterSubmissionToast'));
       return;
     }
 
@@ -183,10 +185,10 @@ export function ClassAssignmentsTab({
       setIsSubmitModalOpen(false);
       setSubmitContent('');
       setSubmitTargetAssignment(null);
-      onToast(`Đã nộp bài tập "${submitTargetAssignment.title}" thành công!`);
+      onToast(t('submittedSuccessToast', { title: submitTargetAssignment.title }));
       void refetchAssignments();
     } catch {
-      onToast('Không thể nộp bài tập lúc này.');
+      onToast(t('submitErrorToast'));
     }
   };
 
@@ -215,7 +217,7 @@ export function ClassAssignmentsTab({
             }`}
           >
             <span className="material-symbols-outlined text-[19px]">assignment</span>
-            <span>Danh sách Bài tập &amp; Lab</span>
+            <span>{t('subViewList')}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 subView === 'assignments'
@@ -237,7 +239,7 @@ export function ClassAssignmentsTab({
             }`}
           >
             <span className="material-symbols-outlined text-[19px]">fact_check</span>
-            <span>Bảng điểm &amp; Ma trận PLO</span>
+            <span>{t('subViewGradebook')}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 subView === 'gradebook'
@@ -254,15 +256,15 @@ export function ClassAssignmentsTab({
           <Link
             href="/assignments"
             className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer border-none"
-            title="Mở toàn màn hình Ma trận Phân bổ Đề thi & Bài tập Lớp - Môn (N : N)"
+            title={t('matrixTitle')}
           >
             <span className="material-symbols-outlined text-[17px]">table_chart</span>
-            <span>Ma trận Lớp - Môn (N:N)</span>
+            <span>{t('matrixBtn')}</span>
             <span className="material-symbols-outlined text-[14px]">open_in_new</span>
           </Link>
           <div className="text-xs text-gray-500 dark:text-[#8E918F] hidden lg:flex items-center gap-2 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Đánh giá Chuẩn đầu ra tự động</span>
+            <span>{t('autoEvalTitle')}</span>
           </div>
         </div>
       </div>
@@ -285,7 +287,7 @@ export function ClassAssignmentsTab({
           <div className="flex items-center justify-between flex-wrap gap-4 p-6 rounded-3xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none border-none">
             <div className="flex items-center gap-3 flex-wrap">
               <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3] mr-2">
-                Danh sách Bài tập &amp; Lab
+                {t('sectionTitle')}
               </h2>
               <div className="flex items-center gap-1 bg-[#E1E5EA] dark:bg-[#282A2C] p-1 rounded-full">
                 <button
@@ -297,7 +299,7 @@ export function ClassAssignmentsTab({
                       : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
                 >
-                  Tất cả ({kpi?.total ?? assignments.length})
+                  {t('filterAll', { count: kpi?.total ?? assignments.length })}
                 </button>
                 <button
                   type="button"
@@ -308,7 +310,7 @@ export function ClassAssignmentsTab({
                       : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
                 >
-                  Đang mở ({kpi?.unsubmitted ?? 0})
+                  {t('filterOpen', { count: kpi?.unsubmitted ?? 0 })}
                 </button>
                 <button
                   type="button"
@@ -319,7 +321,7 @@ export function ClassAssignmentsTab({
                       : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
                 >
-                  Đã nộp ({kpi?.pendingGrading ?? 0})
+                  {t('filterSubmitted', { count: kpi?.pendingGrading ?? 0 })}
                 </button>
                 <button
                   type="button"
@@ -330,7 +332,7 @@ export function ClassAssignmentsTab({
                       : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
                 >
-                  Đã chấm điểm ({kpi?.graded ?? 0})
+                  {t('filterGraded', { count: kpi?.graded ?? 0 })}
                 </button>
               </div>
             </div>
@@ -340,11 +342,11 @@ export function ClassAssignmentsTab({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => onToast('Đang tạo và xuất bảng điểm CSV tổng hợp...')}
+                  onClick={() => onToast(t('exportCsvToast'))}
                   className="px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border-none bg-transparent"
                 >
                   <span className="material-symbols-outlined text-[18px]">file_download</span>
-                  <span>Xuất bảng điểm CSV</span>
+                  <span>{t('exportCsvBtn')}</span>
                 </button>
                 <div className="relative">
                   <button
@@ -353,7 +355,7 @@ export function ClassAssignmentsTab({
                     className="px-5 py-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border-none shadow-xs"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
-                    <span>Tạo</span>
+                    <span>{t('createBtn')}</span>
                     <span className="material-symbols-outlined text-[16px]">expand_more</span>
                   </button>
 
@@ -374,10 +376,10 @@ export function ClassAssignmentsTab({
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                              Bài tập tự luận / Nộp tệp
+                              {t('menuAssignmentTitle')}
                             </div>
                             <div className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                              Giao đề, hạn nộp và chấm điểm
+                              {t('menuAssignmentDesc')}
                             </div>
                           </div>
                         </button>
@@ -392,10 +394,10 @@ export function ClassAssignmentsTab({
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                              Bài tập Trắc nghiệm (Quiz)
+                              {t('menuQuizTitle')}
                             </div>
                             <div className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                              Thiết kế bộ câu hỏi &amp; tự chấm
+                              {t('menuQuizDesc')}
                             </div>
                           </div>
                         </button>
@@ -410,10 +412,10 @@ export function ClassAssignmentsTab({
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                              Bài kiểm tra / Đề thi
+                              {t('menuExamTitle')}
                             </div>
                             <div className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                              Giới hạn giờ thi &amp; công bố điểm
+                              {t('menuExamDesc')}
                             </div>
                           </div>
                         </button>
@@ -430,10 +432,10 @@ export function ClassAssignmentsTab({
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                              Lời nhắn / Nhắc nhở
+                              {t('menuNoticeTitle')}
                             </div>
                             <div className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                              Thông báo nhanh, không chấm điểm
+                              {t('menuNoticeDesc')}
                             </div>
                           </div>
                         </button>
@@ -467,12 +469,12 @@ export function ClassAssignmentsTab({
                 <span className="material-symbols-outlined text-[32px]">assignment</span>
               </div>
               <h3 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                Chưa có bài tập hoặc Lab nào
+                {t('emptyTitle')}
               </h3>
               <p className="text-xs text-gray-500 dark:text-[#8E918F] max-w-sm">
                 {currentRole === 'student'
-                  ? 'Hiện tại lớp học chưa có bài tập nào được giao. Hãy quay lại sau khi giảng viên thông báo.'
-                  : 'Lớp học chưa có bài tập nào. Bấm nút bên dưới để tạo lời nhắn, bài tập, Quiz hoặc bài kiểm tra.'}
+                  ? t('emptyStudentDesc')
+                  : t('emptyTeacherDesc')}
               </p>
               {isTeacher && (
                 <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
@@ -482,7 +484,7 @@ export function ClassAssignmentsTab({
                     className="px-4 py-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors"
                   >
                     <span className="material-symbols-outlined text-[17px]">assignment</span>
-                    <span>Tạo bài tập</span>
+                    <span>{t('createAssignmentBtn')}</span>
                   </button>
                   <button
                     type="button"
@@ -490,7 +492,7 @@ export function ClassAssignmentsTab({
                     className="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors"
                   >
                     <span className="material-symbols-outlined text-[17px]">quiz</span>
-                    <span>Tạo Quiz</span>
+                    <span>{t('createQuizBtn')}</span>
                   </button>
                   <button
                     type="button"
@@ -498,7 +500,7 @@ export function ClassAssignmentsTab({
                     className="px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer border-none transition-colors"
                   >
                     <span className="material-symbols-outlined text-[17px]">school</span>
-                    <span>Tạo Bài kiểm tra</span>
+                    <span>{t('createExamBtn')}</span>
                   </button>
                 </div>
               )}
@@ -545,10 +547,10 @@ export function ClassAssignmentsTab({
                                 : 'bg-rose-600 text-white'
                             }`}
                           >
-                            {isGraded ? 'Đã hoàn thành' : isSubmitted ? 'Đã nộp (Chờ chấm)' : 'Chưa nộp'}
+                            {isGraded ? t('statusGraded') : isSubmitted ? t('statusSubmitted') : t('statusUnsubmitted')}
                           </span>
                           <span className="text-xs text-gray-500 dark:text-[#8E918F] font-semibold">
-                            {a.typeLabel || 'Bài tập'} • Tối đa {a.studentMaxScore || 10} điểm
+                            {t('maxScoreMeta', { type: a.typeLabel || t('defaultTypeLabel'), max: a.studentMaxScore || 10 })}
                           </span>
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3] mt-1">
@@ -579,7 +581,7 @@ export function ClassAssignmentsTab({
                         </div>
                       ) : (
                         <span className="text-xs text-gray-500 dark:text-[#8E918F]">
-                          Hạn chót: <strong className="text-gray-900 dark:text-[#E3E3E3]">{a.dueDate ? formatTeacherDueDate(a.dueDate) : 'Không có hạn'}</strong>
+                          {t('dueDatePrefix')} <strong className="text-gray-900 dark:text-[#E3E3E3]">{a.dueDate ? formatTeacherDueDate(a.dueDate) : t('noDueDate')}</strong>
                         </span>
                       )}
 
@@ -595,7 +597,7 @@ export function ClassAssignmentsTab({
                             : 'bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95'
                         }`}
                       >
-                        {isGraded ? 'Xem lại bài nộp' : isSubmitted ? 'Nộp lại bài tập' : 'Nộp bài tập'}
+                        {isGraded ? t('btnReviewSubmission') : isSubmitted ? t('btnResubmit') : t('btnSubmitNow')}
                       </button>
                     </div>
                   </div>
@@ -611,7 +613,7 @@ export function ClassAssignmentsTab({
               {assignments.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
                   <span className="text-xs font-semibold text-gray-500 dark:text-[#8E918F] shrink-0">
-                    Chọn bài tập để chấm:
+                    {t('selectAssignmentToGrade')}
                   </span>
                   {assignments.map((a: EnrichedAssignment) => (
                     <button
@@ -633,14 +635,14 @@ export function ClassAssignmentsTab({
               <div className="rounded-3xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none border-none overflow-hidden">
                 <div className="p-6 flex items-center justify-between border-b border-black/5 dark:border-white/5 flex-wrap gap-2">
                   <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-[#E3E3E3]">
-                    Trung tâm chấm bài: {activeAssignment.title} ({totalClassStudents} Học viên)
+                    {t('gradingCenterTitle', { title: activeAssignment.title, count: totalClassStudents })}
                   </h3>
                   <span className="text-xs text-gray-500 dark:text-[#8E918F]">
-                    Đã nộp:{' '}
+                    {t('submittedLabel')}{' '}
                     <strong className="text-gray-900 dark:text-[#E3E3E3] font-bold">
                       {submissions.length}/{totalClassStudents}
                     </strong>{' '}
-                    • Chờ chấm:{' '}
+                    {t('pendingLabel')}{' '}
                     <strong className="text-amber-600 font-bold">
                       {
                         submissions.filter(
@@ -658,18 +660,18 @@ export function ClassAssignmentsTab({
                   <table className="w-full text-left text-xs sm:text-sm border-collapse">
                     <thead className="bg-[#F0F4F8] dark:bg-[#131314] text-[11px] font-semibold text-gray-500 dark:text-[#8E918F] uppercase tracking-wider border-none select-none">
                       <tr>
-                        <th className="py-4 px-6 min-w-[260px] align-middle">Sinh viên</th>
+                        <th className="py-4 px-6 min-w-[260px] align-middle">{t('colStudent')}</th>
                         <th className="py-4 px-6 w-[170px] min-w-[140px] align-middle whitespace-nowrap">
-                          Thời gian nộp
+                          {t('colSubmittedAt')}
                         </th>
                         <th className="py-4 px-6 w-[160px] min-w-[130px] align-middle whitespace-nowrap">
-                          Trạng thái
+                          {t('colStatus')}
                         </th>
                         <th className="py-4 px-6 w-[130px] min-w-[100px] align-middle whitespace-nowrap">
-                          Điểm
+                          {t('colScore')}
                         </th>
                         <th className="py-4 px-6 w-[150px] text-right align-middle whitespace-nowrap">
-                          Thao tác
+                          {t('colActions')}
                         </th>
                       </tr>
                     </thead>
@@ -677,20 +679,20 @@ export function ClassAssignmentsTab({
                       {isLoadingSubmissions ? (
                         <tr>
                           <td colSpan={5} className="py-12 text-center text-xs text-gray-400">
-                            Đang tải danh sách bài nộp từ hệ thống...
+                            {t('loadingSubmissions')}
                           </td>
                         </tr>
                       ) : submissions.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="py-12 text-center text-xs text-gray-500 dark:text-[#8E918F]">
-                            Chưa có sinh viên nào nộp bài tập này.
+                            {t('emptySubmissions')}
                           </td>
                         </tr>
                       ) : (
                         submissions.map((sub) => {
                           const isGraded = sub.status === 'GRADED';
                           const isLate = sub.isLate || sub.status === 'LATE';
-                          const displayName = sub.studentName || 'Sinh viên';
+                          const displayName = sub.studentName || t('defaultStudentName');
                           const initials = displayName
                             .split(' ')
                             .map((p) => p[0])
@@ -720,20 +722,20 @@ export function ClassAssignmentsTab({
                                 </div>
                               </td>
                               <td className="py-5 px-6 text-gray-700 dark:text-[#C4C7C5] align-middle whitespace-nowrap">
-                                {sub.submittedAt ? formatSubmissionTime(sub.submittedAt).formatted : 'Chưa nộp'}
+                                {sub.submittedAt ? formatSubmissionTime(sub.submittedAt).formatted : t('notSubmittedYet')}
                               </td>
                               <td className="py-5 px-6 align-middle whitespace-nowrap">
                                 {isGraded ? (
                                   <span className="whitespace-nowrap inline-flex items-center px-3 py-1 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] text-xs font-semibold">
-                                    Đã chấm
+                                    {t('badgeGraded')}
                                   </span>
                                 ) : isLate ? (
                                   <span className="whitespace-nowrap inline-flex items-center px-3 py-1 rounded-full bg-rose-100 dark:bg-[#3C1919] text-rose-800 dark:text-[#F28B82] text-xs font-semibold">
-                                    Nộp muộn
+                                    {t('badgeLate')}
                                   </span>
                                 ) : (
                                   <span className="whitespace-nowrap inline-flex items-center px-3 py-1 rounded-full bg-amber-100 dark:bg-[#2E1F00] text-amber-800 dark:text-[#FFB784] text-xs font-semibold">
-                                    Chờ chấm điểm
+                                    {t('badgePending')}
                                   </span>
                                 )}
                               </td>
@@ -759,10 +761,10 @@ export function ClassAssignmentsTab({
                                 {isGraded ? (
                                   <button
                                     type="button"
-                                    onClick={() => onToast(`Mở bài thi của ${displayName} để xem lại`)}
+                                    onClick={() => onToast(t('reviewStudentWorkToast', { name: displayName }))}
                                     className="px-4 py-2 rounded-full bg-transparent text-gray-700 dark:text-[#C4C7C5] hover:bg-black/5 dark:hover:bg-white/5 font-semibold text-xs cursor-pointer border-none transition-colors whitespace-nowrap"
                                   >
-                                    Xem lại
+                                    {t('reviewBtn')}
                                   </button>
                                 ) : (
                                   <button
@@ -771,7 +773,7 @@ export function ClassAssignmentsTab({
                                     onClick={() => handleSaveGrade(displayName, sub.id)}
                                     className="px-5 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs transition-all cursor-pointer border-none shadow-xs whitespace-nowrap disabled:opacity-50"
                                   >
-                                    {gradeMutation.isPending ? 'Đang lưu...' : 'Chấm bài'}
+                                    {gradeMutation.isPending ? t('savingBtn') : t('gradeBtn')}
                                   </button>
                                 )}
                               </td>
@@ -794,7 +796,7 @@ export function ClassAssignmentsTab({
                     quiz
                   </span>
                   <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                    Bài tập Trắc nghiệm (Quiz) &amp; Đề kiểm tra ({classQuizzes.length + classExams.length})
+                    {t('quizExamHeading', { count: classQuizzes.length + classExams.length })}
                   </h3>
                 </div>
               </div>
@@ -811,7 +813,7 @@ export function ClassAssignmentsTab({
                           Quiz
                         </span>
                         <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                          {qz.durationMinutes} phút • {qz.questionCount ?? 0} câu
+                          {t('quizMeta', { minutes: qz.durationMinutes, count: qz.questionCount ?? 0 })}
                         </span>
                       </div>
                       <h4 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] truncate">
@@ -822,7 +824,7 @@ export function ClassAssignmentsTab({
                       href={isTeacher ? `/assignments/quizzes/${qz.id}/analytics` : `/assignments/quizzes/${qz.id}/play`}
                       className="px-3.5 py-1.5 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] text-xs font-semibold shrink-0 hover:brightness-95 transition-all"
                     >
-                      {isTeacher ? 'Xem kết quả' : 'Làm Quiz'}
+                      {isTeacher ? t('viewResultsBtn') : t('takeQuizBtn')}
                     </Link>
                   </div>
                 ))}
@@ -835,10 +837,10 @@ export function ClassAssignmentsTab({
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase">
-                          Kiểm tra
+                          {t('examBadge')}
                         </span>
                         <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                          {ex.durationMinutes} phút • {ex.totalScore ?? 10} điểm
+                          {t('examMeta', { minutes: ex.durationMinutes ?? 0, score: ex.totalScore ?? 10 })}
                         </span>
                       </div>
                       <h4 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] truncate">
@@ -849,7 +851,7 @@ export function ClassAssignmentsTab({
                       href={`/classes/${classId}/exams/${ex.id}`}
                       className="px-3.5 py-1.5 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] text-xs font-semibold shrink-0 hover:brightness-95 transition-all"
                     >
-                      {isTeacher ? 'Quản lý đề' : 'Vào thi'}
+                      {isTeacher ? t('manageExamBtn') : t('enterExamBtn')}
                     </Link>
                   </div>
                 ))}
@@ -865,7 +867,7 @@ export function ClassAssignmentsTab({
           <div className="bg-white dark:bg-[#1E1F20] w-full max-w-md rounded-3xl shadow-xl p-6 space-y-4 border-none">
             <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
               <h3 className="font-semibold text-base text-gray-900 dark:text-[#E3E3E3]">
-                Nộp bài: {submitTargetAssignment.title}
+                {t('submitModalTitle', { title: submitTargetAssignment.title })}
               </h3>
               <button
                 type="button"
@@ -877,12 +879,12 @@ export function ClassAssignmentsTab({
             </div>
 
             <div className="space-y-3 text-xs text-gray-700 dark:text-[#C4C7C5]">
-              <label className="font-medium block">Nội dung bài làm / Link GitHub / Ghi chú *</label>
+              <label className="font-medium block">{t('submitContentLabel')}</label>
               <textarea
                 rows={4}
                 value={submitContent}
                 onChange={(e) => setSubmitContent(e.target.value)}
-                placeholder="Dán link GitHub repo, Google Drive hoặc mô tả chi tiết bài làm..."
+                placeholder={t('submitPlaceholder')}
                 className="w-full p-3.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-gray-900 dark:text-[#E3E3E3] border-none outline-none resize-none leading-relaxed"
               />
             </div>
@@ -894,7 +896,7 @@ export function ClassAssignmentsTab({
                 disabled={submitAssignmentMutation.isPending}
                 className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2 rounded-full text-xs font-semibold cursor-pointer border-none bg-transparent transition-colors"
               >
-                Hủy
+                {t('cancelBtn')}
               </button>
               <button
                 type="button"
@@ -902,7 +904,7 @@ export function ClassAssignmentsTab({
                 onClick={handleSubmitAssignmentSubmit}
                 className="px-5 py-2 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 cursor-pointer border-none shadow-xs transition-all disabled:opacity-50"
               >
-                {submitAssignmentMutation.isPending ? 'Đang gửi...' : 'Xác nhận nộp bài'}
+                {submitAssignmentMutation.isPending ? t('submittingBtn') : t('confirmSubmitBtn')}
               </button>
             </div>
           </div>

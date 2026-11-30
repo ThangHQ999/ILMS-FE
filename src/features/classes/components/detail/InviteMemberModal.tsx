@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { generateQrMatrix } from '@/lib/qr';
 import {
   regenerateClassCode,
@@ -42,6 +43,8 @@ export function InviteMemberModal({
   onSaveSettings,
   onToast,
 }: InviteMemberModalProps) {
+  const t = useTranslations('classes.detail.invite');
+  const locale = useLocale();
   const isStudent = currentRole === 'student';
   // State
   const [enrollmentKey, setEnrollmentKey] = useState(classCode || '');
@@ -114,7 +117,7 @@ export function InviteMemberModal({
       .writeText(enrollmentKey)
       .then(() => {
         setCopiedKey(true);
-        notify(`Đã sao chép mã mời "${enrollmentKey}" vào bộ nhớ tạm!`);
+        notify(t('copyCodeToast', { code: enrollmentKey }));
         setTimeout(() => setCopiedKey(false), 2000);
       })
       .catch(() => {});
@@ -126,7 +129,7 @@ export function InviteMemberModal({
       .writeText(directInviteLink)
       .then(() => {
         setCopiedLink(true);
-        notify('Đã sao chép đường link mời tham gia trực tiếp!');
+        notify(t('copyLinkToast'));
         setTimeout(() => setCopiedLink(false), 2000);
       })
       .catch(() => {});
@@ -135,7 +138,7 @@ export function InviteMemberModal({
   // Regenerate enrollment code via backend API
   const handleResetCode = async () => {
     if (!classId) {
-      notify('Không tìm thấy mã lớp học để tạo lại mã mời.');
+      notify(t('missingClassIdError'));
       return;
     }
     setIsResetting(true);
@@ -143,9 +146,9 @@ export function InviteMemberModal({
       const newCode = await regenerateClassCode(classId);
       setEnrollmentKey(newCode);
       onCodeRegenerated?.(newCode);
-      notify(`Đã tạo lại mã mời mới: ${newCode}`);
+      notify(t('regeneratedToast', { code: newCode }));
     } catch {
-      notify('Không thể tạo lại mã mời lúc này. Vui lòng thử lại.');
+      notify(t('regenerateErrorToast'));
     } finally {
       setIsResetting(false);
     }
@@ -156,7 +159,7 @@ export function InviteMemberModal({
     try {
       const svg = document.getElementById('enrollment-qr-svg');
       if (!svg) {
-        notify(`Hệ thống đang xuất file mã QR: ${classCode}_QRCode.png`);
+        notify(t('exportQrFallbackToast', { code: classCode }));
         return;
       }
       const svgData = new XMLSerializer().serializeToString(svg);
@@ -179,9 +182,9 @@ export function InviteMemberModal({
       };
       img.src =
         'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-      notify(`Đang tải ảnh mã QR lớp ${classCode}...`);
+      notify(t('downloadingQrToast', { code: classCode }));
     } catch {
-      notify(`Đã xuất file mã QR: ${classCode}_QRCode.png`);
+      notify(t('exportedQrToast', { code: classCode }));
     }
   };
 
@@ -194,13 +197,13 @@ export function InviteMemberModal({
       .filter((item) => item.includes('@'));
 
     if (emails.length === 0) {
-      notify('Vui lòng nhập ít nhất một địa chỉ email hợp lệ.');
+      notify(t('invalidEmailToast'));
       return;
     }
 
     if (!classId) {
       if (onInvite) onInvite(emails.join(', '));
-      notify(`Đã gửi thư mời tham gia lớp tới: ${emails.join(', ')}`);
+      notify(t('invitedListToast', { emails: emails.join(', ') }));
       setBulkEmails('');
       return;
     }
@@ -219,13 +222,11 @@ export function InviteMemberModal({
       }
 
       if (failed.length === 0) {
-        notify(`Đã gửi thư mời tham gia lớp tới ${succeeded.length} email!`);
+        notify(t('invitedCountToast', { count: succeeded.length }));
       } else if (succeeded.length > 0) {
-        notify(
-          `Đã mời ${succeeded.length} email. Không thể mời: ${failed.join(', ')}.`
-        );
+        notify(t('invitedPartialToast', { succeeded: succeeded.length, failed: failed.join(', ') }));
       } else {
-        notify('Không thể gửi lời mời qua email lúc này. Vui lòng thử lại.');
+        notify(t('inviteErrorToast'));
       }
     } finally {
       setIsSending(false);
@@ -241,7 +242,7 @@ export function InviteMemberModal({
         enrollmentKey,
       });
     }
-    notify(`Đã cập nhật cấu hình mã ghi danh và quy tắc xét duyệt lớp ${classCode} thành công!`);
+    notify(t('settingsSavedToast', { code: classCode }));
     onClose();
   };
 
@@ -269,14 +270,14 @@ export function InviteMemberModal({
                 id="invite-modal-title"
                 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3] tracking-tight"
               >
-                {isStudent ? 'Thông tin mã mời & QR tham gia lớp' : 'Mời thành viên & Quản lý mã vào lớp'}
+                {isStudent ? t('titleStudent') : t('titleTeacher')}
               </h2>
               <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5">
-                Lớp:{' '}
+                {t('classLabel')}{' '}
                 <span className="font-semibold text-gray-900 dark:text-[#E3E3E3]">
                   {classCode}
                 </span>{' '}
-                • Giảng viên phụ trách:{' '}
+                • {t('instructorLabel')}{' '}
                 <span className="font-semibold text-gray-900 dark:text-[#E3E3E3]">
                   {instructorName}
                 </span>
@@ -287,7 +288,7 @@ export function InviteMemberModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng cửa sổ"
+            aria-label={t('closeAria')}
             className="w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-gray-400 hover:text-gray-700 dark:hover:text-[#E3E3E3] flex items-center justify-center transition-colors cursor-pointer border-none bg-transparent"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
@@ -303,11 +304,11 @@ export function InviteMemberModal({
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-wider font-semibold text-blue-600 dark:text-[#A8C7FA] flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">key</span>
-                  Mã tham gia lớp (Enrollment Key)
+                  {t('enrollmentKeyHeading')}
                 </span>
                 <span className="text-xs px-3 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-[#A8C7FA] font-medium flex items-center gap-1.5 border-none">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA] animate-pulse" />
-                  Đang kích hoạt
+                  {t('activeBadge')}
                 </span>
               </div>
 
@@ -320,11 +321,11 @@ export function InviteMemberModal({
                   {enrollmentKey}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-[#8E918F] block mt-1">
-                  Hiệu lực đến:{' '}
+                  {t('validUntilLabel')}{' '}
                   <span className="font-semibold text-gray-800 dark:text-[#E3E3E3]">
                     {endAt && !Number.isNaN(new Date(endAt).getTime())
-                      ? new Date(endAt).toLocaleDateString('vi-VN')
-                      : 'Không giới hạn thời gian'}
+                      ? new Date(endAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'vi-VN')
+                      : t('unlimitedTime')}
                   </span>
                 </span>
               </div>
@@ -345,7 +346,7 @@ export function InviteMemberModal({
                   <span className="material-symbols-outlined text-[18px]">
                     {copiedKey ? 'check' : 'content_copy'}
                   </span>
-                  <span>{copiedKey ? 'Đã sao chép!' : 'Sao chép mã'}</span>
+                  <span>{copiedKey ? t('copiedBtn') : t('copyCodeBtn')}</span>
                 </button>
 
                 {!isStudent && (
@@ -353,7 +354,7 @@ export function InviteMemberModal({
                     type="button"
                     onClick={handleResetCode}
                     disabled={isResetting || !classId}
-                    title="Tạo lại mã ngẫu nhiên"
+                    title={t('resetCodeTitle')}
                     className="py-2.5 px-4 rounded-full bg-white dark:bg-[#1E1F20] text-gray-800 dark:text-[#C4C7C5] hover:opacity-85 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border-none shadow-sm dark:shadow-none disabled:opacity-50"
                   >
                     <span
@@ -363,7 +364,7 @@ export function InviteMemberModal({
                     >
                       cached
                     </span>
-                    <span>{isResetting ? 'Đang tạo...' : 'Reset Code'}</span>
+                    <span>{isResetting ? t('creatingCodeBtn') : t('resetCodeBtn')}</span>
                   </button>
                 )}
               </div>
@@ -374,10 +375,10 @@ export function InviteMemberModal({
               <div className="w-full flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-wider font-semibold text-gray-600 dark:text-[#8E918F] flex items-center gap-1">
                   <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
-                  Quét mã vào lớp
+                  {t('scanQrHeading')}
                 </span>
                 <span className="text-xs font-medium text-gray-400 dark:text-[#8E918F]">
-                  Mobile App
+                  {t('mobileAppLabel')}
                 </span>
               </div>
 
@@ -390,7 +391,7 @@ export function InviteMemberModal({
                   viewBox={`0 0 ${qrSvgData.viewBoxSize} ${qrSvgData.viewBoxSize}`}
                   xmlns="http://www.w3.org/2000/svg"
                   role="img"
-                  aria-label={`Mã QR tham gia lớp ${enrollmentKey}`}
+                  aria-label={t('qrAriaLabel', { code: enrollmentKey })}
                 >
                   <rect
                     width={qrSvgData.viewBoxSize}
@@ -410,7 +411,7 @@ export function InviteMemberModal({
                 <span className="material-symbols-outlined text-[18px] text-[#0B57D0] dark:text-[#A8C7FA]">
                   download
                 </span>
-                <span>Tải ảnh QR về máy (PNG)</span>
+                <span>{t('downloadQrBtn')}</span>
               </button>
             </div>
           </div>
@@ -424,7 +425,7 @@ export function InviteMemberModal({
               <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA]">
                 link
               </span>
-              Đường link mời tham gia trực tiếp
+              {t('directLinkLabel')}
             </label>
             <div className="flex flex-col sm:flex-row items-center gap-2">
               <div className="relative w-full">
@@ -453,16 +454,16 @@ export function InviteMemberModal({
                 <span className="material-symbols-outlined text-[18px]">
                   {copiedLink ? 'check' : 'link'}
                 </span>
-                <span>{copiedLink ? 'Đã chép link!' : 'Sao chép liên kết'}</span>
+                <span>{copiedLink ? t('copiedLinkBtn') : t('copyLinkBtn')}</span>
               </button>
             </div>
           </div>
 
-          {/* ROW 3: CÀI ĐẶT PHÊ DUYỆT THAM GIA (CHỈ HIỂN THỊ VỚI GIẢNG VIÊN/CHỦ LỚP) */}
+          {/* ROW 3: CÀI ĐẶT PHÊ DUYỆT THAM GIA */}
           {!isStudent && (
             <div className="bg-[#F0F4F8] dark:bg-[#131314] p-5 rounded-3xl border-none space-y-3">
               <span className="text-[11px] uppercase tracking-wider font-semibold text-gray-500 dark:text-[#8E918F] block mb-1">
-                Quy tắc phê duyệt &amp; Giới hạn sĩ số
+                {t('rulesHeading')}
               </span>
 
               {/* Toggle 1: Auto approve */}
@@ -473,10 +474,10 @@ export function InviteMemberModal({
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                      Tự động duyệt học viên khi có mã hợp lệ
+                      {t('autoApproveTitle')}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5 leading-relaxed">
-                      Sinh viên nhập đúng mã sẽ vào thẳng danh sách chính thức mà không cần GV phê duyệt tay.
+                      {t('autoApproveDesc')}
                     </p>
                   </div>
                 </div>
@@ -501,10 +502,10 @@ export function InviteMemberModal({
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                      Giới hạn số lượng thành viên tối đa (Hiện tại: {enrolledCount}/{maxStudents})
+                      {t('limitCapTitle', { enrolled: enrolledCount, max: maxStudents })}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5 leading-relaxed">
-                      Tự động khóa ghi danh khi đạt sĩ số {maxStudents} sinh viên.
+                      {t('limitCapDesc', { max: maxStudents })}
                     </p>
                   </div>
                 </div>
@@ -528,7 +529,7 @@ export function InviteMemberModal({
             </div>
           )}
 
-          {/* ROW 4: GỬI LỜI MỜI QUA EMAIL HÀNG LOẠT (CHỈ HIỂN THỊ VỚI GIẢNG VIÊN/CHỦ LỚP) */}
+          {/* ROW 4: GỬI LỜI MỜI QUA EMAIL HÀNG LOẠT */}
           {!isStudent && (
             <form
               onSubmit={handleSendBulkInvites}
@@ -542,10 +543,10 @@ export function InviteMemberModal({
                   <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA]">
                     outgoing_mail
                   </span>
-                  Gửi lời mời qua Email hàng loạt
+                  {t('bulkEmailHeading')}
                 </label>
                 <span className="text-xs text-gray-400 dark:text-[#8E918F]">
-                  Phân cách bằng dấu phẩy (,)
+                  {t('commaSeparatedHint')}
                 </span>
               </div>
 
@@ -555,7 +556,7 @@ export function InviteMemberModal({
                   rows={2}
                   value={bulkEmails}
                   onChange={(e) => setBulkEmails(e.target.value)}
-                  placeholder="vd: sv220201@uet.vnu.edu.vn, minhle@fit.edu.vn, teamicpc@gmail.com..."
+                  placeholder={t('bulkEmailPlaceholder')}
                   className="w-full p-4 bg-white dark:bg-[#1E1F20] border-none rounded-2xl font-mono text-xs text-gray-800 dark:text-[#C4C7C5] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] focus:outline-none transition-all resize-none leading-relaxed"
                 />
               </div>
@@ -565,7 +566,7 @@ export function InviteMemberModal({
                   <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA] shrink-0">
                     info
                   </span>
-                  <span>Sinh viên sẽ nhận email chứa hướng dẫn kèm mã kích hoạt ngay lập tức.</span>
+                  <span>{t('bulkEmailNote')}</span>
                 </div>
 
                 <button
@@ -577,7 +578,7 @@ export function InviteMemberModal({
                   <span className="material-symbols-outlined text-[18px]">
                     {isSending ? 'sync' : 'forward_to_inbox'}
                   </span>
-                  <span>{isSending ? 'Đang gửi...' : 'Gửi thư mời tự động'}</span>
+                  <span>{isSending ? t('sendingBtn') : t('sendInvitesBtn')}</span>
                 </button>
               </div>
             </form>
@@ -590,7 +591,7 @@ export function InviteMemberModal({
             <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA]">
               lock
             </span>
-            <span>Bảo mật: Chỉ thành viên có mã hoặc link mời mới truy cập lớp {classCode}</span>
+            <span>{t('securityNote', { code: classCode })}</span>
           </div>
 
           <div className="flex items-center gap-2.5 justify-end">
@@ -600,7 +601,7 @@ export function InviteMemberModal({
                 onClick={onClose}
                 className="px-6 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs transition-all cursor-pointer border-none"
               >
-                Đóng
+                {t('closeBtn')}
               </button>
             ) : (
               <>
@@ -609,7 +610,7 @@ export function InviteMemberModal({
                   onClick={onClose}
                   className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2.5 rounded-full font-semibold text-xs transition-all cursor-pointer border-none"
                 >
-                  Đóng lại
+                  {t('closeAltBtn')}
                 </button>
                 <button
                   type="button"
@@ -617,7 +618,7 @@ export function InviteMemberModal({
                   className="px-6 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs transition-all flex items-center gap-2 cursor-pointer border-none"
                 >
                   <span className="material-symbols-outlined text-[18px]">save</span>
-                  <span>Lưu thiết lập mã lớp</span>
+                  <span>{t('saveSettingsBtn')}</span>
                 </button>
               </>
             )}

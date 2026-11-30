@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { MarkdownContent } from '@/components/shared';
 import type { ClassAnnouncement } from '@/features/classes/schemas/class-detail.schema';
 import {
@@ -25,6 +26,7 @@ export function ClassAnnouncementsTab({
   onPostClick,
   onToast,
 }: ClassAnnouncementsTabProps) {
+  const t = useTranslations('classes.detail.announcements');
   const [announcements, setAnnouncements] = useState<ClassAnnouncement[]>(initialAnnouncements);
 
   // Sync state when initialAnnouncements prop updates from server/query
@@ -60,7 +62,12 @@ export function ClassAnnouncementsTab({
   const [isPinned, setIsPinned] = useState(true);
   const [isPushEmail, setIsPushEmail] = useState(true);
   const [isScheduled, setIsScheduled] = useState(false);
-  const [selectedTag, setSelectedTag] = useState('Cấu trúc dữ liệu & Giải thuật');
+  const subjectTags = [
+    t('widgets.subjectDsa'),
+    t('widgets.subjectDb'),
+    t('widgets.subjectWeb'),
+  ];
+  const [selectedTag, setSelectedTag] = useState(() => t('widgets.subjectDsa'));
   const [hasAttachment, setHasAttachment] = useState(false);
 
   // Poll state (interactive voting)
@@ -110,7 +117,7 @@ export function ClassAnnouncementsTab({
   const handlePublishAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim()) {
-      notify('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo.');
+      notify(t('toasts.missingFields'));
       return;
     }
 
@@ -119,12 +126,12 @@ export function ClassAnnouncementsTab({
       title: newTitle.trim(),
       content: newContent.trim(),
       authorName: currentRole === 'owner' ? '' : 'TS. Nguyễn Văn An',
-      authorRole: currentRole === 'owner' ? 'Giảng viên Chủ nhiệm' : 'Giảng viên',
+      authorRole: currentRole === 'owner' ? t('roleOwner') : t('roleTeacher'),
       authorInitials: currentRole === 'owner' ? 'LN' : 'AN',
       authorColor: 'bg-primary text-on-primary',
-      createdAt: 'Vừa xong',
+      createdAt: t('justNow'),
       isPinned,
-      pinBadge: isPinned ? 'ĐÃ GHIM - MỚI' : undefined,
+      pinBadge: isPinned ? t('pinnedNewBadge') : undefined,
       badgeType: isPinned ? 'error' : 'secondary',
       tag: selectedTag,
       readCount: 1,
@@ -136,7 +143,7 @@ export function ClassAnnouncementsTab({
           {
             name: 'Tai_Lieu_Huong_Dan_Moi.pdf',
             size: '1.5 MB',
-            desc: 'Tài liệu hướng dẫn đính kèm theo thông báo',
+            desc: t('sampleAttachmentDesc'),
             type: 'pdf',
           },
         ]
@@ -156,8 +163,8 @@ export function ClassAnnouncementsTab({
 
     notify(
       isPushEmail
-        ? 'Đã đăng thông báo và gửi Push Notification/Email tới 42 sinh viên!'
-        : 'Đã đăng thông báo mới lên bảng tin lớp thành công!'
+        ? t('toasts.publishedWithPush')
+        : t('toasts.publishedSuccess')
     );
   };
 
@@ -175,7 +182,7 @@ export function ClassAnnouncementsTab({
     });
 
     setUserVotedOption(optionId);
-    notify('Đã ghi nhận lượt bình chọn của bạn thành công!');
+    notify(t('toasts.voteRecorded'));
   };
 
   const totalPollVotes = Object.values(pollVotes).reduce((a, b) => a + b, 0);
@@ -187,20 +194,20 @@ export function ClassAnnouncementsTab({
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-gray-900 dark:text-[#E3E3E3] whitespace-nowrap">
-              Bảng tin &amp; Thông báo Lớp học
+              {t('hero.title')}
             </h1>
             <span className="font-mono text-xs px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] font-semibold tracking-wider border-none">
               CNTT-K22-01
             </span>
             <span className="text-xs px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5]">
-              Học kỳ II • 2024 - 2025
+              {t('hero.semester')}
             </span>
             <span className="text-xs px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5]">
-              GVCN: TS. Nguyễn Văn An
+              {t('hero.homeroom')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] border-none font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              42 sinh viên ghi danh
+              {t('hero.enrolledBadge')}
             </span>
           </div>
 
@@ -217,7 +224,7 @@ export function ClassAnnouncementsTab({
               className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs shadow-xs transition-all cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-[19px]">campaign</span>
-              <span>+ Tạo thông báo mới</span>
+              <span>{t('hero.createBtn')}</span>
             </button>
             <button
               type="button"
@@ -225,13 +232,13 @@ export function ClassAnnouncementsTab({
                 if (onPostClick) {
                   onPostClick();
                 } else {
-                  notify('Đã mở hộp thoại lên lịch phát tin tự động');
+                  notify(t('toasts.scheduleOpened'));
                 }
               }}
               className="flex items-center gap-2 px-5 py-2.5 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] font-semibold text-xs transition-colors cursor-pointer border-none bg-transparent"
             >
               <span className="material-symbols-outlined text-[19px]">schedule_send</span>
-              <span>Lên lịch phát tin</span>
+              <span>{t('hero.scheduleBtn')}</span>
             </button>
           </div>
         </div>
@@ -253,15 +260,15 @@ export function ClassAnnouncementsTab({
                 </div>
                 <div>
                   <h2 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-[#E3E3E3] leading-snug">
-                    Tạo thông báo nhanh cho cả lớp
+                    {t('composer.title')}
                   </h2>
                   <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                    Truyền đạt thông điệp, tài liệu kiểm tra hoặc thông báo đột xuất tức thời
+                    {t('composer.subtitle')}
                   </p>
                 </div>
               </div>
               <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] border-none font-medium">
-                Markdown hỗ trợ
+                {t('composer.markdownBadge')}
               </span>
             </div>
 
@@ -270,7 +277,7 @@ export function ClassAnnouncementsTab({
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Tiêu đề thông báo quan trọng (ví dụ: Thay đổi lịch thi, bài tập lớn)..."
+                placeholder={t('composer.titlePlaceholder')}
                 className="w-full px-4 py-2.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs font-medium text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] outline-none border-none transition-all"
               />
 
@@ -279,7 +286,7 @@ export function ClassAnnouncementsTab({
                   rows={4}
                   value={newContent}
                   onChange={(e) => setNewContent(e.target.value)}
-                  placeholder="Nhập chi tiết nội dung thông báo gửi đến 42 sinh viên lớp CNTT-K22-01. Bạn có thể chèn liên kết bài tập hoặc tag môn học liên quan..."
+                  placeholder={t('composer.contentPlaceholder')}
                   className="w-full p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] outline-none border-none transition-all resize-y"
                 />
 
@@ -292,48 +299,43 @@ export function ClassAnnouncementsTab({
                         setHasAttachment(!hasAttachment);
                         notify(
                           !hasAttachment
-                            ? 'Đã đính kèm tệp PDF: Tai_Lieu_Huong_Dan_Moi.pdf'
-                            : 'Đã gỡ tệp đính kèm.'
+                            ? t('toasts.attachedPdf')
+                            : t('toasts.detachedFile')
                         );
                       }}
                       className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer border-none ${hasAttachment
                         ? 'bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F]'
                         : 'text-gray-600 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C]'
                         }`}
-                      title="Đính kèm tài liệu PDF / Slide"
+                      title={t('composer.attachTitle')}
                     >
                       <span className="material-symbols-outlined text-[17px]">attach_file</span>
-                      <span>{hasAttachment ? 'Đã đính kèm PDF (1)' : 'Đính kèm PDF/Slide'}</span>
+                      <span>{hasAttachment ? t('composer.attachedLabel') : t('composer.attachLabel')}</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => notify('Đã chèn liên kết Quiz 05 vào nội dung bài đăng')}
+                      onClick={() => notify(t('toasts.insertedQuizLink'))}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-full text-gray-600 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-medium transition-colors cursor-pointer border-none"
-                      title="Chèn link bài tập Quiz"
+                      title={t('composer.quizLinkTitle')}
                     >
                       <span className="material-symbols-outlined text-[17px]">add_link</span>
-                      <span>Link bài tập Quiz</span>
+                      <span>{t('composer.quizLinkLabel')}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => {
-                        const tags = [
-                          'Cấu trúc dữ liệu & Giải thuật',
-                          'Cơ sở dữ liệu nâng cao',
-                          'Lập trình Web chuyên sâu',
-                        ];
                         const next =
-                          tags[(tags.indexOf(selectedTag) + 1) % tags.length] || tags[0];
+                          subjectTags[(subjectTags.indexOf(selectedTag) + 1) % subjectTags.length] || subjectTags[0];
                         setSelectedTag(next);
-                        notify(`Đã chuyển môn học liên kết sang: ${next}`);
+                        notify(t('toasts.switchedTag', { tag: next }));
                       }}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-full text-gray-600 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-medium transition-colors cursor-pointer border-none"
-                      title="Gán thẻ môn học"
+                      title={t('composer.tagTitle')}
                     >
                       <span className="material-symbols-outlined text-[17px]">sell</span>
-                      <span>Gán môn học</span>
+                      <span>{t('composer.tagLabel')}</span>
                     </button>
                   </div>
 
@@ -359,7 +361,7 @@ export function ClassAnnouncementsTab({
                       <span className="material-symbols-outlined text-[16px] text-rose-500">
                         push_pin
                       </span>
-                      <span>Ghim lên đầu bảng tin</span>
+                      <span>{t('composer.pinLabel')}</span>
                     </span>
                   </label>
 
@@ -374,7 +376,7 @@ export function ClassAnnouncementsTab({
                       <span className="material-symbols-outlined text-[16px] text-blue-600">
                         mark_email_read
                       </span>
-                      <span>Push &amp; Email cho 42 SV</span>
+                      <span>{t('composer.pushEmailLabel')}</span>
                     </span>
                   </label>
 
@@ -387,7 +389,7 @@ export function ClassAnnouncementsTab({
                     />
                     <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[16px]">schedule</span>
-                      <span>Lên lịch hẹn giờ</span>
+                      <span>{t('composer.scheduleLabel')}</span>
                     </span>
                   </label>
                 </div>
@@ -396,7 +398,7 @@ export function ClassAnnouncementsTab({
                   type="submit"
                   className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs shadow-xs transition-all shrink-0 cursor-pointer border-none"
                 >
-                  <span>Đăng thông báo ngay</span>
+                  <span>{t('composer.submitBtn')}</span>
                   <span className="material-symbols-outlined text-[17px]">rocket_launch</span>
                 </button>
               </div>
@@ -407,10 +409,10 @@ export function ClassAnnouncementsTab({
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                Dòng thời gian thông báo
+                {t('stream.title')}
               </span>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] font-semibold border-none">
-                {filteredAnnouncements.length} bản tin
+                {t('stream.count', { count: filteredAnnouncements.length })}
               </span>
             </div>
 
@@ -423,7 +425,7 @@ export function ClassAnnouncementsTab({
                   : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
               >
-                Tất cả
+                {t('stream.filterAll')}
               </button>
               <button
                 type="button"
@@ -433,7 +435,7 @@ export function ClassAnnouncementsTab({
                   : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
               >
-                Đã ghim
+                {t('stream.filterPinned')}
               </button>
               <button
                 type="button"
@@ -443,7 +445,7 @@ export function ClassAnnouncementsTab({
                   : 'text-gray-600 dark:text-[#C4C7C5] hover:text-gray-900'
                   }`}
               >
-                Có file đính kèm
+                {t('stream.filterAttachment')}
               </button>
             </div>
           </div>
@@ -499,25 +501,25 @@ export function ClassAnnouncementsTab({
                             }`}
                         >
                           <span className="material-symbols-outlined text-[13px]">push_pin</span>
-                          <span>{item.pinBadge || 'ĐÃ GHIM'}</span>
+                          <span>{item.pinBadge || t('pinnedBadge')}</span>
                         </span>
                       )}
 
                       {isArchived && (
                         <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] border-none">
-                          Lưu trữ
+                          {t('archivedBadge')}
                         </span>
                       )}
 
                       {isPoll && (
                         <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-none">
-                          Đã thu thập {totalPollVotes} lượt vote
+                          {t('stream.pollVotesCollected', { count: totalPollVotes })}
                         </span>
                       )}
 
                       <button
                         type="button"
-                        onClick={() => notify(`Tác vụ bổ sung cho bài viết: "${item.title}"`)}
+                        onClick={() => notify(t('toasts.postMoreActions', { title: item.title }))}
                         className="p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-[#E3E3E3] hover:bg-gray-100 dark:hover:bg-[#282A2C] transition-colors cursor-pointer border-none"
                       >
                         <span className="material-symbols-outlined text-[19px]">more_vert</span>
@@ -544,10 +546,10 @@ export function ClassAnnouncementsTab({
                         </div>
                         <button
                           type="button"
-                          onClick={() => notify('Đang chuyển hướng tới Cổng nộp bài tập Lab 04...')}
+                          onClick={() => notify(t('toasts.openingSubmissionPortal'))}
                           className="font-semibold text-blue-600 dark:text-[#A8C7FA] hover:underline cursor-pointer border-none bg-transparent"
                         >
-                          Xem cổng nộp →
+                          {t('stream.viewSubmissionPortal')}
                         </button>
                       </div>
                     )}
@@ -588,17 +590,17 @@ export function ClassAnnouncementsTab({
                                   {att.name}
                                 </span>
                                 <span className="text-[11px] text-gray-400 dark:text-[#8E918F] truncate">
-                                  {att.size} • {att.desc || 'Tài liệu đính kèm'}
+                                  {att.size} • {att.desc || t('defaultAttachmentDesc')}
                                 </span>
                               </div>
                             </div>
                             <button
                               type="button"
-                              onClick={() => notify(`Đang tải xuống tệp: ${att.name}`)}
+                              onClick={() => notify(t('toasts.downloadingFile', { name: att.name }))}
                               className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] hover:opacity-85 font-semibold text-[11px] border-none shadow-xs transition-colors shrink-0 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[15px]">download</span>
-                              <span>Tải xuống</span>
+                              <span>{t('stream.downloadBtn')}</span>
                             </button>
                           </div>
                         ))}
@@ -640,7 +642,7 @@ export function ClassAnnouncementsTab({
                                   {opt.label}
                                 </span>
                                 <span className="font-mono text-blue-600 dark:text-[#A8C7FA] font-bold">
-                                  {votes} phiếu ({percent}%)
+                                  {t('stream.voteOptionCount', { votes, percent })}
                                 </span>
                               </div>
                             </button>
@@ -654,7 +656,7 @@ export function ClassAnnouncementsTab({
                             onClick={() => setIsReportModalOpen(true)}
                             className="text-blue-600 dark:text-[#A8C7FA] font-semibold hover:underline cursor-pointer border-none bg-transparent"
                           >
-                            Xem danh sách sinh viên đã chọn →
+                            {t('stream.viewVoters')}
                           </button>
                         </div>
                       </div>
@@ -670,7 +672,7 @@ export function ClassAnnouncementsTab({
                               visibility
                             </span>
                             <span>
-                              {item.readCount}/{item.totalStudents ?? 0} sinh viên đã đọc
+                              {t('stream.readCount', { read: item.readCount, total: item.totalStudents ?? 0 })}
                             </span>
                             <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-600 text-white ml-0.5">
                               {item.readPercent || 95}%
@@ -692,7 +694,7 @@ export function ClassAnnouncementsTab({
                             <span className="material-symbols-outlined text-[16px]">
                               chat_bubble
                             </span>
-                            <span>{item.commentsCount} bình luận trao đổi</span>
+                            <span>{t('stream.commentsCount', { count: item.commentsCount })}</span>
                           </button>
                         )}
                       </div>
@@ -702,11 +704,11 @@ export function ClassAnnouncementsTab({
                           type="button"
                           onClick={() =>
                             notify(
-                              `Đã gửi thông báo nhắc nhở các bạn sinh viên chưa đọc: "${item.title}"`
+                              t('toasts.reminderSent', { title: item.title })
                             )
                           }
                           className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                          title="Gửi nhắc nhở các bạn chưa đọc"
+                          title={t('stream.remindUnreadTitle')}
                         >
                           <span className="material-symbols-outlined text-[18px]">
                             notification_important
@@ -717,10 +719,10 @@ export function ClassAnnouncementsTab({
                           type="button"
                           onClick={() => {
                             navigator.clipboard.writeText(window.location.href);
-                            notify('Đã sao chép liên kết thông báo vào bộ nhớ đệm!');
+                            notify(t('toasts.linkCopied'));
                           }}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                          title="Sao chép liên kết thông báo"
+                          title={t('stream.copyLinkTitle')}
                         >
                           <span className="material-symbols-outlined text-[18px]">share</span>
                         </button>
@@ -731,7 +733,7 @@ export function ClassAnnouncementsTab({
                     {expandedCommentsId === item.id && (
                       <div className="p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none space-y-3 animate-fadeIn text-xs">
                         <div className="font-semibold text-gray-700 dark:text-[#C4C7C5]">
-                          Bình luận trao đổi ({item.commentsCount || 0}):
+                          {t('stream.commentsHeading', { count: item.commentsCount || 0 })}
                         </div>
                         <div className="space-y-2">
                           <div className="p-3 rounded-2xl bg-white dark:bg-[#1E1F20] border-none flex items-start gap-2.5">
@@ -741,12 +743,12 @@ export function ClassAnnouncementsTab({
                             <div className="flex-1">
                               <div className="flex items-center justify-between">
                                 <span className="font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                                  (Lớp trưởng)
+                                  {t('stream.monitorRole')}
                                 </span>
-                                <span className="text-[10px] text-gray-400 dark:text-[#8E918F]">1 giờ trước</span>
+                                <span className="text-[10px] text-gray-400 dark:text-[#8E918F]">{t('stream.time1hAgo')}</span>
                               </div>
                               <p className="text-gray-600 dark:text-[#C4C7C5] mt-0.5">
-                                Em đã nhận được đề cương và thông báo lại cho toàn thể các bạn trong nhóm thực hành ạ!
+                                {t('stream.sampleComment1')}
                               </p>
                             </div>
                           </div>
@@ -760,10 +762,10 @@ export function ClassAnnouncementsTab({
                                 <span className="font-semibold text-gray-900 dark:text-[#E3E3E3]">
                                   Lê Hoàng Yến
                                 </span>
-                                <span className="text-[10px] text-gray-400 dark:text-[#8E918F]">35 phút trước</span>
+                                <span className="text-[10px] text-gray-400 dark:text-[#8E918F]">{t('stream.time35mAgo')}</span>
                               </div>
                               <p className="text-gray-600 dark:text-[#C4C7C5] mt-0.5">
-                                Thầy cho em hỏi phần xoay kép LR và RL có trong bài tập thực hành máy không ạ?
+                                {t('stream.sampleComment2')}
                               </p>
                             </div>
                           </div>
@@ -773,21 +775,21 @@ export function ClassAnnouncementsTab({
                         <div className="flex items-center gap-2 pt-1">
                           <input
                             type="text"
-                            placeholder="Viết phản hồi gửi tới sinh viên..."
+                            placeholder={t('stream.replyPlaceholder')}
                             className="flex-1 px-4 py-2 rounded-full bg-white dark:bg-[#1E1F20] border-none text-xs text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] outline-none"
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
-                                notify('Đã gửi phản hồi vào luồng thảo luận!');
+                                notify(t('toasts.replySent'));
                                 (e.target as HTMLInputElement).value = '';
                               }
                             }}
                           />
                           <button
                             type="button"
-                            onClick={() => notify('Đã gửi phản hồi vào luồng thảo luận!')}
+                            onClick={() => notify(t('toasts.replySent'))}
                             className="px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs border-none cursor-pointer transition-all"
                           >
-                            Gửi
+                            {t('stream.sendReplyBtn')}
                           </button>
                         </div>
                       </div>
@@ -809,17 +811,17 @@ export function ClassAnnouncementsTab({
                   insights
                 </span>
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                  Thống kê tương tác bảng tin
+                  {t('widgets.analyticsTitle')}
                 </h3>
               </div>
-              <span className="text-[11px] font-medium text-gray-400 dark:text-[#8E918F]">30 ngày qua</span>
+              <span className="text-[11px] font-medium text-gray-400 dark:text-[#8E918F]">{t('widgets.last30Days')}</span>
             </div>
 
             {/* Big Stat KPI with Circular Ring Meter */}
             <div className="p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none flex items-center justify-between">
               <div>
                 <span className="text-xs text-gray-500 dark:text-[#8E918F]">
-                  Tỷ lệ sinh viên đọc trung bình
+                  {t('widgets.avgReadRate')}
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-2xl font-extrabold text-blue-600 dark:text-[#A8C7FA] font-mono">
@@ -853,7 +855,7 @@ export function ClassAnnouncementsTab({
                   />
                 </svg>
                 <span className="absolute font-mono text-[10px] font-bold text-gray-800 dark:text-[#E3E3E3]">
-                  42 SV
+                  {t('widgets.studentsShort')}
                 </span>
               </div>
             </div>
@@ -865,7 +867,7 @@ export function ClassAnnouncementsTab({
                   <span className="material-symbols-outlined text-gray-400 dark:text-[#8E918F] text-[17px]">
                     schedule
                   </span>
-                  <span>Khung giờ đọc nhiều nhất:</span>
+                  <span>{t('widgets.peakHours')}</span>
                 </div>
                 <span className="font-mono font-bold text-blue-600 dark:text-[#A8C7FA]">
                   20:00 - 22:00
@@ -877,10 +879,10 @@ export function ClassAnnouncementsTab({
                   <span className="material-symbols-outlined text-gray-400 dark:text-[#8E918F] text-[17px]">
                     speed
                   </span>
-                  <span>Tốc độ xem tin sau khi đăng:</span>
+                  <span>{t('widgets.viewSpeed')}</span>
                 </div>
                 <span className="font-mono font-semibold text-gray-800 dark:text-[#E3E3E3]">
-                  ~ 42 phút
+                  {t('widgets.viewSpeedVal')}
                 </span>
               </div>
 
@@ -889,10 +891,10 @@ export function ClassAnnouncementsTab({
                   <span className="material-symbols-outlined text-gray-400 dark:text-[#8E918F] text-[17px]">
                     mark_email_unread
                   </span>
-                  <span>SV thường xuyên trễ tin:</span>
+                  <span>{t('widgets.lateReaders')}</span>
                 </div>
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-[#3C1919] text-rose-800 dark:text-[#F28B82] border-none">
-                  2 bạn
+                  {t('widgets.lateReadersVal')}
                 </span>
               </div>
             </div>
@@ -902,7 +904,7 @@ export function ClassAnnouncementsTab({
               onClick={() => setIsReportModalOpen(true)}
               className="w-full py-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] border-none text-xs font-semibold transition-all cursor-pointer"
             >
-              Xem báo cáo chi tiết từng cá nhân →
+              {t('widgets.viewIndividualReport')}
             </button>
           </section>
 
@@ -914,14 +916,14 @@ export function ClassAnnouncementsTab({
                   contact_emergency
                 </span>
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                  Kênh liên lạc khẩn cấp
+                  {t('widgets.emergencyTitle')}
                 </h3>
               </div>
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" title="Trực tuyến" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" title={t('widgets.onlineTitle')} />
             </div>
 
             <p className="text-xs text-gray-500 dark:text-[#8E918F] leading-relaxed">
-              Các đường dây nóng hỗ trợ xử lý sự cố phòng máy, xin vắng có phép hoặc trao đổi tức thời ngoài giờ học.
+              {t('widgets.emergencyDesc')}
             </p>
 
             {/* Channel Links */}
@@ -929,7 +931,7 @@ export function ClassAnnouncementsTab({
               {/* Zalo */}
               <button
                 type="button"
-                onClick={() => notify('Đang mở nhóm Zalo hỗ trợ kỹ thuật CNTT-K22')}
+                onClick={() => notify(t('toasts.openingZalo'))}
                 className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] hover:opacity-90 border-none transition-all flex items-center justify-between group cursor-pointer text-left"
               >
                 <div className="flex items-center gap-3">
@@ -938,10 +940,10 @@ export function ClassAnnouncementsTab({
                   </div>
                   <div className="flex flex-col">
                     <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3] group-hover:text-blue-600 dark:group-hover:text-[#A8C7FA]">
-                      Nhóm Zalo CNTT-K22
+                      {t('widgets.zaloTitle')}
                     </span>
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      42/42 thành viên • Ban cán sự trực
+                      {t('widgets.zaloDesc')}
                     </span>
                   </div>
                 </div>
@@ -953,7 +955,7 @@ export function ClassAnnouncementsTab({
               {/* Telegram */}
               <button
                 type="button"
-                onClick={() => notify('Đang mở Telegram Alert Bot push thông báo')}
+                onClick={() => notify(t('toasts.openingTelegram'))}
                 className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] hover:opacity-90 border-none transition-all flex items-center justify-between group cursor-pointer text-left"
               >
                 <div className="flex items-center gap-3">
@@ -962,10 +964,10 @@ export function ClassAnnouncementsTab({
                   </div>
                   <div className="flex flex-col">
                     <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3] group-hover:text-blue-600 dark:group-hover:text-[#A8C7FA]">
-                      Telegram Alert Bot
+                      {t('widgets.telegramTitle')}
                     </span>
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      Tự động push thông báo lab
+                      {t('widgets.telegramDesc')}
                     </span>
                   </div>
                 </div>
@@ -978,7 +980,7 @@ export function ClassAnnouncementsTab({
             {/* Hotline Ban Cán Sự Lớp */}
             <div className="pt-2 border-t border-black/5 dark:border-white/5 flex flex-col gap-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-[#8E918F]">
-                Đại diện Ban cán sự lớp
+                {t('widgets.classRepHeader')}
               </span>
 
               {/* Lớp trưởng */}
@@ -991,17 +993,17 @@ export function ClassAnnouncementsTab({
                     <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
 
                     </span>
-                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">Lớp trưởng • 0982.112.xxx</span>
+                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">{t('widgets.monitorSubtitle')}</span>
                   </div>
                 </div>
                 <a
                   href="tel:0982112888"
                   onClick={(e) => {
                     e.preventDefault();
-                    notify('Đang gọi điện cho Lớp trưởng : 0982.112.888');
+                    notify(t('toasts.callingMonitor'));
                   }}
                   className="p-2 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] hover:opacity-85 transition-colors border-none"
-                  title="Gọi điện"
+                  title={t('widgets.callTitle')}
                 >
                   <span className="material-symbols-outlined text-[17px]">call</span>
                 </a>
@@ -1017,17 +1019,17 @@ export function ClassAnnouncementsTab({
                     <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
                       Nguyễn Mai Anh
                     </span>
-                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">Lớp phó Học tập • 0914.332.xxx</span>
+                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">{t('widgets.viceMonitorSubtitle')}</span>
                   </div>
                 </div>
                 <a
                   href="tel:0914332999"
                   onClick={(e) => {
                     e.preventDefault();
-                    notify('Đang gọi điện cho Lớp phó Nguyễn Mai Anh: 0914.332.999');
+                    notify(t('toasts.callingViceMonitor'));
                   }}
                   className="p-2 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] hover:opacity-85 transition-colors border-none"
-                  title="Gọi điện"
+                  title={t('widgets.callTitle')}
                 >
                   <span className="material-symbols-outlined text-[17px]">call</span>
                 </a>
@@ -1038,7 +1040,7 @@ export function ClassAnnouncementsTab({
           {/* Widget 3: Quick Filter by Subject / Tag */}
           <section className="bg-white dark:bg-[#1E1F20] rounded-3xl p-6 border-none shadow-sm dark:shadow-none flex flex-col gap-3">
             <h4 className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3] uppercase tracking-wide">
-              Lọc theo học phần phụ trách
+              {t('widgets.filterBySubjectTitle')}
             </h4>
             <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold">
               <button
@@ -1049,7 +1051,7 @@ export function ClassAnnouncementsTab({
                   : 'bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] hover:opacity-85'
                   }`}
               >
-                Tất cả học phần
+                {t('widgets.allSubjects')}
               </button>
               <button
                 type="button"
@@ -1059,7 +1061,7 @@ export function ClassAnnouncementsTab({
                   : 'bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] hover:opacity-85'
                   }`}
               >
-                Cấu trúc Dữ liệu &amp; Giải thuật (K22)
+                {t('widgets.subjectDsa')}
               </button>
               <button
                 type="button"
@@ -1069,7 +1071,7 @@ export function ClassAnnouncementsTab({
                   : 'bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] hover:opacity-85'
                   }`}
               >
-                Cơ sở dữ liệu nâng cao
+                {t('widgets.subjectDb')}
               </button>
               <button
                 type="button"
@@ -1079,7 +1081,7 @@ export function ClassAnnouncementsTab({
                   : 'bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] hover:opacity-85'
                   }`}
               >
-                Lập trình Web chuyên sâu
+                {t('widgets.subjectWeb')}
               </button>
             </div>
           </section>
@@ -1097,9 +1099,9 @@ export function ClassAnnouncementsTab({
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                    Báo cáo tỷ lệ đọc thông báo lớp
+                    {t('reportModal.title')}
                   </h3>
-                  <p className="text-xs text-gray-500 dark:text-[#8E918F]">Chi tiết tương tác 42 sinh viên lớp CNTT-K22-01</p>
+                  <p className="text-xs text-gray-500 dark:text-[#8E918F]">{t('reportModal.subtitle')}</p>
                 </div>
               </div>
               <button
@@ -1113,13 +1115,13 @@ export function ClassAnnouncementsTab({
 
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs">
               {[
-                { name: '', code: '22028192', read: true, time: '2 phút sau khi đăng' },
-                { name: 'Nguyễn Tuấn Anh', code: '22028195', read: true, time: '14 phút sau khi đăng' },
-                { name: 'Lê Hoàng Yến', code: '22028198', read: true, time: '28 phút sau khi đăng' },
-                { name: 'Đỗ Minh Châu', code: '22028210', read: true, time: '45 phút sau khi đăng' },
-                { name: 'Hoàng Gia Bảo', code: '22028225', read: true, time: '1 giờ sau khi đăng' },
-                { name: 'Phạm Văn Hùng', code: '22028204', read: false, time: 'Chưa xem (Trễ 2 giờ)' },
-                { name: 'Vũ Đức Long', code: '22028215', read: false, time: 'Chưa xem (Trễ 2 giờ)' },
+                { name: '', code: '22028192', read: true, time: t('reportModal.read2m') },
+                { name: 'Nguyễn Tuấn Anh', code: '22028195', read: true, time: t('reportModal.read14m') },
+                { name: 'Lê Hoàng Yến', code: '22028198', read: true, time: t('reportModal.read28m') },
+                { name: 'Đỗ Minh Châu', code: '22028210', read: true, time: t('reportModal.read45m') },
+                { name: 'Hoàng Gia Bảo', code: '22028225', read: true, time: t('reportModal.read1h') },
+                { name: 'Phạm Văn Hùng', code: '22028204', read: false, time: t('reportModal.unreadLate') },
+                { name: 'Vũ Đức Long', code: '22028215', read: false, time: t('reportModal.unreadLate') },
               ].map((s, idx) => (
                 <div
                   key={idx}
@@ -1154,11 +1156,11 @@ export function ClassAnnouncementsTab({
                 type="button"
                 onClick={() => {
                   setIsReportModalOpen(false);
-                  notify('Đã gửi email nhắc nhở cho 2 bạn sinh viên chưa đọc thông báo!');
+                  notify(t('toasts.reportReminderSent'));
                 }}
                 className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all shadow-xs cursor-pointer border-none"
               >
-                Gửi nhắc nhở cho 2 bạn chưa đọc
+                {t('reportModal.sendReminderBtn')}
               </button>
             </div>
           </div>

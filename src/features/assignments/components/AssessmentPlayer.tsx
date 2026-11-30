@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 import { api } from '@/lib/axios';
 import { getUserFriendlyErrorMessage } from '@/lib/error-utils';
@@ -77,6 +78,7 @@ export function AssessmentPlayer({
   /** Content under a finished attempt, composed at route level from another feature. */
   renderResultExtras?: (attemptId: string) => React.ReactNode;
 }) {
+  const tExtras = useTranslations('assignments.extras');
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
@@ -392,7 +394,7 @@ export function AssessmentPlayer({
   const startError = actionMutation.isError
     ? getUserFriendlyErrorMessage(
         actionMutation.error,
-        'Không thể bắt đầu lượt làm bài mới. Có thể bạn đã hết số lần làm bài cho phép.'
+        tExtras('startAttemptFailed')
       )
     : null;
 

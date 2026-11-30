@@ -2,6 +2,7 @@
 
 import React, { Suspense, use, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/auth';
 import { StudentAssignmentSubmissionPageView } from '@/features/assignments';
 
@@ -16,6 +17,7 @@ function ClassAssignmentSubmitContent({
   classId: string;
   assignmentId: string;
 }) {
+  const t = useTranslations('assignments.routeErrors');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: user, isLoading, isError } = useCurrentUser();
@@ -29,7 +31,7 @@ function ClassAssignmentSubmitContent({
   const userFullName =
     user?.firstName || user?.lastName
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
-      : 'Học viên ILMS';
+      : t('defaultStudentName');
 
   const mode = searchParams.get('mode') === 'edit' ? 'edit' : 'create';
 

@@ -69,6 +69,7 @@ export function AssessmentStatusShellView({
   resultExtras,
 }: AssessmentStatusShellViewProps) {
   const t = useTranslations('assessmentPlayer');
+  const tExtras = useTranslations('assignments.extras');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
 
   const gradebookHref = `/classes/${classId}?tab=gradebook${
@@ -117,7 +118,7 @@ export function AssessmentStatusShellView({
         onToggleMode={() => {}}
         userFullName={userFullName}
         workspaceMode="student"
-        title={view?.status === 'SUBMITTED' ? 'Kết quả bài làm' : view?.title || 'Làm bài kiểm tra'}
+        title={view?.status === 'SUBMITTED' ? tExtras('shellResultTitle') : view?.title || tExtras('shellTakeTestTitle')}
       />
 
       <main
@@ -177,7 +178,7 @@ export function AssessmentStatusShellView({
                   {view.maxAttempts != null && view.maxAttempts > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-3 py-1 text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">
                       <span className="material-symbols-outlined text-[14px]">repeat</span>
-                      Tối đa {view.maxAttempts} lượt
+                      {tExtras('shellMaxAttempts', { count: view.maxAttempts })}
                     </span>
                   )}
                 </div>
@@ -197,12 +198,12 @@ export function AssessmentStatusShellView({
                   <span className="material-symbols-outlined text-[20px]">format_list_numbered</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">Số câu hỏi</p>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellQuestionCountLabel')}</p>
                   <p className="mt-0.5 text-lg font-semibold tabular-nums">
                     {view.questionCount != null
-                      ? `${view.questionCount} câu`
+                      ? tExtras('shellQuestionCountVal', { count: view.questionCount })
                       : view.questions.length > 0
-                        ? `${view.questions.length} câu`
+                        ? tExtras('shellQuestionCountVal', { count: view.questions.length })
                         : '--'}
                   </p>
                 </div>
@@ -213,11 +214,11 @@ export function AssessmentStatusShellView({
                   <span className="material-symbols-outlined text-[20px]">timer</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">Thời gian làm bài</p>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellDurationLabel')}</p>
                   <p className="mt-0.5 text-lg font-semibold tabular-nums">
                     {view.durationMinutes != null && view.durationMinutes > 0
-                      ? `${view.durationMinutes} phút`
-                      : 'Không giới hạn'}
+                      ? tExtras('shellDurationVal', { minutes: view.durationMinutes })
+                      : tExtras('shellUnlimited')}
                   </p>
                 </div>
               </div>
@@ -227,9 +228,9 @@ export function AssessmentStatusShellView({
                   <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">Thang điểm tối đa</p>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellMaxScoreLabel')}</p>
                   <p className="mt-0.5 text-lg font-semibold tabular-nums">
-                    {view.maxScore} điểm
+                    {tExtras('shellMaxScoreVal', { score: view.maxScore })}
                   </p>
                 </div>
               </div>
@@ -242,9 +243,9 @@ export function AssessmentStatusShellView({
                   schedule
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">Mở lúc</p>
+                  <p className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellOpensAtLabel')}</p>
                   <p className="text-xs font-medium mt-0.5">
-                    {view.opensAt ? new Date(view.opensAt).toLocaleString() : 'Đang mở'}
+                    {view.opensAt ? new Date(view.opensAt).toLocaleString() : tExtras('shellCurrentlyOpen')}
                   </p>
                 </div>
               </div>
@@ -254,9 +255,9 @@ export function AssessmentStatusShellView({
                   event_busy
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">Hạn đóng</p>
+                  <p className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellClosesAtLabel')}</p>
                   <p className="text-xs font-medium mt-0.5">
-                    {view.closesAt ? new Date(view.closesAt).toLocaleString() : 'Không giới hạn'}
+                    {view.closesAt ? new Date(view.closesAt).toLocaleString() : tExtras('shellUnlimited')}
                   </p>
                 </div>
               </div>
@@ -268,8 +269,8 @@ export function AssessmentStatusShellView({
                 <span className="material-symbols-outlined text-[16px]">info</span>
                 <span>
                   {view.durationMinutes != null && view.durationMinutes > 0
-                    ? `Đồng hồ đếm ngược ${view.durationMinutes} phút sẽ bắt đầu ngay khi bạn nhấn Bắt đầu.`
-                    : 'Bài làm sẽ được tự động lưu liên tục trong quá trình bạn chọn đáp án.'}
+                    ? tExtras('shellTimerHint', { minutes: view.durationMinutes })
+                    : tExtras('shellAutoSaveHint')}
                 </span>
               </p>
               <button
@@ -279,7 +280,7 @@ export function AssessmentStatusShellView({
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-7 py-3 text-sm font-medium text-white dark:text-[#062E6F] hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[20px]">play_arrow</span>
-                {isStarting ? 'Đang bắt đầu...' : t('start')}
+                {isStarting ? tExtras('shellStartingBtn') : t('start')}
               </button>
             </div>
           </section>
@@ -323,10 +324,10 @@ export function AssessmentStatusShellView({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-3 py-0.5 text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">
                           <span className="material-symbols-outlined text-[13px]">repeat</span>
                           {view.remainingAttempts != null
-                            ? `Còn ${view.remainingAttempts}/${view.maxAttempts} lượt`
+                            ? tExtras('shellRemainingAttempts', { remaining: view.remainingAttempts, max: view.maxAttempts })
                             : view.attemptsUsed != null
-                              ? `Đã làm ${view.attemptsUsed}/${view.maxAttempts} lượt`
-                              : `Tối đa ${view.maxAttempts} lượt`}
+                              ? tExtras('shellUsedAttempts', { used: view.attemptsUsed, max: view.maxAttempts })
+                              : tExtras('shellMaxAttempts', { count: view.maxAttempts })}
                         </span>
                       )}
                     </div>
@@ -344,7 +345,7 @@ export function AssessmentStatusShellView({
                 {view.score != null && (
                   <div className="rounded-3xl bg-[#F0F4F9] dark:bg-[#282A2C] px-7 py-5 text-center shrink-0 min-w-[180px]">
                     <p className="text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">
-                      Điểm số đạt được
+                      {tExtras('shellScoreAchieved')}
                     </p>
                     <p className="mt-1 text-3xl font-bold tabular-nums text-[#0B57D0] dark:text-[#A8C7FA]">
                       {view.score}
@@ -354,7 +355,7 @@ export function AssessmentStatusShellView({
                     </p>
                     {scorePct !== null && (
                       <p className="mt-1 text-xs font-medium text-[#146C2E] dark:text-[#6DD58C]">
-                        Hoàn thành {scorePct}%
+                        {tExtras('shellCompletedPct', { pct: scorePct })}
                       </p>
                     )}
                   </div>
@@ -364,21 +365,21 @@ export function AssessmentStatusShellView({
               {/* Summary Metrics */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] p-4">
-                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">Thí sinh</p>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellCandidateLabel')}</p>
                   <p className="mt-1 text-sm font-semibold">
-                    {userFullName || 'Học viên'}
+                    {userFullName || tExtras('shellStudentFallback')}
                   </p>
                 </div>
                 <div className="rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] p-4">
-                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">Số câu đã trả lời</p>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellAnsweredLabel')}</p>
                   <p className="mt-1 text-sm font-semibold">
                     {view.questions.length > 0
-                      ? `${answeredCount} / ${view.questions.length} câu`
+                      ? `${answeredCount} / ${view.questions.length}`
                       : '--'}
                   </p>
                 </div>
                 <div className="rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] p-4">
-                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">Trạng thái</p>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">{tExtras('shellStatusLabel')}</p>
                   <p className="mt-1 text-sm font-semibold">{t(view.status)}</p>
                 </div>
               </div>
@@ -410,7 +411,7 @@ export function AssessmentStatusShellView({
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-5 py-2.5 text-sm font-medium text-[#1F1F1F] dark:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-[#333537]"
                 >
                   <span className="material-symbols-outlined text-[18px]">grading</span>
-                  Xem bảng điểm
+                  {tExtras('shellViewGradesBtn')}
                 </Link>
                 <Link
                   href={backHref}
@@ -430,7 +431,7 @@ export function AssessmentStatusShellView({
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2.5 text-sm font-semibold text-white dark:text-[#062E6F] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px]">replay</span>
-                    {isStarting ? 'Đang tạo lượt mới...' : 'Làm lại bài'}
+                    {isStarting ? tExtras('shellCreatingAttemptBtn') : tExtras('shellRetakeBtn')}
                   </button>
                 )}
               </div>
@@ -441,7 +442,7 @@ export function AssessmentStatusShellView({
             {/* Submitted Answers Review (when questions are returned) */}
             {view.questions.length > 0 && (
               <section className="rounded-3xl bg-white dark:bg-[#1E1F20] p-6 shadow-sm dark:shadow-none space-y-4">
-                <h2 className="text-base font-medium">Bài làm đã nộp</h2>
+                <h2 className="text-base font-medium">{tExtras('shellSubmittedTitle')}</h2>
                 <div className="space-y-3">
                   {view.questions.map((q, idx) => {
                     const chosenId = view.answers.find(
@@ -453,7 +454,7 @@ export function AssessmentStatusShellView({
                         className="rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] p-4 space-y-2.5"
                       >
                         <p className="text-sm font-medium">
-                          Câu {idx + 1}: {q.content}
+                          {tExtras('shellQuestionPrefix', { num: idx + 1 })} {q.content}
                         </p>
                         <div className="space-y-1.5">
                           {q.options.map((opt, optIdx) => {
@@ -471,7 +472,7 @@ export function AssessmentStatusShellView({
                                 <span className="font-bold">{letter}.</span>
                                 <span className="flex-1">{opt.content}</span>
                                 {isSelected && (
-                                  <span className="text-[11px] font-semibold">Đã chọn</span>
+                                  <span className="text-[11px] font-semibold">{tExtras('shellSelectedBadge')}</span>
                                 )}
                               </div>
                             );

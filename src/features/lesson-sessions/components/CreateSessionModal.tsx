@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import { formatDateIso } from '@/features/timetable/services/timetable.service';
 import { CreateLessonSessionRequest, Room, ConflictDetails, LessonSession } from '../types';
@@ -31,6 +32,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
   defaultRoomId,
   defaultDate,
 }) => {
+  const t = useTranslations('lessonSessions.createModal');
   const [roomId, setRoomId] = useState(defaultRoomId ?? '');
   const [sessionDate, setSessionDate] = useState(defaultDate || formatDateIso());
   const [startTime, setStartTime] = useState('08:00');
@@ -66,7 +68,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
     instructorName: 'TS. Trần Văn Minh',
     timeSlot: '08:00 - 10:30',
     date: sessionDate,
-    shifts: 'Tiết 2 - 4',
+    shifts: t('shiftRange', { start: 2, end: 4 }),
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,12 +76,12 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
     setErrorMsg(null);
 
     if (endTime <= startTime) {
-      setErrorMsg('Giờ kết thúc phải lớn hơn giờ bắt đầu');
+      setErrorMsg(t('errEndBeforeStart'));
       return;
     }
 
     if (endShift < startShift) {
-      setErrorMsg('Tiết kết thúc không được nhỏ hơn tiết bắt đầu');
+      setErrorMsg(t('errEndShiftBeforeStart'));
       return;
     }
 
@@ -112,16 +114,16 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
         onTriggerConflict(
           conflictPayload || {
             roomName: rooms.find((r) => r.roomId === roomId)?.roomName || roomId,
-            conflictingCourse: 'Ca học bị trùng lịch',
-            instructorName: 'Giảng viên',
+            conflictingCourse: t('errConflictCourse'),
+            instructorName: t('errInstructor'),
             timeSlot: `${startTime} - ${endTime}`,
             date: sessionDate,
-            shifts: `Tiết ${startShift} - ${endShift}`,
+            shifts: t('shiftRange', { start: startShift, end: endShift }),
           }
         );
         return;
       }
-      setErrorMsg(errMsg || 'Không thể tạo ca học. Vui lòng kiểm tra lại thông tin.');
+      setErrorMsg(errMsg || t('errCreateFailed'));
     } finally {
       setLocalSubmitting(false);
     }
@@ -140,10 +142,10 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] leading-tight">Tạo Ca học mới</h2>
+                <h2 className="text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3] leading-tight">{t('title')}</h2>
                 <span className="px-3 py-1 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-[10px] font-mono uppercase font-semibold whitespace-nowrap border-none">TKB Live</span>
               </div>
-              <p className="text-xs text-[#747775] dark:text-[#8E918F] mt-0.5">Lớp: Lập trình Web nâng cao (CNTT-K21A) • Học kỳ 1</p>
+              <p className="text-xs text-[#747775] dark:text-[#8E918F] mt-0.5">{t('subtitle')}</p>
             </div>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#747775] hover:text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#8E918F] dark:hover:text-[#E3E3E3] flex items-center justify-center cursor-pointer transition-colors border-none" type="button">
@@ -156,8 +158,8 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
           <div className="p-4 rounded-2xl bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] flex items-start gap-3 border-none">
             <span className="material-symbols-outlined text-[20px] mt-0.5 shrink-0">info</span>
             <div className="flex-1 text-xs">
-              <span className="font-bold text-[#041E49] dark:text-[#A8C7FA] block">Quy chuẩn điều phối giảng đường</span>
-              <p className="mt-0.5 opacity-90">Lưu ý kiểm tra lịch trống của phòng học. Hệ thống sẽ tự động đối soát với cơ sở dữ liệu TKB toàn trường.</p>
+              <span className="font-bold text-[#041E49] dark:text-[#A8C7FA] block">{t('guidelineTitle')}</span>
+              <p className="mt-0.5 opacity-90">{t('guidelineDesc')}</p>
             </div>
           </div>
 
@@ -165,8 +167,8 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
             {/* 1. Chọn Phòng Học */}
             <div className="flex flex-col gap-1.5">
               <label className="font-semibold text-[#444746] dark:text-[#C4C7C5] flex items-center justify-between">
-                <span>Chọn Phòng học (Tùy chọn)</span>
-                <span className="text-[11px] font-normal text-[#747775] dark:text-[#8E918F]">Học Online / Để trống</span>
+                <span>{t('roomLabel')}</span>
+                <span className="text-[11px] font-normal text-[#747775] dark:text-[#8E918F]">{t('roomHint')}</span>
               </label>
               <CustomSelect<string>
                 value={roomId}
@@ -174,7 +176,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
                 options={[
                   {
                     value: '',
-                    label: 'Không chọn phòng (Học Online / Chốt sau)',
+                    label: t('noRoomOption'),
                     icon: 'videocam',
                   },
                   ...rooms.map((r) => ({
@@ -189,7 +191,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
 
             {/* 2. Ngày học */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">Ngày diễn ra ca học *</label>
+              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">{t('dateLabel')}</label>
               <input
                 type="date"
                 value={sessionDate}
@@ -201,7 +203,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
 
             {/* 3. Giờ bắt đầu */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">Giờ bắt đầu *</label>
+              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">{t('startTimeLabel')}</label>
               <input
                 type="time"
                 value={startTime}
@@ -213,7 +215,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
 
             {/* 4. Giờ kết thúc */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">Giờ kết thúc *</label>
+              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">{t('endTimeLabel')}</label>
               <input
                 type="time"
                 value={endTime}
@@ -222,13 +224,13 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
                 required
               />
               <span className={`text-[11px] font-mono mt-0.5 ${endTime > startTime ? 'text-[#0D652D] dark:text-[#81C995]' : 'text-[#B3261E] dark:text-[#F28B82] font-semibold'}`}>
-                {endTime > startTime ? `Giờ kết thúc sau giờ bắt đầu (${endTime} > ${startTime} ✓)` : `Lỗi: ${endTime} phải lớn hơn ${startTime}!`}
+                {endTime > startTime ? t('timeValidHint', { end: endTime, start: startTime }) : t('timeInvalidHint', { end: endTime, start: startTime })}
               </span>
             </div>
 
             {/* 5. Tiết bắt đầu & kết thúc */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">Tiết bắt đầu</label>
+              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">{t('startShiftLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -239,7 +241,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">Tiết kết thúc</label>
+              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">{t('endShiftLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -252,12 +254,12 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
 
             {/* 7. Ghi chú */}
             <div className="md:col-span-2 flex flex-col gap-1.5">
-              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">Ghi chú ca học</label>
+              <label className="font-semibold text-[#444746] dark:text-[#C4C7C5]">{t('noteLabel')}</label>
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Nhập nội dung bài học hoặc yêu cầu sinh viên mang laptop..."
+                placeholder={t('notePlaceholder')}
                 className="w-full p-4 rounded-2xl bg-[#F0F4F9] hover:bg-[#E1E5EA] focus:bg-[#E1E5EA] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:focus:bg-[#333537] text-[#1F1F1F] dark:text-[#E3E3E3] placeholder-[#8E918F] outline-none resize-none border-none transition-all"
               />
             </div>
@@ -272,7 +274,7 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
                 className="w-4 h-4 rounded bg-[#F0F4F9] dark:bg-[#282A2C] accent-[#0B57D0] dark:accent-[#A8C7FA] cursor-pointer"
               />
               <label htmlFor="sendEmail" className="font-medium text-[#444746] dark:text-[#C4C7C5] cursor-pointer">
-                Tự động gửi thông báo lịch học đến email sinh viên
+                {t('notifyEmailLabel')}
               </label>
             </div>
 
@@ -294,14 +296,18 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
                 <div>
                   <span className="font-semibold block">
                     {isConflictScenario
-                      ? `Cảnh báo: Phòng ${conflictInfo?.roomName || roomId} đã có lịch học trùng (${conflictInfo?.conflictingCourse || 'Lớp khác'} - ${conflictInfo?.timeSlot || ''})!`
+                      ? t('conflictWarning', {
+                          room: conflictInfo?.roomName || roomId,
+                          course: conflictInfo?.conflictingCourse || '',
+                          time: conflictInfo?.timeSlot || '',
+                        })
                       : roomId
-                      ? `Phòng ${roomId} trống trong khung giờ này ✓`
-                      : 'Học Online / Chưa gắn phòng học vật lý (Bỏ qua kiểm tra trùng phòng) ✓'}
+                      ? t('roomFreeHint', { room: roomId })
+                      : t('onlineNoCheckHint')}
                   </span>
                   <span className="text-[10px] font-mono opacity-80">
                     {isConflictScenario
-                      ? 'Nhấp vào đây để xem chi tiết xung đột và gợi ý đổi phòng'
+                      ? t('conflictLinkText')
                       : roomId
                       ? 'API ROOM_SCHEDULE_CHECK: OK (status 200)'
                       : 'API ROOM_SCHEDULE_CHECK: SKIPPED (roomId is null)'}
@@ -322,14 +328,14 @@ export const CreateSessionModal: React.FC<CreateSessionModalProps> = ({
                 onClick={onClose}
                 className="bg-transparent border border-[#747775] hover:bg-[#F0F4F9] text-[#1F1F1F] dark:border-[#8E918F] dark:hover:bg-[#282A2C] dark:text-[#E3E3E3] font-medium rounded-full px-5 py-2.5 text-xs whitespace-nowrap transition-colors cursor-pointer"
               >
-                Hủy
+                {t('cancelBtn')}
               </button>
               <button
                 type="submit"
                 disabled={loading}
                 className="bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] dark:text-[#062E6F] font-medium rounded-full px-6 py-2.5 text-xs whitespace-nowrap transition-colors cursor-pointer border-none shadow-none disabled:opacity-50"
               >
-                {loading ? 'Đang lưu...' : 'Lưu / Tạo mới'}
+                {loading ? t('savingBtn') : t('submitBtn')}
               </button>
             </div>
           </div>

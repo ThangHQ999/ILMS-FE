@@ -1238,7 +1238,7 @@ export function TeacherAssignmentsTableView({
             <div className="space-y-4 text-xs max-h-[55vh] overflow-y-auto pr-1">
               <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Lớp</span>
+                  <span className="text-slate-400 block text-[11px]">{t('columns.class', { defaultValue: 'Class' })}</span>
                   <strong className="text-slate-800 dark:text-slate-200 text-xs">
                     {className}
                   </strong>
@@ -1254,7 +1254,7 @@ export function TeacherAssignmentsTableView({
                   <strong className="text-slate-800 dark:text-slate-200 text-xs">
                     {assignmentToView.dueDate
                       ? formatTeacherDueDate(assignmentToView.dueDate)
-                      : 'Không có hạn nộp'}
+                      : t('noDueDate', { defaultValue: 'No due date' })}
                   </strong>
                 </div>
                 {assignmentToView.dueDate && (

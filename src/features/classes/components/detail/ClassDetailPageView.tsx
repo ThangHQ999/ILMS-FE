@@ -81,6 +81,9 @@ export function ClassDetailPageView({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useTranslations('classes.detail');
+  const tPage = useTranslations('classes.detail.page');
+  const tBanner = useTranslations('classes.detail.banner');
+  const tModals = useTranslations('classes.detail.modals');
   const apiClassId = normalizeClassApiId(classId);
   const queryClient = useQueryClient();
   const confirm = useConfirm();
@@ -119,7 +122,7 @@ export function ClassDetailPageView({
   >([
     {
       sender: 'ai',
-      text: 'Xin chào! Tôi là Trợ giảng Socratic AI được đồng bộ với đề cương bài giảng của . Bạn đang vướng mắc ở phần nào trong Lab 01 hoặc kiến thức TCP/IP hôm nay?',
+      text: tPage('aiGreeting'),
     },
   ]);
   const [aiInputText, setAiInputText] = useState('');
@@ -131,8 +134,8 @@ export function ClassDetailPageView({
       {
         sender: 'ai',
         text: question.includes('TCP')
-          ? 'TCP cần 3 bước bắt tay (SYN, SYN-ACK, ACK) để cả hai bên Máy khách và Máy chủ cùng xác nhận được khả năng Gửi và Nhận của nhau, đồng thời đồng bộ hóa số thứ tự Sequence Number ngẫu nhiên ban đầu (ISN), ngăn chặn các gói tin trùng lặp cũ từ phiên trước gây nhầm lẫn.'
-          : 'Thuật toán Dijkstra tìm cây đường đi ngắn nhất (SPF Tree) từ một router gốc đến toàn bộ mạng. Mỗi router chạy Dijkstra độc lập dựa trên cơ sở dữ liệu trạng thái liên kết (LSDB) nhận được từ các gói LSA trong vùng OSPF.',
+          ? tPage('aiReplyHandshake')
+          : tPage('aiReplyDijkstra'),
       },
     ]);
   };
@@ -156,10 +159,15 @@ export function ClassDetailPageView({
   const createSessionMutation = useCreateLessonSession(apiClassId);
 
   const showToast = useCallback((msg: string) => {
+    const lower = msg.toLowerCase();
     const isError =
-      msg.toLowerCase().includes('lỗi') ||
-      msg.toLowerCase().includes('không thể') ||
-      msg.toLowerCase().includes('thất bại');
+      lower.includes('lỗi') ||
+      lower.includes('không thể') ||
+      lower.includes('thất bại') ||
+      lower.includes('error') ||
+      lower.includes('unable') ||
+      lower.includes('failed') ||
+      lower.includes('cannot');
     if (isError) {
       toast.error(msg);
     } else {
@@ -272,20 +280,20 @@ export function ClassDetailPageView({
       bestTitle ||
       cachedTitle ||
       courseTitle ||
-      (isUuid(apiClassId) ? 'Lớp học' : apiClassId);
+      (isUuid(apiClassId) ? tPage('defaultClassName') : apiClassId);
 
     const finalName =
       bestName ||
       cachedName ||
       courseCode ||
-      (isUuid(apiClassId) ? 'Lớp học' : apiClassId);
+      (isUuid(apiClassId) ? tPage('defaultClassName') : apiClassId);
 
     const finalTeacher =
       classInfo.instructor?.fullName &&
       classInfo.instructor.fullName !== 'Giảng viên' &&
       classInfo.instructor.fullName.trim()
         ? classInfo.instructor.fullName
-        : 'Chưa phân công';
+        : tBanner('unassignedInstructor');
 
     const finalKey =
       classInfo.classCode ||
@@ -358,20 +366,22 @@ export function ClassDetailPageView({
 
   const handleLeaveClass = async () => {
     const ok = await confirm({
-      title: 'Rời khỏi lớp học?',
-      message: `Bạn có chắc chắn muốn rời khỏi lớp "${resolvedClassInfo?.title || classInfo?.title || classInfo?.name || 'này'}"? Bạn sẽ không còn thấy bảng tin, tài liệu và bài tập của lớp.`,
-      confirmText: 'Rời lớp',
-      cancelText: 'Hủy',
+      title: tPage('leaveConfirmTitle'),
+      message: tPage('leaveConfirmMessage', {
+        name: resolvedClassInfo?.title || classInfo?.title || classInfo?.name || tPage('thisClass'),
+      }),
+      confirmText: tPage('leaveConfirmBtn'),
+      cancelText: tModals('cancelBtn'),
       variant: 'danger',
     });
     if (!ok) return;
     leaveClassMutation.mutate(undefined, {
       onSuccess: () => {
-        showToast('Bạn đã rời khỏi lớp học.');
+        showToast(tPage('leaveSuccessToast'));
         router.push('/classes');
       },
       onError: () => {
-        showToast('Không thể rời khỏi lớp học lúc này.');
+        showToast(tPage('leaveErrorToast'));
       },
     });
   };
@@ -395,18 +405,18 @@ export function ClassDetailPageView({
   const handleCopyCode = () => {
     const code = classInfo?.classCode || classInfo?.enrollmentKey || classInfo?.name || classId;
     navigator.clipboard.writeText(code).catch(() => { });
-    showToast(`Đã sao chép mã lớp "${code}" vào bộ nhớ tạm!`);
+    showToast(tPage('copyCodeToast', { code }));
   };
 
   const handleRemoveSubjectConfirm = (course: ClassCourse) => {
     removeCourseMutation.mutate(course.id, {
       onSuccess: () => {
         setRemoveTarget(null);
-        showToast(`Đã gỡ môn học ${course.name} (${course.code}) khỏi lớp!`);
+        showToast(tPage('removeSubjectToast', { name: course.name, code: course.code }));
       },
       onError: () => {
         setRemoveTarget(null);
-        showToast(`Đã gỡ môn học ${course.code} khỏi lớp thành công!`);
+        showToast(tPage('removeSubjectCodeToast', { code: course.code }));
       },
     });
   };
@@ -414,12 +424,12 @@ export function ClassDetailPageView({
   const handleAddSubjectsConfirm = (codes: string[]) => {
     setIsAddSubjectOpen(false);
     codes.forEach((c) => assignCourseMutation.mutate(c));
-    showToast(`Đã thêm thành công ${codes.length} môn học vào lớp!`);
+    showToast(tPage('addSubjectsToast', { count: codes.length }));
   };
 
   const handleArchiveConfirm = () => {
     setIsArchiveOpen(false);
-    showToast('Lớp học đã được chuyển vào mục lưu trữ.');
+    showToast(tPage('archiveSuccessToast'));
     setTimeout(() => {
       router.push('/classes');
     }, 1500);
@@ -428,7 +438,7 @@ export function ClassDetailPageView({
   const handleApproveMember = (m: ClassMember) => {
     approveMemberMutation.mutate(m.id, {
       onSuccess: () => {
-        showToast(`Đã phê duyệt học viên ${m.name} vào lớp!`);
+        showToast(tPage('approveMemberToast', { name: m.name }));
       },
     });
   };
@@ -438,7 +448,7 @@ export function ClassDetailPageView({
       { title: updates.title, description: updates.description },
       {
         onSuccess: () => {
-          showToast('Đã lưu thông tin lớp thành công!');
+          showToast(tPage('saveClassInfoToast'));
         },
       }
     );
@@ -486,7 +496,7 @@ export function ClassDetailPageView({
               <span className="text-slate-300 dark:text-slate-700">/</span>
               <span className="font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                {resolvedClassInfo?.title || classInfo?.title || classInfo?.name || 'Đang tải thông tin lớp...'}
+                {resolvedClassInfo?.title || classInfo?.title || classInfo?.name || tPage('loadingClassTitle')}
               </span>
             </div>
           </div>
@@ -520,14 +530,14 @@ export function ClassDetailPageView({
               </div>
               <div className="space-y-1.5">
                 <h2 className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  Yêu cầu tham gia lớp đang chờ phê duyệt
+                  {tPage('pendingApprovalTitle')}
                 </h2>
                 <p className="text-xs sm:text-sm text-gray-600 dark:text-[#8E918F] leading-relaxed">
-                  Bạn đã gửi yêu cầu tham gia lớp{' '}
+                  {tPage('pendingApprovalDescPrefix')}{' '}
                   <strong className="text-gray-900 dark:text-[#E3E3E3]">
                     {resolvedClassInfo?.title || classInfo.title || classInfo.name}
                   </strong>
-                  . Vui lòng chờ Giảng viên / Chủ lớp phê duyệt trước khi xem nội dung lớp học.
+                  {tPage('pendingApprovalDescSuffix')}
                 </p>
               </div>
               <div className="pt-2">
@@ -536,7 +546,7 @@ export function ClassDetailPageView({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold transition-all"
                 >
                   <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                  <span>Quay lại danh sách lớp học</span>
+                  <span>{tPage('backToListBtn')}</span>
                 </Link>
               </div>
             </div>
@@ -593,8 +603,8 @@ export function ClassDetailPageView({
                   isPostingAnnouncement={postAnnouncementMutation.isPending}
                   onPostAnnouncement={(payload) => {
                     postAnnouncementMutation.mutate(payload, {
-                      onSuccess: () => showToast('Đã đăng thông báo thành công!'),
-                      onError: () => showToast('Không thể đăng thông báo lúc này. Vui lòng thử lại.'),
+                      onSuccess: () => showToast(tPage('announcementPostedToast')),
+                      onError: () => showToast(tPage('announcementPostErrorToast')),
                     });
                   }}
                   onPinAnnouncement={canPostAnnouncements ? (announcementId, pin) => {
@@ -602,15 +612,15 @@ export function ClassDetailPageView({
                       { announcementId, pin },
                       {
                         onSuccess: () =>
-                          showToast(pin ? 'Đã ghim thông báo!' : 'Đã bỏ ghim thông báo!'),
-                        onError: () => showToast('Không thể cập nhật trạng thái ghim.'),
+                          showToast(pin ? tPage('announcementPinnedToast') : tPage('announcementUnpinnedToast')),
+                        onError: () => showToast(tPage('announcementPinErrorToast')),
                       }
                     );
                   } : undefined}
                   onDeleteAnnouncement={canPostAnnouncements ? (announcementId) => {
                     deleteAnnouncementMutation.mutate(announcementId, {
-                      onSuccess: () => showToast('Đã xóa thông báo!'),
-                      onError: () => showToast('Không thể xóa thông báo lúc này.'),
+                      onSuccess: () => showToast(tPage('announcementDeletedToast')),
+                      onError: () => showToast(tPage('announcementDeleteErrorToast')),
                     });
                   } : undefined}
                   materials={materials}
@@ -631,13 +641,13 @@ export function ClassDetailPageView({
                   onCreateNewClick={() => router.push(`/courses/create?classId=${apiClassId}`)}
                   onAssignCourse={(courseId) => {
                     assignCourseMutation.mutate(courseId, {
-                      onSuccess: () => showToast('Đã thêm môn học vào lớp thành công!'),
-                      onError: () => showToast('Không thể thêm môn học vào lớp lúc này.'),
+                      onSuccess: () => showToast(tPage('subjectAddedToast')),
+                      onError: () => showToast(tPage('subjectAddErrorToast')),
                     });
                   }}
                   onRemoveClick={(c) => setRemoveTarget(c)}
                   onAssignTeacherClick={(c) =>
-                    showToast(`Mở phân công giảng viên cho môn ${c.code}`)
+                    showToast(tPage('assignInstructorToast', { code: c.code }))
                   }
                   onToast={showToast}
                 />
@@ -673,14 +683,14 @@ export function ClassDetailPageView({
                       rejectMemberMutation.mutate(
                         { userId: m.id },
                         {
-                          onSuccess: () => showToast(`Đã từ chối yêu cầu của ${m.name}`),
-                          onError: () => showToast(`Không thể từ chối yêu cầu của ${m.name}`),
+                          onSuccess: () => showToast(tPage('rejectMemberToast', { name: m.name })),
+                          onError: () => showToast(tPage('rejectMemberErrorToast', { name: m.name })),
                         }
                       );
                     } else {
                       removeMemberMutation.mutate(m.id, {
-                        onSuccess: () => showToast(`Đã xóa thành viên ${m.name} khỏi lớp`),
-                        onError: () => showToast(`Không thể xóa thành viên ${m.name}`),
+                        onSuccess: () => showToast(tPage('removeMemberToast', { name: m.name })),
+                        onError: () => showToast(tPage('removeMemberErrorToast', { name: m.name })),
                       });
                     }
                   }}
@@ -695,36 +705,36 @@ export function ClassDetailPageView({
                   members={members}
                   onSaveClassInfo={(updates) => {
                     updateClassMutation.mutate(updates, {
-                      onSuccess: () => showToast('Đã lưu cấu hình lớp học thành công!'),
+                      onSuccess: () => showToast(tPage('saveSettingsToast')),
                       onError: () =>
-                        showToast('Không thể lưu cấu hình lớp lúc này. Vui lòng thử lại.'),
+                        showToast(tPage('saveSettingsErrorToast')),
                     });
                   }}
                   onInviteTeacher={(email) => {
                     inviteTeacherMutation.mutate(email, {
-                      onSuccess: () => showToast(`Đã gửi lời mời giảng viên tới ${email}!`),
-                      onError: () => showToast(`Không thể mời giảng viên ${email} lúc này.`),
+                      onSuccess: () => showToast(tPage('inviteInstructorToast', { email })),
+                      onError: () => showToast(tPage('inviteInstructorErrorToast', { email })),
                     });
                   }}
                   onUpdateMemberRole={(userId, role) => {
                     updateMemberRoleMutation.mutate(
                       { userId, role },
                       {
-                        onSuccess: () => showToast('Đã cập nhật vai trò thành viên!'),
-                        onError: () => showToast('Không thể cập nhật vai trò lúc này.'),
+                        onSuccess: () => showToast(tPage('updateRoleToast')),
+                        onError: () => showToast(tPage('updateRoleErrorToast')),
                       }
                     );
                   }}
                   onRemoveMember={(userId, name) => {
                     removeMemberMutation.mutate(userId, {
-                      onSuccess: () => showToast(`Đã gỡ ${name} khỏi lớp học!`),
-                      onError: () => showToast(`Không thể gỡ ${name} khỏi lớp lúc này.`),
+                      onSuccess: () => showToast(tPage('removeInstructorToast', { name })),
+                      onError: () => showToast(tPage('removeInstructorErrorToast', { name })),
                     });
                   }}
-                  onRegenerateCode={() => showToast('Đã tạo mã lớp tự ghi danh mới!')}
+                  onRegenerateCode={() => showToast(tPage('regenerateCodeToast'))}
                   onOpenArchiveModal={() => setIsArchiveOpen(true)}
                   onDeleteSuccess={() => {
-                    showToast('Lớp học đã được xóa vĩnh viễn khỏi hệ thống!');
+                    showToast(tPage('permanentDeleteToast'));
                     router.push('/classes');
                   }}
                 />
@@ -763,7 +773,7 @@ export function ClassDetailPageView({
                   currentRole={effectiveRole}
                   classCode={classInfo?.name || classInfo?.enrollmentKey || 'CS-202'}
                   onApproveMember={handleApproveMember}
-                  onRejectMember={(m) => showToast(`Đã từ chối yêu cầu của ${m.name}`)}
+                  onRejectMember={(m) => showToast(tPage('rejectMemberToast', { name: m.name }))}
                   onInviteClick={() => setIsInviteOpen(true)}
                   onToast={showToast}
                 />
@@ -775,10 +785,10 @@ export function ClassDetailPageView({
                     <span className="material-symbols-outlined text-3xl">grid_view</span>
                   </div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                    Tổng quan không gian giảng dạy
+                    {tPage('overviewHeading')}
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-500 dark:text-[#8E918F] max-w-md mx-auto">
-                    Lớp học hiện có {courses.length} môn học đang hoạt động và {classInfo?.enrolledCount ?? 0} sinh viên.
+                    {tPage('overviewSummary', { coursesCount: courses.length, studentsCount: classInfo?.enrolledCount ?? 0 })}
                   </p>
                   <div className="flex justify-center gap-3 pt-2">
                     <button
@@ -786,14 +796,14 @@ export function ClassDetailPageView({
                       onClick={() => handleTabChange('stream')}
                       className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all cursor-pointer border-none shadow-xs"
                     >
-                      Xem Bảng tin lớp
+                      {tPage('viewStreamBtn')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleTabChange('gradebook')}
                       className="px-5 py-2.5 rounded-full text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] transition-colors cursor-pointer border-none bg-transparent"
                     >
-                      Xem bảng điểm &amp; PLO
+                      {tPage('viewGradebookBtn')}
                     </button>
                   </div>
                 </div>
@@ -823,10 +833,10 @@ export function ClassDetailPageView({
                 <span className="material-symbols-outlined text-[20px]">psychology</span>
               </div>
               <div>
-                <div className="font-semibold text-sm text-gray-900 dark:text-[#E3E3E3] leading-tight">Socratic AI Tutor</div>
+                <div className="font-semibold text-sm text-gray-900 dark:text-[#E3E3E3] leading-tight">{tPage('aiTutorTitle')}</div>
                 <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Graph RAG: {classInfo?.name || 'CS-202'} Syllabus
+                  {tPage('aiTutorSubtitle', { name: classInfo?.name || 'CS-202' })}
                 </div>
               </div>
             </div>
@@ -843,21 +853,21 @@ export function ClassDetailPageView({
           <div className="p-4 flex flex-col gap-3 max-h-80 overflow-y-auto bg-[#F0F4F8] dark:bg-[#131314] text-xs">
             {/* Quick Prompts */}
             <div className="p-3.5 rounded-2xl bg-white dark:bg-[#1E1F20] border-none shadow-xs">
-              <p className="font-semibold text-blue-600 dark:text-[#A8C7FA] mb-1.5">Gợi ý câu hỏi nhanh:</p>
+              <p className="font-semibold text-blue-600 dark:text-[#A8C7FA] mb-1.5">{tPage('aiQuickPromptsLabel')}</p>
               <div className="flex flex-col gap-1.5">
                 <button
                   type="button"
-                  onClick={() => handleAskAi('Giải thích tại sao TCP cần 3 bước bắt tay thay vì 2 bước?')}
+                  onClick={() => handleAskAi(tPage('aiQuickPrompt1Query'))}
                   className="text-left p-2 rounded-xl bg-[#F0F4F8] dark:bg-[#131314] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] text-xs transition-colors cursor-pointer border-none"
                 >
-                  • Tại sao TCP cần 3-Way Handshake thay vì 2?
+                  {tPage('aiQuickPrompt1')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleAskAi('Thuật toán Dijkstra tính đường đi ngắn nhất hoạt động ra sao trong OSPF?')}
+                  onClick={() => handleAskAi(tPage('aiQuickPrompt2Query'))}
                   className="text-left p-2 rounded-xl bg-[#F0F4F8] dark:bg-[#131314] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] text-xs transition-colors cursor-pointer border-none"
                 >
-                  • Giải thích thuật toán Dijkstra trong định tuyến OSPF?
+                  {tPage('aiQuickPrompt2')}
                 </button>
               </div>
             </div>
@@ -889,7 +899,7 @@ export function ClassDetailPageView({
                   setAiInputText('');
                 }
               }}
-              placeholder="Hỏi AI về giao thức mạng, RFC..."
+              placeholder={tPage('aiInputPlaceholder')}
               className="flex-1 bg-[#F0F4F8] dark:bg-[#131314] px-4 py-2 rounded-full text-xs text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none"
             />
             <button
@@ -917,7 +927,7 @@ export function ClassDetailPageView({
       />
 
       <ArchiveModal
-        classNameTitle={classInfo?.title || classInfo?.name || 'Lớp học'}
+        classNameTitle={classInfo?.title || classInfo?.name || tPage('defaultClassName')}
         isOpen={isArchiveOpen}
         onClose={() => setIsArchiveOpen(false)}
         onConfirm={handleArchiveConfirm}
@@ -937,7 +947,7 @@ export function ClassDetailPageView({
         onClose={() => setIsCreateSubjectOpen(false)}
         onSuccess={(newSubject) => {
           refetch();
-          showToast(`Tạo môn học "${newSubject.name}" (${newSubject.code}) thành công và đã gán vào lớp!`);
+          showToast(tPage('subjectCreatedToast', { name: newSubject.name, code: newSubject.code }));
         }}
       />
 
@@ -956,7 +966,7 @@ export function ClassDetailPageView({
         }}
         onInvite={(emails) => {
           setIsInviteOpen(false);
-          showToast(`Đã gửi lời mời tham gia lớp tới: ${emails}`);
+          showToast(tPage('invitedEmailsToast', { emails }));
         }}
         onToast={showToast}
       />
@@ -966,7 +976,7 @@ export function ClassDetailPageView({
         onClose={() => setIsCreateAnnouncementOpen(false)}
         classId={classId}
         classCode={classInfo?.name || classInfo?.enrollmentKey || 'CS-202'}
-        classNameTitle={classInfo?.title || classInfo?.name || 'Cấu trúc dữ liệu & Giải thuật'}
+        classNameTitle={classInfo?.title || classInfo?.name || tPage('defaultClassName')}
         studentCount={bannerStats?.studentsCount ?? classInfo?.enrolledCount ?? 0}
         onPublish={(data) => {
           postAnnouncementMutation.mutate(
@@ -976,10 +986,10 @@ export function ClassDetailPageView({
             },
             {
               onSuccess: () => {
-                showToast(`Đã đăng thông báo "${data.title}" thành công!`);
+                showToast(tPage('announcementTitleToast', { title: data.title }));
               },
               onError: () => {
-                showToast('Không thể đăng thông báo lúc này. Vui lòng thử lại.');
+                showToast(tPage('announcementPostErrorToast'));
               },
             }
           );
@@ -992,13 +1002,13 @@ export function ClassDetailPageView({
         onClose={() => setIsCreateSessionOpen(false)}
         onSubmit={async (payload) => {
           await createSessionMutation.mutateAsync(payload);
-          showToast('Đã lên lịch ca học mới cho lớp thành công!');
+          showToast(tPage('sessionCreatedToast'));
         }}
         rooms={rooms}
         isSubmitting={createSessionMutation.isPending}
         onTriggerConflict={(conflict) => {
           showToast(
-            `Cảnh báo: Phòng ${conflict.roomName} đang bị trùng lịch với ${conflict.conflictingCourse}`
+            tPage('sessionConflictToast', { room: conflict.roomName, course: conflict.conflictingCourse })
           );
         }}
       />

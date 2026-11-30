@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 
 interface LessonSessionHeaderProps {
@@ -33,12 +34,13 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
   completedSessionsCount = 0,
   attendanceRate = 95.0,
 }) => {
-  const classNameTitle = activeClass?.name || 'Quản lý Ca học & Điểm danh';
+  const t = useTranslations('lessonSessions.header');
+  const classNameTitle = activeClass?.name || t('defaultTitle');
   const classCode = activeClass?.code || 'INT3306 01';
   const studentsCount = activeClass?.enrolledCount ?? 0;
-  const roomName = activeClass?.schedule?.room || 'Phòng B1-204';
+  const roomName = activeClass?.schedule?.room || t('defaultRoom');
   const academicYear = activeClass?.academicYear || '2026-2027';
-  const semester = activeClass?.semester || 'Học kỳ 1';
+  const semester = activeClass?.semester || t('defaultSemester');
   const classDetailUrl = activeClass?.id ? `/classes/${activeClass.id}` : '/classes';
 
   return (
@@ -52,7 +54,7 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
             className="inline-flex items-center gap-1.5 text-[#0B57D0] hover:bg-[#F0F4F9] dark:text-[#A8C7FA] dark:hover:bg-[#282A2C] px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors w-fit border-none cursor-pointer font-sans"
           >
             <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-            <span>Quay lại danh sách lớp học</span>
+            <span>{t('backToClasses')}</span>
           </button>
         ) : (
           <Link
@@ -60,7 +62,7 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
             className="inline-flex items-center gap-1.5 text-[#0B57D0] hover:bg-[#F0F4F9] dark:text-[#A8C7FA] dark:hover:bg-[#282A2C] px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors w-fit border-none cursor-pointer font-sans"
           >
             <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-            <span>Quay lại danh sách lớp học</span>
+            <span>{t('backToClasses')}</span>
           </Link>
         )}
 
@@ -68,14 +70,14 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
         {classesList.length > 0 && onSelectClassId && (
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-slate-500 dark:text-[#8E918F] hidden sm:inline font-sans">
-              Lớp học:
+              {t('classLabel')}
             </span>
             <CustomSelect<string>
               value={selectedClassId || ''}
               onChange={onSelectClassId}
               options={classesList.map((cls) => ({
                 value: cls.id,
-                label: `${cls.name} (${cls.code || 'Lớp'})`,
+                label: `${cls.name} (${cls.code || t('classOptionFallback')})`,
                 icon: 'school',
               }))}
               variant="pill"
@@ -96,7 +98,7 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
             </h1>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-xs font-medium whitespace-nowrap border-none">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] animate-pulse" />
-              Đang giảng dạy
+              {t('teachingBadge')}
             </span>
           </div>
 
@@ -105,7 +107,7 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
             <span>•</span>
             <span className="inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[16px] text-[#747775] dark:text-[#8E918F]">group</span>
-              {studentsCount} sinh viên
+              {t('studentCount', { count: studentsCount })}
             </span>
             <span>•</span>
             <span className="inline-flex items-center gap-1">
@@ -124,7 +126,7 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
         <div className="flex items-center gap-2 self-start lg:self-auto bg-white dark:bg-[#1E1F20] p-1.5 rounded-2xl border-none shadow-[0_1px_3px_rgba(0,0,0,0.06),_0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
           <div className="px-4 py-1.5 rounded-xl bg-[#F0F4F9] dark:bg-[#282A2C] flex flex-col items-center">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#444746] dark:text-[#8E918F] font-semibold">
-              TIẾN ĐỘ
+              {t('progressLabel')}
             </span>
             <span className="text-base font-bold text-[#0B57D0] dark:text-[#A8C7FA]">
               {completedSessionsCount} / {totalSessionsCount}
@@ -132,7 +134,7 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
           </div>
           <div className="px-4 py-1.5 rounded-xl bg-[#F0F4F9] dark:bg-[#282A2C] flex flex-col items-center">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#444746] dark:text-[#8E918F] font-semibold">
-              CHUYÊN CẦN TB
+              {t('avgAttendanceLabel')}
             </span>
             <span className="text-base font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
               {attendanceRate.toFixed(1)}%
@@ -148,16 +150,16 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
           className="flex items-center gap-2 px-4 py-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors text-xs sm:text-sm whitespace-nowrap font-sans"
         >
           <span className="material-symbols-outlined text-[18px]">dashboard</span>
-          <span>Tổng quan</span>
+          <span>{t('tabOverview')}</span>
         </Link>
         <button
           className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-xs sm:text-sm font-medium whitespace-nowrap border-none cursor-pointer font-sans"
           type="button"
         >
           <span className="material-symbols-outlined text-[18px]">event_repeat</span>
-          <span>Ca học</span>
+          <span>{t('tabSessions')}</span>
           <span className="px-2 py-0.5 rounded-full bg-white/70 text-[#041E49] dark:bg-[#282A2C] dark:text-[#A8C7FA] text-[11px] font-mono whitespace-nowrap">
-            {totalSessionsCount} ca
+            {totalSessionsCount}
           </span>
         </button>
         <Link
@@ -165,21 +167,21 @@ export const LessonSessionHeader: React.FC<LessonSessionHeaderProps> = ({
           className="flex items-center gap-2 px-4 py-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors text-xs sm:text-sm whitespace-nowrap border-none cursor-pointer font-sans"
         >
           <span className="material-symbols-outlined text-[18px]">groups</span>
-          <span>Sinh viên ({studentsCount})</span>
+          <span>{t('tabStudents', { count: studentsCount })}</span>
         </Link>
         <Link
           href={`${classDetailUrl}?tab=materials`}
           className="flex items-center gap-2 px-4 py-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors text-xs sm:text-sm whitespace-nowrap border-none cursor-pointer font-sans"
         >
           <span className="material-symbols-outlined text-[18px]">folder_shared</span>
-          <span>Tài liệu môn học</span>
+          <span>{t('tabMaterials')}</span>
         </Link>
         <Link
           href={`${classDetailUrl}?tab=gradebook`}
           className="flex items-center gap-2 px-4 py-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors text-xs sm:text-sm whitespace-nowrap border-none cursor-pointer font-sans"
         >
           <span className="material-symbols-outlined text-[18px]">grade</span>
-          <span>Bảng điểm số</span>
+          <span>{t('tabGradebook')}</span>
         </Link>
       </div>
     </div>

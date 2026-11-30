@@ -48,6 +48,7 @@ export function QuizQuestionPickerPanel({
   onToast,
 }: QuizQuestionPickerPanelProps) {
   const t = useTranslations('assessmentHeatmap');
+  const tPicker = useTranslations('classes.detail.classwork.picker');
   const [activeMode, setActiveMode] = useState<'selected' | 'azota' | 'bank' | 'create'>('selected');
   const [bankSearch, setBankSearch] = useState('');
 
@@ -149,24 +150,24 @@ export function QuizQuestionPickerPanel({
       return;
     }
     if (!qContent.trim()) {
-      onToast('Vui lòng nhập nội dung câu hỏi.');
+      onToast(tPicker('enterQuestionContent'));
       return;
     }
 
     const keysToUse: OptionKey[] = qType === 'TRUE_FALSE' ? ['A', 'B'] : ['A', 'B', 'C', 'D'];
     const filledAnswers = keysToUse
       .map((k) => ({
-        content: qType === 'TRUE_FALSE' ? (k === 'A' ? 'Đúng' : 'Sai') : options[k].trim(),
+        content: qType === 'TRUE_FALSE' ? (k === 'A' ? tPicker('trueLabel') : tPicker('falseLabel')) : options[k].trim(),
         isCorrect: correctKeys.includes(k),
       }))
       .filter((a) => a.content.length > 0);
 
     if (filledAnswers.length < 2) {
-      onToast('Vui lòng nhập ít nhất 2 phương án trả lời.');
+      onToast(tPicker('enterMinOptions'));
       return;
     }
     if (!filledAnswers.some((a) => a.isCorrect)) {
-      onToast('Vui lòng chọn ít nhất 1 đáp án đúng.');
+      onToast(tPicker('selectCorrectOption'));
       return;
     }
 
@@ -205,9 +206,9 @@ export function QuizQuestionPickerPanel({
       setConceptCode('');
       setActiveMode('selected');
       void bank.refetch();
-      onToast('Đã tạo câu hỏi mới và thêm vào bài tập!');
+      onToast(tPicker('createdAndAdded'));
     } catch {
-      onToast('Không thể tạo câu hỏi lúc này. Vui lòng thử lại.');
+      onToast(tPicker('createError'));
     } finally {
       setIsCreating(false);
     }
@@ -223,10 +224,10 @@ export function QuizQuestionPickerPanel({
           </span>
           <div>
             <h4 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-              Bộ câu hỏi ({selectedQuestions.length} câu • {totalPoints} điểm)
+              {tPicker('headerSummary', { count: selectedQuestions.length, points: totalPoints })}
             </h4>
             <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-              Chọn từ ngân hàng câu hỏi hoặc soạn câu hỏi mới trực tiếp
+              {tPicker('headerSubtitle')}
             </p>
             {selectedQuestions.length > 0 && selectedQuestions.every(question => question.conceptCount != null) && <p className="text-[11px] text-muted-foreground">
               {t('tagged', { tagged: selectedQuestions.filter(q => Boolean(q.conceptCount)).length, total: selectedQuestions.length })}
@@ -244,7 +245,7 @@ export function QuizQuestionPickerPanel({
                 : 'text-gray-600 dark:text-[#C4C7C5] bg-transparent'
             }`}
           >
-            Danh sách ({selectedQuestions.length})
+            {tPicker('tabList', { count: selectedQuestions.length })}
           </button>
           <button
             type="button"
@@ -256,7 +257,7 @@ export function QuizQuestionPickerPanel({
             }`}
           >
             <span className="material-symbols-outlined text-[14px]">bolt</span>
-            Soạn nhanh Azota
+            {tPicker('tabAzota')}
           </button>
           <button
             type="button"
@@ -267,7 +268,7 @@ export function QuizQuestionPickerPanel({
                 : 'text-gray-600 dark:text-[#C4C7C5] bg-transparent'
             }`}
           >
-            Ngân hàng
+            {tPicker('tabBank')}
           </button>
           <button
             type="button"
@@ -278,7 +279,7 @@ export function QuizQuestionPickerPanel({
                 : 'text-gray-600 dark:text-[#C4C7C5] bg-transparent'
             }`}
           >
-            + Soạn lẻ
+            {tPicker('tabCreate')}
           </button>
         </div>
       </div>
@@ -294,7 +295,7 @@ export function QuizQuestionPickerPanel({
               className="h-4 w-4 rounded accent-[#0B57D0] dark:accent-[#A8C7FA]"
             />
             <span>
-              Tự động chia đều điểm theo thang điểm tổng (<strong>{maxScore} điểm</strong>)
+              {tPicker('autoDistributePrefix')}<strong>{tPicker('autoDistributePoints', { max: maxScore })}</strong>{tPicker('autoDistributeSuffix')}
             </span>
           </label>
 
@@ -308,7 +309,7 @@ export function QuizQuestionPickerPanel({
                 }
                 className="rounded-full bg-[#D3E3FD] dark:bg-[#004A77] px-3 py-1 text-[11px] font-semibold text-[#041E49] dark:text-[#C2E7FF] cursor-pointer"
               >
-                Chia đều lại ({maxScore}đ)
+                {tPicker('reDistributeBtn', { max: maxScore })}
               </button>
             )}
         </div>
@@ -350,7 +351,7 @@ export function QuizQuestionPickerPanel({
               type="text"
               value={bankSearch}
               onChange={(e) => setBankSearch(e.target.value)}
-              placeholder="Tìm câu hỏi theo nội dung hoặc chủ đề..."
+              placeholder={tPicker('searchPlaceholder')}
               className="w-full pl-9 pr-4 py-2 rounded-full bg-white dark:bg-[#1E1F20] text-xs text-gray-900 dark:text-[#E3E3E3] border-none outline-none shadow-2xs"
             />
           </div>
@@ -359,10 +360,10 @@ export function QuizQuestionPickerPanel({
             {bank.isError ? (
               <button type="button" className="text-xs underline" onClick={() => void bank.refetch()}>{t('loadError')} {t('retry')}</button>
             ) : bank.isFetching ? (
-              <div className="py-6 text-center text-xs text-gray-400">Đang tải ngân hàng câu hỏi...</div>
+              <div className="py-6 text-center text-xs text-gray-400">{tPicker('loadingBank')}</div>
             ) : bankQuestions.length === 0 ? (
               <div className="py-6 text-center text-xs text-gray-500 dark:text-[#8E918F]">
-                Không tìm thấy câu hỏi nào trong ngân hàng. Bạn có thể chuyển sang tab &ldquo;+ Soạn câu mới&rdquo;.
+                {tPicker('emptyBank')}
               </div>
             ) : (
               bankQuestions.map((bq) => {
@@ -390,7 +391,7 @@ export function QuizQuestionPickerPanel({
                           : 'bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] hover:brightness-95'
                       }`}
                     >
-                      {isAdded ? '✓ Đã chọn' : '+ Thêm'}
+                      {isAdded ? tPicker('selectedBtn') : tPicker('addBtn')}
                     </button>
                   </div>
                 );
@@ -405,26 +406,26 @@ export function QuizQuestionPickerPanel({
         <div className="space-y-3 p-3.5 rounded-2xl bg-white dark:bg-[#1E1F20] shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="sm:col-span-2 flex items-center gap-2">
-              {(['SINGLE_CHOICE', 'TRUE_FALSE'] as const).map((t) => (
+              {(['SINGLE_CHOICE', 'TRUE_FALSE'] as const).map((typeOpt) => (
                 <button
-                  key={t}
+                  key={typeOpt}
                   type="button"
                   onClick={() => {
-                    setQType(t);
+                    setQType(typeOpt);
                     setCorrectKeys(['A']);
                   }}
                   className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border-none cursor-pointer transition-colors ${
-                    qType === t
+                    qType === typeOpt
                       ? 'bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA]'
                       : 'bg-[#F0F4F8] dark:bg-[#131314] text-gray-600 dark:text-[#8E918F]'
                   }`}
                 >
-                  {t === 'SINGLE_CHOICE' ? '1 đáp án' : 'Đúng / Sai'}
+                  {typeOpt === 'SINGLE_CHOICE' ? tPicker('typeSingle') : tPicker('typeTrueFalse')}
                 </button>
               ))}
             </div>
             <div className="flex items-center justify-end gap-2">
-              <span className="text-[11px] text-gray-500">Điểm:</span>
+              <span className="text-[11px] text-gray-500">{tPicker('pointLabel')}</span>
               <input
                 type="number"
                 min={0.01}
@@ -450,7 +451,7 @@ export function QuizQuestionPickerPanel({
             rows={2}
             value={qContent}
             onChange={(e) => setQContent(e.target.value)}
-            placeholder="Nhập nội dung câu hỏi..."
+            placeholder={tPicker('questionPlaceholder')}
             className="w-full p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs text-gray-900 dark:text-[#E3E3E3] border-none outline-none resize-none"
           />
 
@@ -469,7 +470,7 @@ export function QuizQuestionPickerPanel({
                         : 'bg-[#F0F4F8] dark:bg-[#131314] text-gray-700 dark:text-[#C4C7C5]'
                     }`}
                   >
-                    <span>{key === 'A' ? 'Đúng' : 'Sai'}</span>
+                    <span>{key === 'A' ? tPicker('trueLabel') : tPicker('falseLabel')}</span>
                     {isCorrect && <span className="material-symbols-outlined text-[16px]">check_circle</span>}
                   </button>
                 );
@@ -491,7 +492,7 @@ export function QuizQuestionPickerPanel({
                     <button
                       type="button"
                       onClick={() => handleToggleCorrect(key)}
-                      title="Đánh dấu đáp án đúng"
+                      title={tPicker('markCorrectTitle')}
                       className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 border-none cursor-pointer ${
                         isCorrect
                           ? 'bg-emerald-600 text-white'
@@ -504,7 +505,7 @@ export function QuizQuestionPickerPanel({
                       type="text"
                       value={options[key]}
                       onChange={(e) => setOptions((prev) => ({ ...prev, [key]: e.target.value }))}
-                      placeholder={`Đáp án ${key}...`}
+                      placeholder={tPicker('optionPlaceholder', { key })}
                       className="flex-1 min-w-0 bg-transparent text-xs text-gray-900 dark:text-[#E3E3E3] border-none outline-none"
                     />
                   </div>
@@ -520,7 +521,7 @@ export function QuizQuestionPickerPanel({
               onClick={handleCreateInlineQuestion}
               className="px-4 py-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-semibold border-none cursor-pointer disabled:opacity-50"
             >
-              {isCreating ? 'Đang lưu câu hỏi...' : 'Thêm câu hỏi vào đề'}
+              {isCreating ? tPicker('savingQuestion') : tPicker('addQuestionToExam')}
             </button>
           </div>
         </div>

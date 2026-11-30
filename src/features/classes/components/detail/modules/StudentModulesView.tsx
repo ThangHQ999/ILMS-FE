@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { ActiveWeekBanner } from './ActiveWeekBanner';
 
 export interface StudentModulesViewProps {
@@ -17,6 +18,7 @@ export function StudentModulesView({
   isPreview = false,
   onExitPreview,
 }: StudentModulesViewProps) {
+  const t = useTranslations('classes.detail.modulesTab.studentView');
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'in_progress' | 'completed'>('all');
@@ -34,7 +36,7 @@ export function StudentModulesView({
   };
 
   const handleOpenLesson = (lessonId: string, title: string) => {
-    onToast(`Đang mở không gian học tập: ${title}...`);
+    onToast(t('openingLesson', { title }));
     router.push('/courses/course-cs-202/lessons/les-3-2');
   };
 
@@ -45,14 +47,14 @@ export function StudentModulesView({
         <div className="p-4 rounded-3xl bg-amber-500/10 text-amber-800 dark:text-[#FFB784] flex items-center justify-between gap-3 border-none">
           <div className="flex items-center gap-2 text-xs font-semibold">
             <span className="material-symbols-outlined text-[20px] text-amber-600 dark:text-[#FFB784]">visibility</span>
-            <span>Bạn đang xem giao diện Chương trình học với Góc nhìn Học viên (Student View).</span>
+            <span>{t('previewBanner')}</span>
           </div>
           <button
             type="button"
             onClick={onExitPreview}
             className="px-4 py-2 rounded-full bg-amber-100 dark:bg-[#2E1F00] hover:opacity-85 text-amber-900 dark:text-[#FFB784] font-semibold text-xs transition-colors shrink-0 cursor-pointer border-none"
           >
-            Quay lại Chế độ Giảng viên
+            {t('exitPreviewBtn')}
           </button>
         </div>
       )}
@@ -62,21 +64,21 @@ export function StudentModulesView({
         <div>
           <div className="flex items-center gap-2">
             <span className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] text-[10px] font-semibold border-none">
-              Góc nhìn Học viên
+              {t('studentViewBadge')}
             </span>
             <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">
-              CS-202 • Mạng máy tính &amp; Truyền thông dữ liệu
+              {t('courseHeader')}
             </span>
           </div>
           <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3] mt-1">
-            Lộ trình &amp; Tiến độ học tập của bạn
+            {t('progressLabel')}
           </h2>
           <div className="flex items-center gap-3 mt-2">
             <div className="w-48 sm:w-64 bg-gray-200 dark:bg-[#282A2C] h-2 rounded-full overflow-hidden">
               <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: '64.2%' }} />
             </div>
             <span className="text-xs font-semibold text-emerald-600 dark:text-[#81C995]">
-              64.2% (14/22 bài học hoàn tất)
+              {t('progressValue')}
             </span>
           </div>
         </div>
@@ -91,18 +93,18 @@ export function StudentModulesView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm bài học, tài liệu..."
+              placeholder={t('searchPlaceholder')}
               className="pl-9 pr-4 py-2 w-56 sm:w-64 rounded-full bg-[#F0F4F8] dark:bg-[#131314] text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] text-xs border-none outline-none font-medium transition-all"
             />
           </div>
 
           <button
             type="button"
-            onClick={() => handleOpenLesson('les-3-2', 'Bài 3.2 TCP 3-Way Handshake')}
+            onClick={() => handleOpenLesson('les-3-2', t('les32Label'))}
             className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold shadow-xs transition-all cursor-pointer shrink-0 border-none"
           >
             <span className="material-symbols-outlined text-[18px]">play_circle</span>
-            <span>Học tiếp bài gần nhất &rarr;</span>
+            <span>{t('continueBtn')}</span>
           </button>
         </div>
       </div>
@@ -126,19 +128,19 @@ export function StudentModulesView({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      Chương 1 • Đã hoàn thành 100%
+                      {t('ch1Status')}
                     </span>
-                    <span className="text-xs text-slate-400 font-medium">Tuần 1 - 3</span>
+                    <span className="text-xs text-slate-400 font-medium">{t('ch1Weeks')}</span>
                   </div>
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                    Tổng quan Mạng máy tính & Mô hình Phân tầng (OSI & TCP/IP)
+                    {t('ch1Title')}
                   </h3>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hidden sm:inline">
-                  4/4 bài đã học
+                  {t('ch1Done')}
                 </span>
                 <span className={`material-symbols-outlined text-slate-400 transition-transform ${expandedModules['mod-1'] ? 'rotate-180' : ''}`}>
                   expand_more
@@ -153,17 +155,17 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        Bài 1.1: Khái niệm Mạng máy tính, Topo mạng và Băng thông
+                        {t('les11Title')}
                       </p>
-                      <p className="text-[11px] text-slate-500">Video 42 phút • Đã hoàn thành 100%</p>
+                      <p className="text-[11px] text-slate-500">{t('les11Meta')}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => onToast('Mở xem lại video bài 1.1')}
+                    onClick={() => onToast(t('toastReview11'))}
                     className="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                   >
-                    Xem lại
+                    {t('reviewBtn')}
                   </button>
                 </div>
 
@@ -172,17 +174,17 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        Bài 1.2: Phân tích 7 tầng mô hình OSI và 4 tầng TCP/IP
+                        {t('les12Title')}
                       </p>
-                      <p className="text-[11px] text-slate-500">Slide PDF 38 trang • Đã xem</p>
+                      <p className="text-[11px] text-slate-500">{t('les12Meta')}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => onToast('Tải slide bài 1.2')}
+                    onClick={() => onToast(t('toastSlide12'))}
                     className="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                   >
-                    Mở Slide
+                    {t('openSlideBtn')}
                   </button>
                 </div>
 
@@ -191,13 +193,13 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        Bài 1.3: Thực hành Lệnh chẩn đoán mạng (ping, traceroute, nslookup, netstat)
+                        {t('les13Title')}
                       </p>
-                      <p className="text-[11px] text-slate-500">Interactive Lab Terminal • Đã nộp log</p>
+                      <p className="text-[11px] text-slate-500">{t('les13Meta')}</p>
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-                    10/10 điểm
+                    {t('score10')}
                   </span>
                 </div>
 
@@ -206,13 +208,13 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                        Quiz 01: Kiểm tra nhanh Kiến trúc & Nguyên lý Mạng
+                        {t('quiz1Title')}
                       </p>
-                      <p className="text-[11px] text-slate-500">Trắc nghiệm 15 câu • Điểm: 8.4/10</p>
+                      <p className="text-[11px] text-slate-500">{t('quiz1Meta')}</p>
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-                    Đã hoàn thành
+                    {t('completedBadge')}
                   </span>
                 </div>
               </div>
@@ -232,19 +234,19 @@ export function StudentModulesView({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-[#81C995]">
-                      Chương 2 • Đã hoàn thành
+                      {t('ch2Status')}
                     </span>
-                    <span className="text-xs text-gray-400 dark:text-[#8E918F] font-medium">Tuần 4 - 6</span>
+                    <span className="text-xs text-gray-400 dark:text-[#8E918F] font-medium">{t('ch2Weeks')}</span>
                   </div>
                   <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-[#E3E3E3] mt-0.5">
-                    Tầng Ứng dụng (Application Layer: HTTP, DNS, SMTP, P2P)
+                    {t('ch2Title')}
                   </h3>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-semibold text-emerald-600 dark:text-[#81C995] hidden sm:inline">
-                  2/2 bài đã học
+                  {t('ch2Done')}
                 </span>
                 <span className={`material-symbols-outlined text-gray-400 dark:text-[#8E918F] transition-transform ${expandedModules['mod-2'] ? 'rotate-180' : ''}`}>
                   expand_more
@@ -259,17 +261,17 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 dark:text-[#81C995] text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                        Bài 2.1: Giao thức HTTP 1.1 / HTTP/2 và Hệ thống phân giải tên miền DNS
+                        {t('les21Title')}
                       </p>
-                      <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">Video bài giảng • Đã xem</p>
+                      <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">{t('les21Meta')}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => onToast('Mở xem lại video bài 2.1')}
+                    onClick={() => onToast(t('toastReview21'))}
                     className="px-3 py-1 rounded-full text-xs font-semibold text-gray-600 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] border-none"
                   >
-                    Xem lại
+                    {t('reviewBtn')}
                   </button>
                 </div>
 
@@ -278,9 +280,9 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 dark:text-[#81C995] text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                        Lab 02: Lập trình Socket TCP / UDP Client-Server bằng C++
+                        {t('lab2Title')}
                       </p>
-                      <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">Thực hành Code Runner • Đã chấm điểm: 9.0/10</p>
+                      <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">{t('lab2Meta')}</p>
                     </div>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] text-xs font-semibold border-none">
@@ -304,22 +306,22 @@ export function StudentModulesView({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-[#A8C7FA]">
-                      Chương 3 • Đang học (Tuần này)
+                      {t('ch3Status')}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] text-[10px] font-semibold flex items-center gap-1 border-none">
                       <span className="material-symbols-outlined text-[12px]">bolt</span>
-                      Trọng tâm học
+                      {t('focusBadge')}
                     </span>
                   </div>
                   <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-[#E3E3E3] mt-0.5">
-                    Tầng Giao vận (Transport Layer - TCP &amp; UDP Protocol Suite)
+                    {t('ch3Title')}
                   </h3>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-semibold text-blue-600 dark:text-[#A8C7FA] hidden sm:inline">
-                  Đang diễn ra (1/4 hoàn thành)
+                  {t('ch3Progress')}
                 </span>
                 <span className={`material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] transition-transform ${expandedModules['mod-3'] ? 'rotate-180' : ''}`}>
                   expand_more
@@ -335,23 +337,23 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-emerald-600 dark:text-[#81C995] text-[20px]">check_circle</span>
                     <div>
                       <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                        Bài 3.1: Dịch vụ Tầng Giao vận, Ghép kênh &amp; Phân kênh (Multiplexing / Demultiplexing)
+                        {t('les31Title')}
                       </p>
-                      <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">Video 32 phút • Đã hoàn thành 100%</p>
+                      <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">{t('les31Meta')}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => onToast('Mở xem lại video bài 3.1')}
+                    onClick={() => onToast(t('toastReview31'))}
                     className="px-3 py-1 rounded-full text-xs font-semibold text-gray-600 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] border-none"
                   >
-                    Xem lại
+                    {t('reviewBtn')}
                   </button>
                 </div>
 
                 {/* 3.2: Current Active Lesson (HIGHLIGHTED) */}
                 <div
-                  onClick={() => handleOpenLesson('les-3-2', 'Bài 3.2: Cơ chế Bắt tay 3 bước TCP')}
+                  onClick={() => handleOpenLesson('les-3-2', t('les32Label'))}
                   className="p-4 rounded-2xl bg-[#D3E3FD]/40 dark:bg-[#162B4D]/40 border-none shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:opacity-90 transition-all group"
                 >
                   <div className="flex items-center gap-3.5">
@@ -361,17 +363,17 @@ export function StudentModulesView({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] text-[10px] font-semibold border-none">
-                          ĐANG HỌC
+                          {t('studyingBadge')}
                         </span>
                         <span className="text-xs font-mono font-semibold text-blue-700 dark:text-[#A8C7FA]">
-                          Bài 3.2
+                          {t('les32Label')}
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] mt-0.5">
-                        Cơ chế Truyền tin cậy RDT &amp; Quá trình Bắt tay 3 bước TCP (3-way Handshake)
+                        {t('les32Title')}
                       </p>
                       <p className="text-[11px] text-blue-700 dark:text-[#A8C7FA] mt-0.5">
-                        Mô phỏng tương tác gói tin SYN / SYN-ACK / ACK • Sơ đồ chuỗi Sequence
+                        {t('les32Meta')}
                       </p>
                     </div>
                   </div>
@@ -380,7 +382,7 @@ export function StudentModulesView({
                     type="button"
                     className="px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold flex items-center gap-1.5 shadow-sm shrink-0 self-start sm:self-auto border-none cursor-pointer transition-all"
                   >
-                    <span>Tiếp tục học</span>
+                    <span>{t('continueStudyBtn')}</span>
                     <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                   </button>
                 </div>
@@ -392,17 +394,17 @@ export function StudentModulesView({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-mono font-semibold text-gray-700 dark:text-[#C4C7C5]">
-                          Bài 3.4
+                          {t('les34Label')}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-[#2E1F00] text-amber-800 dark:text-[#FFB784] text-[10px] font-semibold border-none">
-                          Bài tập nộp điểm
+                          {t('gradedAssignmentBadge')}
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                        Wireshark Lab: Bắt và Phân tích gói tin TCP 3-Way Handshake, Window Size
+                        {t('les34Title')}
                       </p>
                       <p className="text-[11px] text-rose-600 dark:text-[#F28B82] font-semibold">
-                        Hạn chót: Chủ Nhật, 20/10 • 23:59 (Còn 2 ngày)
+                        {t('les34Meta')}
                       </p>
                     </div>
                   </div>
@@ -411,11 +413,11 @@ export function StudentModulesView({
                     type="button"
                     onClick={() => {
                       if (onNavigateTab) onNavigateTab('assignments');
-                      else onToast('Chuyển tới trang nộp bài tập Wireshark Lab...');
+                      else onToast(t('toastSubmitWireshark'));
                     }}
                     className="px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold transition-colors shrink-0 cursor-pointer border-none"
                   >
-                    Nộp bài Lab ngay
+                    {t('submitLabBtn')}
                   </button>
                 </div>
 
@@ -425,15 +427,15 @@ export function StudentModulesView({
                     <span className="material-symbols-outlined text-gray-400 dark:text-[#8E918F] text-[20px]">lock</span>
                     <div>
                       <p className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5]">
-                        Quiz 03: Đánh giá Năng lực Tầng Giao vận (20 câu trắc nghiệm)
+                        {t('quiz3Title')}
                       </p>
                       <p className="text-[11px] text-amber-700 dark:text-[#FFB784]">
-                        Điều kiện mở khóa: Cần hoàn tất Bài 3.2 và nộp báo cáo Lab 3.4
+                        {t('quiz3Meta')}
                       </p>
                     </div>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] text-[10px] font-semibold border-none">
-                    Khóa có điều kiện
+                    {t('conditionalLockBadge')}
                   </span>
                 </div>
               </div>
@@ -450,18 +452,18 @@ export function StudentModulesView({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#8E918F]">
-                      Chương 4 • Sắp diễn ra
+                      {t('ch4Status')}
                     </span>
-                    <span className="text-xs text-gray-400 dark:text-[#8E918F]">Dự kiến Tuần 10 - 12</span>
+                    <span className="text-xs text-gray-400 dark:text-[#8E918F]">{t('ch4Weeks')}</span>
                   </div>
                   <h3 className="text-sm sm:text-base font-semibold text-gray-800 dark:text-[#E3E3E3] mt-0.5">
-                    Tầng Mạng &amp; Giao thức Định tuyến (Network Layer: IPv4/IPv6, OSPF, BGP)
+                    {t('ch4Title')}
                   </h3>
                 </div>
               </div>
 
               <span className="px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] text-xs font-medium border-none">
-                Mở vào 28/10/2024
+                {t('ch4Opens')}
               </span>
             </div>
           </div>
@@ -475,14 +477,14 @@ export function StudentModulesView({
                 </span>
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-[#8E918F]">
-                    Chương 5 • Đang khóa
+                    {t('ch5Status')}
                   </span>
                   <h3 className="text-sm sm:text-base font-semibold text-gray-700 dark:text-[#C4C7C5] mt-0.5">
-                    Tầng Liên kết Dữ liệu &amp; Mạng cục bộ (Data Link Layer &amp; LANs, CSMA/CD, ARP)
+                    {t('ch5Title')}
                   </h3>
                 </div>
               </div>
-              <span className="text-xs text-gray-400 dark:text-[#8E918F]">Yêu cầu hoàn tất Chương 4</span>
+              <span className="text-xs text-gray-400 dark:text-[#8E918F]">{t('ch5UnlockReq')}</span>
             </div>
           </div>
         </div>
@@ -496,7 +498,7 @@ export function StudentModulesView({
                 <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[20px]">
                   task_alt
                 </span>
-                <span>Nhiệm vụ tuần 09 của bạn</span>
+                <span>{t('tasksCardTitle')}</span>
               </h4>
               <span className="text-[11px] font-semibold text-blue-800 dark:text-[#A8C7FA] bg-[#D3E3FD] dark:bg-[#162B4D] px-2.5 py-0.5 rounded-full border-none">
                 1/3 Xong
@@ -506,24 +508,24 @@ export function StudentModulesView({
             <ul className="space-y-2.5 text-xs">
               <li className="flex items-start gap-2.5 text-gray-400 dark:text-[#8E918F] line-through">
                 <span className="material-symbols-outlined text-emerald-600 dark:text-[#81C995] text-[18px] shrink-0">check_circle</span>
-                <span>Xem video bài 3.1 Multiplexing / Demultiplexing</span>
+                <span>{t('task1')}</span>
               </li>
               <li className="flex items-start gap-2.5 text-gray-900 dark:text-[#E3E3E3] font-semibold">
                 <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[18px] shrink-0">radio_button_checked</span>
-                <span>Hoàn thành mô phỏng Bài 3.2 TCP 3-Way Handshake</span>
+                <span>{t('task2')}</span>
               </li>
               <li className="flex items-start gap-2.5 text-amber-700 dark:text-[#FFB784]">
                 <span className="material-symbols-outlined text-amber-600 dark:text-[#FFB784] text-[18px] shrink-0">pending</span>
-                <span>Nộp file pcapng Wireshark Lab 3.4 (Hạn 20/10)</span>
+                <span>{t('task3')}</span>
               </li>
             </ul>
 
             <button
               type="button"
-              onClick={() => handleOpenLesson('les-3-2', 'Bài 3.2 TCP 3-Way Handshake')}
+              onClick={() => handleOpenLesson('les-3-2', t('les32Label'))}
               className="w-full py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold transition-all shadow-xs border-none cursor-pointer"
             >
-              Tiếp tục học ngay &rarr;
+              {t('continueNowBtn')}
             </button>
           </div>
 
@@ -534,18 +536,18 @@ export function StudentModulesView({
                 <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-[20px]">
                   insights
                 </span>
-                <span>Mức độ đạt chuẩn đầu ra (CLO)</span>
+                <span>{t('cloCardTitle')}</span>
               </h4>
               <span className="font-semibold text-xs text-purple-600 dark:text-purple-400">
-                82% Tích lũy
+                {t('cloCumulative')}
               </span>
             </div>
 
             <div className="space-y-3 text-xs">
               <div>
                 <div className="flex justify-between font-medium mb-1.5">
-                  <span className="text-gray-700 dark:text-[#C4C7C5]">CLO 1: Kiến trúc phân tầng &amp; OSI</span>
-                  <span className="text-emerald-600 dark:text-[#81C995] font-semibold">100% (Đạt)</span>
+                  <span className="text-gray-700 dark:text-[#C4C7C5]">{t('clo1Name')}</span>
+                  <span className="text-emerald-600 dark:text-[#81C995] font-semibold">{t('clo1Status')}</span>
                 </div>
                 <div className="w-full bg-gray-200 dark:bg-[#282A2C] h-2 rounded-full overflow-hidden">
                   <div className="bg-emerald-500 h-full rounded-full" style={{ width: '100%' }} />
@@ -554,8 +556,8 @@ export function StudentModulesView({
 
               <div>
                 <div className="flex justify-between font-medium mb-1.5">
-                  <span className="text-gray-700 dark:text-[#C4C7C5]">CLO 2: Giao thức truyền vận TCP / UDP</span>
-                  <span className="text-blue-600 dark:text-[#A8C7FA] font-semibold">65% (Đang học)</span>
+                  <span className="text-gray-700 dark:text-[#C4C7C5]">{t('clo2Name')}</span>
+                  <span className="text-blue-600 dark:text-[#A8C7FA] font-semibold">{t('clo2Status')}</span>
                 </div>
                 <div className="w-full bg-gray-200 dark:bg-[#282A2C] h-2 rounded-full overflow-hidden">
                   <div className="bg-[#007BFF] dark:bg-[#A8C7FA] h-full rounded-full" style={{ width: '65%' }} />
@@ -568,18 +570,18 @@ export function StudentModulesView({
           <div className="bg-white dark:bg-[#1E1F20] rounded-3xl p-6 border-none shadow-sm dark:shadow-none space-y-3">
             <div className="flex items-center gap-2 text-gray-900 dark:text-[#E3E3E3]">
               <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[20px]">psychology</span>
-              <h4 className="text-sm font-semibold">Trợ lý Socratic AI Tutor</h4>
+              <h4 className="text-sm font-semibold">{t('tutorTitle')}</h4>
             </div>
             <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-              Bạn có câu hỏi nào về cơ chế bắt tay 3 bước TCP SYN/ACK hay thuật toán cửa sổ trượt (Sliding Window)?
+              {t('tutorPrompt')}
             </p>
             <button
               type="button"
-              onClick={() => onToast('Mở trợ lý Socratic AI Tutor hỗ trợ bài 3.2!')}
+              onClick={() => onToast(t('tutorToast'))}
               className="w-full py-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-blue-600 dark:text-[#A8C7FA] font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-[16px]">chat</span>
-              <span>Hỏi Trợ lý AI ngay</span>
+              <span>{t('tutorBtn')}</span>
             </button>
           </div>
         </div>

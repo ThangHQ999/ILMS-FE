@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 
 export interface LessonItem {
   id: string;
@@ -55,6 +56,7 @@ export function ModuleAccordionItem({
   onQuickAdd,
   onOpenEarlyClick,
 }: ModuleAccordionItemProps) {
+  const t = useTranslations('classes.detail.modulesTab.accordion');
   const getFormatIcon = (type: LessonItem['type']) => {
     switch (type) {
       case 'video':
@@ -91,7 +93,7 @@ export function ModuleAccordionItem({
           {isEditMode && (
             <span
               className="material-symbols-outlined text-gray-400 hover:text-gray-700 dark:hover:text-[#E3E3E3] cursor-grab shrink-0"
-              title="Kéo thả để sắp xếp lại chương"
+              title={t('dragChapterTitle')}
               onClick={(e) => e.stopPropagation()}
             >
               drag_indicator
@@ -115,7 +117,7 @@ export function ModuleAccordionItem({
                   module.isActiveFocus ? 'text-blue-600 dark:text-[#A8C7FA]' : 'text-gray-500 dark:text-[#8E918F]'
                 }`}
               >
-                Chương {module.order} {module.isActiveFocus && '• Đang giảng dạy'}
+                {t('chapterLabel', { order: module.order })} {module.isActiveFocus && t('activeTeaching')}
               </span>
               <span className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600" />
               <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">
@@ -149,7 +151,7 @@ export function ModuleAccordionItem({
               onClick={() => onOpenEarlyClick(module.id)}
               className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 text-xs font-bold hover:bg-blue-100 transition-colors"
             >
-              Mở ngay bây giờ
+              {t('openNowBtn')}
             </button>
           )}
 
@@ -159,7 +161,7 @@ export function ModuleAccordionItem({
                 type="button"
                 onClick={() => onAddLessonClick(module.id)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                title="Thêm bài học vào chương này"
+                title={t('addLessonTitle')}
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
               </button>
@@ -167,7 +169,7 @@ export function ModuleAccordionItem({
                 type="button"
                 onClick={() => onEditModuleClick(module.id)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                title="Chỉnh sửa chương"
+                title={t('editChapterTitle')}
               >
                 <span className="material-symbols-outlined text-[18px]">edit</span>
               </button>
@@ -180,7 +182,7 @@ export function ModuleAccordionItem({
             className={`w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-transform duration-200 cursor-pointer ${
               isExpanded ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
             }`}
-            aria-label="Thu gọn hoặc mở rộng"
+            aria-label={t('toggleAria')}
           >
             <span className="material-symbols-outlined text-[22px]">expand_more</span>
           </button>
@@ -192,7 +194,7 @@ export function ModuleAccordionItem({
         <div className="p-4 sm:p-5 flex flex-col gap-2.5 border-t border-black/5 dark:border-white/5 bg-white dark:bg-[#1E1F20]">
           {module.lessons.length === 0 ? (
             <p className="text-xs text-gray-400 dark:text-[#8E918F] italic py-2 text-center">
-              Chưa có bài học nào trong chương này.
+              {t('emptyLessons')}
             </p>
           ) : (
             module.lessons.map((lesson) => (
@@ -265,20 +267,20 @@ export function ModuleAccordionItem({
                   {lesson.isDraft ? (
                     <>
                       <span className="px-2.5 py-0.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] text-[10px] font-semibold border-none">
-                        Bản nháp
+                        {t('draftBadge')}
                       </span>
                       <button
                         type="button"
                         onClick={() => onPublishLesson(lesson.id)}
                         className="px-3.5 py-1.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-[11px] font-semibold transition-colors cursor-pointer border-none"
                       >
-                        Xuất bản
+                        {t('publishBtn')}
                       </button>
                     </>
                   ) : lesson.submissionsCount ? (
                     <>
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] text-[10px] font-semibold border-none">
-                        Đang mở nộp
+                        {t('openSubmissionBadge')}
                       </span>
                       <button
                         type="button"
@@ -286,12 +288,12 @@ export function ModuleAccordionItem({
                         className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[14px]">grading</span>
-                        <span>Chấm bài ({lesson.submissionsCount})</span>
+                        <span>{t('gradeBtn', { count: lesson.submissionsCount })}</span>
                       </button>
                     </>
                   ) : (
                     <span className="px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-bold">
-                      Đã xuất bản
+                      {t('publishedBadge')}
                     </span>
                   )}
 
@@ -301,14 +303,14 @@ export function ModuleAccordionItem({
                         type="button"
                         onClick={() => onLessonStatsClick(lesson.id)}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title="Thống kê học viên"
+                        title={t('statsTitle')}
                       >
                         <span className="material-symbols-outlined text-[16px]">query_stats</span>
                       </button>
                       <button
                         type="button"
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title="Chỉnh sửa nội dung"
+                        title={t('editContentTitle')}
                       >
                         <span className="material-symbols-outlined text-[16px]">edit</span>
                       </button>
@@ -326,7 +328,7 @@ export function ModuleAccordionItem({
                 <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-blue-400">
                   add_circle
                 </span>
-                <span>Thêm nhanh vào Chương {module.order}:</span>
+                <span>{t('quickAddPrefix', { order: module.order })}</span>
               </span>
 
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -336,7 +338,7 @@ export function ModuleAccordionItem({
                   className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-[11px] font-semibold border border-slate-200 dark:border-slate-600 flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px] text-blue-600">smart_display</span>
-                  <span>Video</span>
+                  <span>{t('quickVideo')}</span>
                 </button>
 
                 <button
@@ -345,7 +347,7 @@ export function ModuleAccordionItem({
                   className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-[11px] font-semibold border border-slate-200 dark:border-slate-600 flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px] text-slate-800 dark:text-slate-100">description</span>
-                  <span>Slide PDF</span>
+                  <span>{t('quickSlide')}</span>
                 </button>
 
                 <button
@@ -354,7 +356,7 @@ export function ModuleAccordionItem({
                   className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-[11px] font-semibold border border-slate-200 dark:border-slate-600 flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px] text-blue-600">terminal</span>
-                  <span>Bài Lab</span>
+                  <span>{t('quickLab')}</span>
                 </button>
 
                 <button
@@ -363,7 +365,7 @@ export function ModuleAccordionItem({
                   className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-[11px] font-semibold border border-slate-200 dark:border-slate-600 flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px] text-purple-600">psychology</span>
-                  <span>Trắc nghiệm AI</span>
+                  <span>{t('quickQuiz')}</span>
                 </button>
               </div>
             </div>

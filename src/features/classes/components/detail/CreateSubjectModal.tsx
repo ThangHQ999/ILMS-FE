@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import { api } from '@/lib/axios';
 import { ApiResponse } from '@/types/common';
@@ -22,6 +23,7 @@ export function CreateSubjectModal({
   onClose,
   onSuccess,
 }: CreateSubjectModalProps) {
+  const t = useTranslations('classes.detail.createSubject');
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [credits, setCredits] = useState<number>(3);
@@ -38,7 +40,7 @@ export function CreateSubjectModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Vui lòng nhập tên môn học');
+      setError(t('nameRequiredError'));
       return;
     }
 
@@ -64,7 +66,7 @@ export function CreateSubjectModal({
         if (typeof err === 'object' && err !== null) {
           const anyErr = err as { httpStatus?: number; message?: string };
           if (anyErr.httpStatus === 401) {
-            setError('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+            setError(t('sessionExpiredError'));
             setIsLoading(false);
             return;
           }
@@ -89,20 +91,20 @@ export function CreateSubjectModal({
         name: name.trim(),
         status: 'ACTIVE',
         credits,
-        description: description.trim() || 'Học phần vừa được tạo mới trong chương trình đào tạo của lớp.',
+        description: description.trim() || t('defaultDesc'),
         chaptersCount: 1,
         materialsCount: 0,
         instructorName,
         instructorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
         instructorColor: 'from-blue-600 to-indigo-600',
         hasAiTutor,
-        badge: 'Môn mới',
-        currentWeek: 'Tuần 1',
+        badge: t('newBadge'),
+        currentWeek: t('weekOne'),
         lecturesCount: 12,
         knowledgeNodesCount: 24,
         quizzesCount: 2,
         teachingProgress: 0,
-        specialFeature: hasAiTutor ? 'Trợ lý AI Socratic 24/7' : 'Tài liệu số',
+        specialFeature: hasAiTutor ? t('aiSpecialFeature') : t('digitalSpecialFeature'),
         specialFeatureIcon: hasAiTutor ? 'smart_toy' : 'menu_book',
         semester: 'HK1 (2026-2027)',
         classAvgScore: 0,
@@ -115,7 +117,7 @@ export function CreateSubjectModal({
       onSuccess(newSubject);
       onClose();
     } catch (err: unknown) {
-      let msg = 'Đã có lỗi xảy ra khi tạo môn học.';
+      let msg = t('createFailedError');
       if (typeof err === 'object' && err !== null && 'message' in err) {
         msg = String((err as { message: unknown }).message);
       }
@@ -141,10 +143,10 @@ export function CreateSubjectModal({
             </div>
             <div>
               <h3 id="modal-subject-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Tạo môn học mới cho lớp học
+                {t('title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {classNameTitle ? `Áp dụng cho: ${classNameTitle}` : 'Thiết lập học phần giảng dạy và sơ đồ tri thức'}
+                {classNameTitle ? t('subtitleWithClass', { name: classNameTitle }) : t('subtitleDefault')}
               </p>
             </div>
           </div>
@@ -170,7 +172,7 @@ export function CreateSubjectModal({
             {/* Subject Name */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="sub-name">
-                Tên môn học / Khóa học <span className="text-red-500">*</span>
+                {t('fieldNameLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 id="sub-name"
@@ -181,7 +183,7 @@ export function CreateSubjectModal({
                   setName(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Ví dụ: Cấu trúc dữ liệu & Giải thuật nâng cao"
+                placeholder={t('fieldNamePlaceholder')}
                 className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500/40 font-medium transition-all"
               />
             </div>
@@ -189,14 +191,14 @@ export function CreateSubjectModal({
             {/* Subject Code */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="sub-code">
-                Mã học phần
+                {t('fieldCodeLabel')}
               </label>
               <input
                 id="sub-code"
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="CS-205 (hoặc để trống)"
+                placeholder={t('fieldCodePlaceholder')}
                 className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs sm:text-sm font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500/40 uppercase transition-all"
               />
             </div>
@@ -206,16 +208,16 @@ export function CreateSubjectModal({
             {/* Credits */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="sub-credits">
-                Số tín chỉ
+                {t('fieldCreditsLabel')}
               </label>
               <CustomSelect<number>
                 value={credits}
                 onChange={(val) => setCredits(val)}
                 options={[
-                  { value: 2, label: '2 Tín chỉ' },
-                  { value: 3, label: '3 Tín chỉ (Mặc định)' },
-                  { value: 4, label: '4 Tín chỉ' },
-                  { value: 5, label: '5 Tín chỉ (Đồ án / Khóa luận)' },
+                  { value: 2, label: t('creditsTwo') },
+                  { value: 3, label: t('creditsThreeDefault') },
+                  { value: 4, label: t('creditsFour') },
+                  { value: 5, label: t('creditsFiveProject') },
                 ]}
               />
             </div>
@@ -223,14 +225,14 @@ export function CreateSubjectModal({
             {/* Instructor Name */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="sub-instructor">
-                Giảng viên phụ trách
+                {t('fieldInstructorLabel')}
               </label>
               <input
                 id="sub-instructor"
                 type="text"
                 value={instructorName}
                 onChange={(e) => setInstructorName(e.target.value)}
-                placeholder="TS. Nguyễn Văn A"
+                placeholder={t('fieldInstructorPlaceholder')}
                 className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all font-medium"
               />
             </div>
@@ -239,13 +241,13 @@ export function CreateSubjectModal({
           {/* Visibility Modes */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-              Chế độ hiển thị
+              {t('visibilityLabel')}
             </label>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { val: 'PUBLIC', label: 'Công khai', icon: 'public' },
-                { val: 'PRIVATE', label: 'Riêng tư', icon: 'lock' },
-                { val: 'DRAFT', label: 'Bản nháp', icon: 'edit_note' },
+                { val: 'PUBLIC', label: t('visibilityPublic'), icon: 'public' },
+                { val: 'PRIVATE', label: t('visibilityPrivate'), icon: 'lock' },
+                { val: 'DRAFT', label: t('visibilityDraft'), icon: 'edit_note' },
               ].map((opt) => (
                 <button
                   key={opt.val}
@@ -267,14 +269,14 @@ export function CreateSubjectModal({
           {/* Description */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="sub-desc">
-              Mô tả môn học
+              {t('fieldDescLabel')}
             </label>
             <textarea
               id="sub-desc"
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Nội dung tóm tắt môn học, chuẩn đầu ra và các yêu cầu tiên quyết..."
+              placeholder={t('fieldDescPlaceholder')}
               className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all resize-none leading-relaxed"
             />
           </div>
@@ -287,10 +289,10 @@ export function CreateSubjectModal({
               </span>
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                  Kích hoạt Trợ lý ảo AI Socratic Tutor
+                  {t('aiToggleTitle')}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Tự động phân tích tài liệu và hỗ trợ giải đáp 24/7 cho sinh viên theo môn học này
+                  {t('aiToggleDesc')}
                 </p>
               </div>
             </div>
@@ -310,7 +312,7 @@ export function CreateSubjectModal({
               disabled={isLoading}
               className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer border-none bg-transparent transition-colors"
             >
-              Hủy
+              {t('cancelBtn')}
             </button>
             <button
               type="submit"
@@ -320,12 +322,12 @@ export function CreateSubjectModal({
               {isLoading ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Đang xử lý...</span>
+                  <span>{t('submittingBtn')}</span>
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[16px]">add</span>
-                  <span>Tạo môn học & Thêm vào lớp</span>
+                  <span>{t('submitBtn')}</span>
                 </>
               )}
             </button>

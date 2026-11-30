@@ -67,6 +67,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const t = useTranslations('classes.detail');
+  const tPage = useTranslations('lessonSessions.pageView');
   const { user, isTeacher, isAuthenticated, isLoading: isAuthenticating } = useUserRole();
   const { isFocus, toggleMode } = useDashboardMode();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
@@ -239,7 +240,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
       return updated;
     });
     setIsLocked(false);
-    showToast(`Đã đánh dấu tất cả ${students.length} sinh viên Có mặt!`);
+    showToast(tPage('toastMarkAllPresent', { count: students.length }));
   };
 
   const handleTriggerConflict = (details: ConflictDetails) => {
@@ -269,14 +270,14 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
   const handleFormSubmit = async (payload: CreateLessonSessionRequest) => {
     if (formMode === 'create') {
       await createSessionMutation.mutateAsync(payload);
-      showToast('Đã tạo thành công ca học mới!');
+      showToast(tPage('toastCreateSuccess'));
     } else if (formMode === 'edit' && activeEditingSession) {
       await updateSessionMutation.mutateAsync({
         lessonSessionId: activeEditingSession.lessonSessionId,
         targetClassId: activeEditingSession.classId,
         payload,
       });
-      showToast('Đã cập nhật ca học thành công!');
+      showToast(tPage('toastUpdateSuccess'));
     }
   };
 
@@ -290,7 +291,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
       force: true,
     });
     setDetailModalSession(null);
-    showToast('Đã xóa ca học thành công!');
+    showToast(tPage('toastDeleteSuccess'));
   };
 
   const handleSaveDraft = async () => {
@@ -307,7 +308,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
       attendances: list,
       status: newStatus,
     });
-    showToast('Đã lưu nháp bảng điểm danh!');
+    showToast(tPage('toastSaveDraft'));
   };
 
   const handleLockSession = async () => {
@@ -325,7 +326,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
       status: newStatus,
     });
     setIsLocked(true);
-    showToast('Đã chốt thành công danh sách điểm danh!');
+    showToast(tPage('toastFinalize'));
   };
 
   const handleBackToList = () => {
@@ -378,7 +379,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
           (s): TimetableSession => ({
             lessonSessionId: s.lessonSessionId,
             classId: s.classId,
-            className: `${activeClass?.name || s.className} (${s.note || s.sessionCode || 'Ca học'})`,
+            className: `${activeClass?.name || s.className} (${s.note || s.sessionCode || tPage('sessionFallback')})`,
             sessionDate: s.sessionDate,
             startTime: s.startTime,
             endTime: s.endTime,
@@ -445,7 +446,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleMode={toggleMode}
           userFullName={userFullName}
-          title={isSpecificClass ? 'Ca học & Điểm danh' : 'Lịch trình cá nhân'}
+          title={isSpecificClass ? tPage('titleSpecific') : tPage('titlePersonal')}
         />
 
         {toastMsg && (
@@ -494,10 +495,10 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                 ) : (
                   <div className="flex flex-col gap-1">
                     <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1F1F1F] dark:text-[#E3E3E3]">
-                      Lịch trình cá nhân
+                      {tPage('titlePersonal')}
                     </h1>
                     <p className="text-xs sm:text-sm text-[#444746] dark:text-[#8E918F]">
-                      Tổng hợp lịch học và lịch giảng dạy của bạn theo tuần
+                      {tPage('personalSubtitle')}
                     </p>
                   </div>
                 )}
@@ -516,7 +517,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                         }`}
                       >
                         <span className="material-symbols-outlined text-[17px]">calendar_month</span>
-                        <span>Dạng lịch</span>
+                        <span>{tPage('viewCalendar')}</span>
                       </button>
                       <button
                         type="button"
@@ -528,7 +529,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                         }`}
                       >
                         <span className="material-symbols-outlined text-[17px]">view_list</span>
-                        <span>Dạng danh sách</span>
+                        <span>{tPage('viewList')}</span>
                       </button>
                     </div>
 
@@ -538,7 +539,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                           value={effectiveClassId}
                           onChange={(val) => setSelectedClassId(val)}
                           options={[
-                            { value: 'all', label: `Tất cả lớp học (${classesList.length})` },
+                            { value: 'all', label: tPage('allClassesOption', { count: classesList.length }) },
                             ...classesList.map((cls) => ({
                               value: cls.id,
                               label: cls.code ? `${cls.code} · ${cls.name}` : cls.name,
@@ -559,7 +560,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                           className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold shadow-xs transition-all border-none cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[18px]">how_to_reg</span>
-                          <span>Điểm danh hôm nay</span>
+                          <span>{tPage('attendToday')}</span>
                         </button>
 
                         <button
@@ -568,7 +569,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                           className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B57D0] text-white hover:bg-[#0842a0] text-xs font-semibold shadow-xs transition-all border-none cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[18px]">add</span>
-                          <span>+ Thêm ca học</span>
+                          <span>{tPage('addSession')}</span>
                         </button>
                       </>
                     )}
@@ -596,18 +597,22 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                           type="button"
                           onClick={() => setCurrentWeek((w) => Math.max(1, w - 1))}
                           className="w-8 h-8 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] flex items-center justify-center text-slate-700 dark:text-[#C4C7C5] transition-colors border-none cursor-pointer"
-                          title="Tuần trước"
+                          title={tPage('prevWeekTitle')}
                         >
                           <span className="material-symbols-outlined text-[18px]">chevron_left</span>
                         </button>
                         <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-[#E3E3E3] min-w-[170px] text-center font-mono">
-                          Tuần {currentWeek} ({formatDateShort(weekStartDate)} - {formatDateShort(weekEndDate)})
+                          {tPage('weekSummary', {
+                            week: currentWeek,
+                            start: formatDateShort(weekStartDate),
+                            end: formatDateShort(weekEndDate),
+                          })}
                         </span>
                         <button
                           type="button"
                           onClick={() => setCurrentWeek((w) => Math.min(20, w + 1))}
                           className="w-8 h-8 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] flex items-center justify-center text-slate-700 dark:text-[#C4C7C5] transition-colors border-none cursor-pointer"
-                          title="Tuần sau"
+                          title={tPage('nextWeekTitle')}
                         >
                           <span className="material-symbols-outlined text-[18px]">chevron_right</span>
                         </button>
@@ -618,7 +623,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                         onClick={() => setCurrentWeek(getCurrentWeekNumber())}
                         className="px-3.5 py-1.5 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] text-xs font-semibold text-slate-700 dark:text-[#C4C7C5] transition-colors border-none cursor-pointer"
                       >
-                        Tuần hiện tại
+                        {tPage('currentWeekBtn')}
                       </button>
                     </div>
 
@@ -670,7 +675,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                   onMarkAllPresent={handleMarkAllPresent}
                   onRefresh={() => {
                     void attendancesQuery.refetch();
-                    showToast('Đã làm mới dữ liệu ca học!');
+                    showToast(tPage('toastRefreshed'));
                   }}
                   totalStudents={totalCount}
                   checkedCount={checkedCount}
@@ -722,7 +727,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                   event_available
                 </span>
                 <h3 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  Thông tin Ca học
+                  {tPage('detailModalTitle')}
                 </h3>
               </div>
               <button
@@ -746,7 +751,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                       : 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA]'
                   }`}
                 >
-                  {detailModalSession.status === 'COMPLETED' ? 'Đã điểm danh' : 'Đang học / Lên lịch'}
+                  {detailModalSession.status === 'COMPLETED' ? tPage('statusChecked') : tPage('statusScheduled')}
                 </span>
               </div>
               <h4 className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">
@@ -754,13 +759,19 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
               </h4>
               <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-[#C4C7C5] pt-1">
                 <div>
-                  <span className="block text-[11px] text-slate-400">Thời gian:</span>
+                  <span className="block text-[11px] text-slate-400">{tPage('detailTimeLabel')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {detailModalSession.sessionDate} • {detailModalSession.startTime}-{detailModalSession.endTime} (Tiết {detailModalSession.startShift}-{detailModalSession.endShift})
+                    {tPage('detailTimeValue', {
+                      date: detailModalSession.sessionDate,
+                      startTime: detailModalSession.startTime,
+                      endTime: detailModalSession.endTime,
+                      startShift: detailModalSession.startShift,
+                      endShift: detailModalSession.endShift,
+                    })}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[11px] text-slate-400">Phòng học:</span>
+                  <span className="block text-[11px] text-slate-400">{tPage('detailRoomLabel')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
                     {detailModalSession.roomName}
                   </span>
@@ -768,7 +779,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
               </div>
               {detailModalSession.note && (
                 <div className="pt-2 text-xs text-slate-600 dark:text-slate-300 border-t border-slate-200/60 dark:border-slate-700/60">
-                  <span className="font-semibold text-slate-500 block">Nội dung:</span>
+                  <span className="font-semibold text-slate-500 block">{tPage('detailNoteLabel')}</span>
                   <span>{detailModalSession.note}</span>
                 </div>
               )}
@@ -786,7 +797,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                   className="px-3.5 py-2 rounded-full bg-[#F0F4F9] hover:bg-slate-200 dark:bg-[#282A2C] text-xs font-semibold text-slate-700 dark:text-[#C4C7C5] flex items-center gap-1 border-none cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">edit</span>
-                  <span>Sửa ca</span>
+                  <span>{tPage('editSessionBtn')}</span>
                 </button>
                 <button
                   type="button"
@@ -794,7 +805,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                   className="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 border-none cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">delete</span>
-                  <span>Xóa</span>
+                  <span>{tPage('deleteBtn')}</span>
                 </button>
               </div>
 
@@ -809,7 +820,7 @@ export const LessonSessionsPageView: React.FC<LessonSessionsPageViewProps> = ({
                   className="px-5 py-2 rounded-full bg-[#0B57D0] text-white hover:bg-[#0842a0] dark:bg-[#A8C7FA] dark:text-[#062E6F] text-xs font-semibold flex items-center gap-1.5 border-none cursor-pointer ml-auto"
                 >
                   <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
-                  <span>Điểm danh ca này</span>
+                  <span>{tPage('attendSessionBtn')}</span>
                 </button>
               )}
             </div>

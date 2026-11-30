@@ -47,6 +47,7 @@ export function ClassDetailBanner({
   showMasteryTab = false,
 }: ClassDetailBannerProps) {
   const t = useTranslations('classes.detail');
+  const tBanner = useTranslations('classes.detail.banner');
   const tChat = useTranslations('chat');
   const tMastery = useTranslations('mastery.teacher');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -122,7 +123,7 @@ export function ClassDetailBanner({
     classInfo.instructor.fullName !== 'Giảng viên' &&
     classInfo.instructor.fullName.trim()
       ? classInfo.instructor.fullName
-      : 'Chưa phân công';
+      : tBanner('unassignedInstructor');
 
   const displayCode =
     (!isRawUuid(classInfo.classCode) && classInfo.classCode) ||
@@ -130,29 +131,28 @@ export function ClassDetailBanner({
     (!isRawUuid(classInfo.name) && classInfo.name) ||
     '--';
 
-  // Streamlined 5 tabs: Tổng quan, Môn học liên kết, Bài tập, Thành viên, Cài đặt
   const resolvedStudentsCount = studentsCount ?? classInfo.enrolledCount ?? 0;
   const tabs = [
-    { id: 'stream', label: 'Tổng quan & Bảng tin', icon: 'forum' },
+    { id: 'stream', label: tBanner('tabStream'), icon: 'forum' },
     {
       id: 'sessions',
-      label: 'Ca học',
+      label: tBanner('tabSessions'),
       icon: 'calendar_clock',
-      badge: sessionsCount !== undefined ? `${sessionsCount} ca` : undefined,
+      badge: sessionsCount !== undefined ? tBanner('sessionsBadge', { count: sessionsCount }) : undefined,
     },
-    { id: 'subjects', label: 'Các môn học liên kết', icon: 'library_books', badge: subjectsCount },
+    { id: 'subjects', label: tBanner('tabSubjects'), icon: 'library_books', badge: subjectsCount },
     {
       id: 'assignments',
-      label: 'Bài tập & Đánh giá',
+      label: tBanner('tabAssignments'),
       icon: 'assignment',
       ...(assignmentsCount !== undefined ? { badge: assignmentsCount } : {}),
     },
-    { id: 'people', label: 'Thành viên', icon: 'groups', badge: resolvedStudentsCount },
+    { id: 'people', label: tBanner('tabPeople'), icon: 'groups', badge: resolvedStudentsCount },
     ...(showMasteryTab && currentRole !== 'student'
       ? [{ id: 'mastery', label: tMastery('tabLabel'), icon: 'hub' }]
       : []),
     ...(currentRole !== 'student'
-      ? [{ id: 'settings', label: 'Cài đặt & Thống kê', icon: 'analytics', badge: 'GV' }]
+      ? [{ id: 'settings', label: tBanner('tabSettingsAnalytics'), icon: 'analytics', badge: tBanner('teacherBadge') }]
       : []),
   ];
 
@@ -184,12 +184,12 @@ export function ClassDetailBanner({
               {classInfo.status && (
                 <span className="bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5">
                   <span className={`w-1.5 h-1.5 rounded-full ${classInfo.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-gray-400'}`} />
-                  {classInfo.status === 'ACTIVE' ? 'Đang hoạt động' : classInfo.status === 'ARCHIVED' ? 'Đã lưu trữ' : 'Bản nháp'}
+                  {classInfo.status === 'ACTIVE' ? tBanner('statusActive') : classInfo.status === 'ARCHIVED' ? tBanner('statusArchived') : tBanner('statusDraft')}
                 </span>
               )}
               {classInfo.visibility && (
                 <span className="bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] px-3 py-1 rounded-full text-xs font-medium">
-                  {classInfo.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}
+                  {classInfo.visibility === 'PUBLIC' ? tBanner('visibilityPublic') : tBanner('visibilityPrivate')}
                 </span>
               )}
             </div>
@@ -201,13 +201,13 @@ export function ClassDetailBanner({
 
             {/* Subtitle / Instructor & Class Meta */}
             <p className="text-xs sm:text-sm text-gray-500 dark:text-[#8E918F] mt-2 flex items-center gap-2 flex-wrap">
-              <span>{classInfo.major || 'Khoa học máy tính'}</span>
+              <span>{classInfo.major || tBanner('defaultMajor')}</span>
               <span>•</span>
               <span className="font-medium text-gray-700 dark:text-[#C4C7C5]">
                 {displayInstructor}
               </span>
               <span>•</span>
-              <span>Sĩ số: {resolvedStudentsCount} Học viên</span>
+              <span>{tBanner('studentCountText', { count: resolvedStudentsCount })}</span>
               {(currentRole !== 'student' || classInfo.isCodeActive !== false) && (
                 <>
                   <span>•</span>
@@ -217,7 +217,7 @@ export function ClassDetailBanner({
                     className="inline-flex items-center gap-1 font-mono text-xs text-blue-600 dark:text-[#A8C7FA] hover:underline cursor-pointer"
                     title={t('copyCodeTooltip')}
                   >
-                    <span>Mã lớp: {displayCode}</span>
+                    <span>{tBanner('classCodePrefix', { code: displayCode })}</span>
                     <span className="material-symbols-outlined text-[14px]">content_copy</span>
                   </button>
                 </>
@@ -225,7 +225,6 @@ export function ClassDetailBanner({
             </p>
           </div>
 
-          {/* Right: Kênh chat lớp / + Lên lịch học / + Mời thành viên / Mã mời & QR + Options */}
           <div className="flex items-center gap-2 self-start md:self-center shrink-0 flex-wrap">
             <Link
               href={`/chat?classId=${encodeURIComponent(classInfo.id)}`}
@@ -247,7 +246,7 @@ export function ClassDetailBanner({
                     <span className="material-symbols-outlined text-[18px] text-[#0B57D0] dark:text-[#A8C7FA]">
                       calendar_add_on
                     </span>
-                    <span>Lên lịch học</span>
+                    <span>{tBanner('scheduleSessionBtn')}</span>
                   </button>
                 )}
 
@@ -259,7 +258,7 @@ export function ClassDetailBanner({
                   <span className="material-symbols-outlined text-[18px]">
                     {currentRole === 'student' ? 'qr_code_2' : 'person_add'}
                   </span>
-                  <span>{currentRole === 'student' ? 'Mã mời & QR' : 'Mời thành viên'}</span>
+                  <span>{currentRole === 'student' ? tBanner('qrAndCodeBtn') : tBanner('inviteMemberBtn')}</span>
                 </button>
               </>
             )}
@@ -273,7 +272,7 @@ export function ClassDetailBanner({
                   type="button"
                   onClick={() => setIsMenuOpen(!isMenuOpen)}
                   className="w-9 h-9 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-700 dark:text-[#C4C7C5] flex items-center justify-center transition-colors cursor-pointer border-none"
-                  title="Tùy chọn lớp học"
+                  title={tBanner('classOptionsTitle')}
                 >
                   <span className="material-symbols-outlined text-[18px]">more_vert</span>
                 </button>
@@ -292,7 +291,7 @@ export function ClassDetailBanner({
                           className="w-full px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-2"
                         >
                           <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA]">calendar_add_on</span>
-                          <span>Tạo ca học mới</span>
+                          <span>{tBanner('createSessionAction')}</span>
                         </button>
                       )}
                       {currentRole !== 'student' && (
@@ -318,7 +317,7 @@ export function ClassDetailBanner({
                           className="w-full px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-2"
                         >
                           <span className="material-symbols-outlined text-[16px]">vpn_key</span>
-                          <span>{currentRole === 'student' ? 'Xem mã mời & QR lớp' : t('manageJoinCode')}</span>
+                          <span>{currentRole === 'student' ? tBanner('viewQrAndCodeAction') : t('manageJoinCode')}</span>
                         </button>
                       )}
                       {currentRole !== 'owner' && onLeaveClass && (
@@ -332,7 +331,7 @@ export function ClassDetailBanner({
                             className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 border-none bg-transparent cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">logout</span>
-                            <span>Rời khỏi lớp học</span>
+                            <span>{tBanner('leaveClassAction')}</span>
                           </button>
                         </div>
                       )}
@@ -370,7 +369,7 @@ export function ClassDetailBanner({
               type="button"
               onClick={() => scrollTabs('left')}
               className="w-8 h-8 rounded-full bg-white dark:bg-[#282A2C] shadow-md flex items-center justify-center text-gray-700 dark:text-[#E3E3E3] hover:scale-110 active:scale-95 transition-all pointer-events-auto cursor-pointer border-none"
-              title="Cuộn về trước"
+              title={tBanner('scrollPrevTitle')}
             >
               <span className="material-symbols-outlined text-[18px]">chevron_left</span>
             </button>
@@ -386,7 +385,7 @@ export function ClassDetailBanner({
             [&::-webkit-scrollbar-track]:bg-black/5 dark:[&::-webkit-scrollbar-track]:bg-white/5 [&::-webkit-scrollbar-track]:rounded-full
             [&::-webkit-scrollbar-thumb]:bg-slate-400 dark:[&::-webkit-scrollbar-thumb]:bg-[#5E6062] [&::-webkit-scrollbar-thumb]:rounded-full
             hover:[&::-webkit-scrollbar-thumb]:bg-slate-500 dark:hover:[&::-webkit-scrollbar-thumb]:bg-[#8E918F]"
-          aria-label="Class navigation tabs"
+          aria-label={tBanner('navAriaLabel')}
         >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -426,7 +425,7 @@ export function ClassDetailBanner({
               type="button"
               onClick={() => scrollTabs('right')}
               className="w-8 h-8 rounded-full bg-white dark:bg-[#282A2C] shadow-md flex items-center justify-center text-gray-700 dark:text-[#E3E3E3] hover:scale-110 active:scale-95 transition-all pointer-events-auto cursor-pointer border-none"
-              title="Cuộn tiếp các tab"
+              title={tBanner('scrollNextTitle')}
             >
               <span className="material-symbols-outlined text-[18px]">chevron_right</span>
             </button>

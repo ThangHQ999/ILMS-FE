@@ -50,6 +50,7 @@ export function ClassSessionsTab({
   onToast,
 }: ClassSessionsTabProps) {
   const t = useTranslations('classes.detail');
+  const tSess = useTranslations('classes.detail.sessions');
   const unassignedRoom = t('classSessionRoomUnassigned');
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -237,7 +238,7 @@ export function ClassSessionsTab({
 
   const handleMarkAllPresent = () => {
     if (students.length === 0) {
-      onToast('Lớp học chưa có sinh viên nào để điểm danh!');
+      onToast(tSess('noStudentsToAttendToast'));
       return;
     }
     setAttendanceMap((prev) => {
@@ -251,7 +252,7 @@ export function ClassSessionsTab({
       return updated;
     });
     setIsLocked(false);
-    onToast(`Đã đánh dấu tất cả ${students.length} sinh viên Có mặt!`);
+    onToast(tSess('markedAllPresentToast', { count: students.length }));
   };
 
   const handleSaveDraft = async () => {
@@ -268,7 +269,7 @@ export function ClassSessionsTab({
       attendances: list,
       status: newStatus,
     });
-    onToast('Đã lưu nháp bảng điểm danh!');
+    onToast(tSess('draftSavedToast'));
   };
 
   const handleLockSession = async () => {
@@ -286,7 +287,7 @@ export function ClassSessionsTab({
       status: newStatus,
     });
     setIsLocked(true);
-    onToast('Đã chốt thành công danh sách điểm danh!');
+    onToast(tSess('attendanceLockedToast'));
   };
 
   // Calendar week calculations
@@ -316,11 +317,11 @@ export function ClassSessionsTab({
           (s): TimetableSession => {
             const rawName = s.className && !isUuid(s.className) ? s.className : '';
             const rawTitle = classInfo.title && !isUuid(classInfo.title) ? classInfo.title : '';
-            const fallbackName = classInfo.name && !isUuid(classInfo.name) ? classInfo.name : 'Lập trình Web nâng cao';
+            const fallbackName = classInfo.name && !isUuid(classInfo.name) ? classInfo.name : tSess('defaultCourseName');
             const baseTitle = rawName || rawTitle || fallbackName;
 
             const isTechnical = Boolean(s.note && (/^CA-?\d+$/i.test(s.note.trim()) || /^SES-?\d+/i.test(s.note.trim()) || isUuid(s.note)));
-            const shiftLabel = `Tiết ${s.startShift || 1}-${s.endShift || 3}`;
+            const shiftLabel = tSess('shiftLabel', { start: s.startShift || 1, end: s.endShift || 3 });
             const noteText = s.note && !isTechnical ? s.note : shiftLabel;
 
             const rawRoom = s.roomName?.trim();
@@ -356,7 +357,7 @@ export function ClassSessionsTab({
       });
     }
     return days;
-  }, [weekStartDate, sessions, classInfo, students.length, isUuid, unassignedRoom]);
+  }, [weekStartDate, sessions, classInfo, students.length, isUuid, unassignedRoom, tSess]);
 
   // Open create modal
   const handleOpenCreate = (date?: string, shift?: number) => {
@@ -378,13 +379,13 @@ export function ClassSessionsTab({
   const handleFormSubmit = async (dto: CreateLessonSessionRequest) => {
     if (formMode === 'create') {
       await createMutation.mutateAsync(dto);
-      onToast('Đã tạo thành công ca học mới!');
+      onToast(tSess('createdToast'));
     } else if (formMode === 'edit' && activeEditingSession) {
       await updateMutation.mutateAsync({
         lessonSessionId: activeEditingSession.lessonSessionId,
         payload: dto,
       });
-      onToast('Đã cập nhật ca học thành công!');
+      onToast(tSess('updatedToast'));
     }
   };
 
@@ -392,7 +393,7 @@ export function ClassSessionsTab({
   const handleDeleteSession = async (sessionId: string) => {
     await deleteMutation.mutateAsync({ lessonSessionId: sessionId, force: true });
     setDetailSession(null);
-    onToast('Đã xóa ca học khỏi thời khóa biểu!');
+    onToast(tSess('deletedToast'));
   };
 
   // Select a session from timetable grid
@@ -444,7 +445,7 @@ export function ClassSessionsTab({
                 selectedAttendanceSession.lessonSessionId
               ),
             });
-            onToast('Đã làm mới dữ liệu ca học!');
+            onToast(tSess('refreshedToast'));
           }}
           totalStudents={totalCount}
           checkedCount={checkedCount}
@@ -484,7 +485,7 @@ export function ClassSessionsTab({
   const classDisplayName =
     (!isUuid(classInfo.title) && classInfo.title) ||
     (!isUuid(classInfo.name) && classInfo.name) ||
-    'Lập trình Web nâng cao - Next.js & TypeScript (CNTT-K21A)';
+    tSess('defaultCourseName');
 
   return (
     <div className="space-y-6 pt-2">
@@ -494,17 +495,17 @@ export function ClassSessionsTab({
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1F1F1F] dark:text-[#E3E3E3]">
-              Lịch &amp; Ca học của lớp
+              {tSess('heading')}
             </h2>
             <span className="px-3 py-1 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-xs font-semibold whitespace-nowrap">
-              {sessions.length} ca học
+              {tSess('sessionsCountBadge', { count: sessions.length })}
             </span>
             <span className="px-3 py-1 rounded-full bg-[#C4EED0] text-[#0D652D] dark:bg-[#142E20] dark:text-[#81C995] text-xs font-medium whitespace-nowrap">
-              {completedSessionsCount} đã hoàn thành
+              {tSess('completedCountBadge', { count: completedSessionsCount })}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-[#8E918F]">
-            Theo dõi thời khóa biểu, sắp xếp ca học và tiến hành điểm danh học viên cho lớp {classDisplayName}
+            {tSess('subtitle', { name: classDisplayName })}
           </p>
         </div>
 
@@ -521,7 +522,7 @@ export function ClassSessionsTab({
                 }`}
             >
               <span className="material-symbols-outlined text-[17px]">calendar_month</span>
-              <span>Dạng lịch</span>
+              <span>{tSess('calendarViewBtn')}</span>
             </button>
             <button
               type="button"
@@ -532,11 +533,10 @@ export function ClassSessionsTab({
                 }`}
             >
               <span className="material-symbols-outlined text-[17px]">view_list</span>
-              <span>Dạng danh sách</span>
+              <span>{tSess('listViewBtn')}</span>
             </button>
           </div>
 
-          {/* Điểm danh hôm nay button (Chỉ hiển thị cho Giảng viên / Chủ nhiệm lớp) */}
           {isTeacher && (
             <button
               type="button"
@@ -549,17 +549,16 @@ export function ClassSessionsTab({
                 if (todaySess) {
                   handleSelectAttendanceSession(todaySess);
                 } else {
-                  onToast('Chưa có ca học nào được lên lịch cho lớp!');
+                  onToast(tSess('noScheduledSessionsToast'));
                 }
               }}
               className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold shadow-xs transition-all border-none cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]">how_to_reg</span>
-              <span>Điểm danh hôm nay</span>
+              <span>{tSess('attendanceTodayBtn')}</span>
             </button>
           )}
 
-          {/* + Lên lịch học */}
           {isTeacher && (
             <button
               type="button"
@@ -567,7 +566,7 @@ export function ClassSessionsTab({
               className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B57D0] text-white hover:bg-[#0842a0] text-xs font-semibold shadow-xs transition-all border-none cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
-              <span>Thêm ca học</span>
+              <span>{tSess('addSessionBtn')}</span>
             </button>
           )}
         </div>
@@ -583,18 +582,18 @@ export function ClassSessionsTab({
                 type="button"
                 onClick={() => setCurrentWeek((w) => Math.max(1, w - 1))}
                 className="w-8 h-8 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] flex items-center justify-center text-slate-700 dark:text-[#C4C7C5] transition-colors border-none cursor-pointer"
-                title="Tuần trước"
+                title={tSess('prevWeekTitle')}
               >
                 <span className="material-symbols-outlined text-[18px]">chevron_left</span>
               </button>
               <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-[#E3E3E3] min-w-[170px] text-center font-mono">
-                Tuần {currentWeek} ({formatDateShort(weekStartDate)} - {formatDateShort(weekEndDate)})
+                {tSess('weekRangeLabel', { week: currentWeek, start: formatDateShort(weekStartDate), end: formatDateShort(weekEndDate) })}
               </span>
               <button
                 type="button"
                 onClick={() => setCurrentWeek((w) => Math.min(20, w + 1))}
                 className="w-8 h-8 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] flex items-center justify-center text-slate-700 dark:text-[#C4C7C5] transition-colors border-none cursor-pointer"
-                title="Tuần sau"
+                title={tSess('nextWeekTitle')}
               >
                 <span className="material-symbols-outlined text-[18px]">chevron_right</span>
               </button>
@@ -606,7 +605,7 @@ export function ClassSessionsTab({
                 onClick={() => setCurrentWeek(getCurrentWeekNumber())}
                 className="px-3.5 py-1.5 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] text-xs font-semibold text-slate-700 dark:text-[#C4C7C5] transition-colors border-none cursor-pointer"
               >
-                Tuần hiện tại
+                {tSess('currentWeekBtn')}
               </button>
             </div>
           </div>
@@ -646,7 +645,7 @@ export function ClassSessionsTab({
                   event_available
                 </span>
                 <h3 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  Thông tin Ca học
+                  {tSess('sessionInfoTitle')}
                 </h3>
               </div>
               <button
@@ -670,21 +669,21 @@ export function ClassSessionsTab({
                       : 'bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA]'
                     }`}
                 >
-                  {detailSession.status === 'COMPLETED' ? 'Đã điểm danh' : 'Đang học / Lên lịch'}
+                  {detailSession.status === 'COMPLETED' ? tSess('statusCompleted') : tSess('statusScheduled')}
                 </span>
               </div>
               <h4 className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">
-                {(!isUuid(detailSession.className) && detailSession.className) || (!isUuid(classInfo.title) && classInfo.title) || 'Lập trình Web nâng cao - Next.js & TypeScript (CNTT-K21A)'}
+                {(!isUuid(detailSession.className) && detailSession.className) || (!isUuid(classInfo.title) && classInfo.title) || tSess('defaultCourseName')}
               </h4>
               <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-[#C4C7C5] pt-1">
                 <div>
-                  <span className="block text-[11px] text-slate-400">Thời gian:</span>
+                  <span className="block text-[11px] text-slate-400">{tSess('timeLabel')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {detailSession.sessionDate} • {detailSession.startTime}-{detailSession.endTime} (Tiết {detailSession.startShift}-{detailSession.endShift})
+                    {detailSession.sessionDate} • {detailSession.startTime}-{detailSession.endTime} ({tSess('shiftLabel', { start: detailSession.startShift, end: detailSession.endShift })})
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[11px] text-slate-400">Phòng học:</span>
+                  <span className="block text-[11px] text-slate-400">{tSess('roomLabel')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
                     {detailSession.roomName && !isUuid(detailSession.roomName) ? detailSession.roomName : unassignedRoom}
                   </span>
@@ -692,7 +691,7 @@ export function ClassSessionsTab({
               </div>
               {detailSession.note && (
                 <div className="pt-2 text-xs text-slate-600 dark:text-slate-300 border-t border-slate-200/60 dark:border-slate-700/60">
-                  <span className="font-semibold text-slate-500 block">Nội dung:</span>
+                  <span className="font-semibold text-slate-500 block">{tSess('contentLabel')}</span>
                   <span>{detailSession.note}</span>
                 </div>
               )}
@@ -712,7 +711,7 @@ export function ClassSessionsTab({
                     className="px-3.5 py-2 rounded-full bg-[#F0F4F9] hover:bg-slate-200 dark:bg-[#282A2C] text-xs font-semibold text-slate-700 dark:text-[#C4C7C5] flex items-center gap-1 border-none cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">edit</span>
-                    <span>Sửa ca</span>
+                    <span>{tSess('editSessionBtn')}</span>
                   </button>
                   <button
                     type="button"
@@ -720,7 +719,7 @@ export function ClassSessionsTab({
                     className="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 border-none cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">delete</span>
-                    <span>Xóa</span>
+                    <span>{tSess('deleteBtn')}</span>
                   </button>
                 </div>
               )}
@@ -736,7 +735,7 @@ export function ClassSessionsTab({
                   className="px-5 py-2 rounded-full bg-[#0B57D0] text-white hover:bg-[#0842a0] dark:bg-[#A8C7FA] dark:text-[#062E6F] text-xs font-semibold flex items-center gap-1.5 border-none cursor-pointer ml-auto"
                 >
                   <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
-                  <span>Điểm danh ca này</span>
+                  <span>{tSess('attendSessionBtn')}</span>
                 </button>
               )}
             </div>

@@ -52,7 +52,13 @@ export function GradeWeightsPanel({ gradeProgress }: GradeWeightsPanelProps) {
               <span className="text-foreground font-bold">
                 {cat.weight}%{' '}
                 <span className="text-secondary font-medium">
-                  {cat.achievedScore !== undefined ? `(Đạt: ${cat.achievedScore}%)` : cat.statusLabel.includes('Chưa') ? '(Chưa mở)' : cat.statusLabel.includes('Tuần') ? '(Tuần 16)' : ''}
+                  {cat.achievedScore !== undefined
+                    ? t('extras.achievedPct', { pct: cat.achievedScore })
+                    : cat.statusLabel.includes('Chưa')
+                    ? t('extras.notOpenYet')
+                    : cat.statusLabel.includes('Tuần')
+                    ? t('extras.week16')
+                    : ''}
                 </span>
               </span>
             </div>
