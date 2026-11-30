@@ -349,7 +349,8 @@ export async function deleteBankQuestion(id: string): Promise<void> {
  */
 export async function getTeacherClassesForBank(): Promise<BankClassOption[]> {
   const { data } = await api.get<ApiResponse<unknown>>('/classes', {
-    params: { status: 'ACTIVE', page: 0, size: 50 },
+    // Filtered by the server, so classes the user only studies in are never sent here.
+    params: { role: 'TEACHING', status: 'ACTIVE', page: 0, size: 100 },
   });
   const list = extractArray(data?.data ?? data);
   return list
@@ -383,6 +384,8 @@ export async function getClassCoursesForBank(classId: string): Promise<BankCours
       const rec = entry as Record<string, unknown>;
       const id = String(rec.courseId ?? rec.id ?? '').trim();
       if (!id) return null;
+      // The backend only lets a class's ACTIVE courses be managed.
+      if (rec.status && String(rec.status).toUpperCase() !== 'ACTIVE') return null;
       return {
         id,
         title: String(rec.title ?? rec.courseTitle ?? rec.name ?? 'Môn học'),
@@ -489,15 +492,30 @@ export async function pushQuestionsToTargetAssessment(params: {
   );
 }
 
-/** GET /api/v1/courses: the courses the caller owns (every course for an admin). */
-export async function getOwnedCoursesForBank(): Promise<BankCourseOption[]> {
+/**
+ * Courses whose question bank the caller may open: their own plus those of the classes they teach.
+ * `GET /courses` also returns other people's published courses, which the bank would refuse.
+ */
+export async function getManageableCoursesForBank(userId: string, isAdmin: boolean): Promise<BankCourseOption[]> {
   const { data } = await api.get<ApiResponse<unknown>>('/courses', { params: { page: 0, size: 100 } });
-  return extractArray(data?.data ?? data).flatMap((entry) => {
+  const listed = extractArray(data?.data ?? data).flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return [];
     const rec = entry as Record<string, unknown>;
     const id = String(rec.id ?? '').trim();
-    if (!id) return [];
+    if (!id || (!isAdmin && String(rec.ownerId ?? '') !== userId)) return [];
     const code = rec.courseCode ? String(rec.courseCode) : undefined;
     return [{ id, title: String(rec.name ?? rec.title ?? code ?? id), code }];
   });
+  if (isAdmin) return listed;
+
+  const classes = await getTeacherClassesForBank();
+  // One class failing to load must not hide the courses of the others.
+  const taught = await Promise.allSettled(classes.map((item) => getClassCoursesForBank(item.id)));
+  const byId = new Map<string, BankCourseOption>(listed.map((course) => [course.id, course]));
+  for (const result of taught) {
+    if (result.status === 'fulfilled') {
+      for (const course of result.value) if (!byId.has(course.id)) byId.set(course.id, course);
+    }
+  }
+  return [...byId.values()];
 }

@@ -2638,8 +2638,8 @@ Request:
 
 Độ thành thạo được **backend tính khi đọc** từ các lượt đã nộp; FE chỉ định dạng, lọc và sắp xếp. Khóa khái niệm `conceptId` là chuỗi `canonical_code`.
 
-- Engine mặc định `latest-accuracy`: tỷ lệ đúng của lượt mới nhất mỗi (học sinh, đề). Socratic chưa được cộng điểm.
-- Engine `ema` (bật bằng `ILMS_MASTERY_ENGINE=ema`): xem hợp đồng Mastery Loop; chỉ khi đó các field ôn tập mới có giá trị.
+- Engine mặc định `ema`: xem hợp đồng Mastery Loop; các field ôn tập có giá trị. Socratic chưa được cộng điểm.
+- Engine `latest-accuracy` (quay lại bằng `ILMS_MASTERY_ENGINE=latest-accuracy`): tỷ lệ đúng của lượt mới nhất mỗi (học sinh, đề); các field ôn tập là null.
 
 ### 21.1. Thang Đo Độ Thành Thục (Mastery Levels)
 | Trạng thái | Khoảng điểm | Ghi chú |

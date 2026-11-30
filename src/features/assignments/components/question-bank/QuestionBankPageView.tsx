@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { ApiError } from '@/types/common';
 import React, { useMemo, useState } from 'react';
 import { EmptyState, ErrorState, useConfirm } from '@/components/shared';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
@@ -176,6 +179,14 @@ export function QuestionBankPageView({
     }
   };
 
+  const tBank = useTranslations('questionBankAccess');
+  // Refused without any filter: this account teaches no class and owns no course.
+  const isDenied =
+    error instanceof ApiError &&
+    error.errorCode === 'QUESTION_BANK_ACCESS_DENIED' &&
+    (filters.classId || 'ALL') === 'ALL' &&
+    (filters.courseId || 'ALL') === 'ALL';
+
   return (
     <div className="min-h-screen bg-[#F0F4F9] dark:bg-[#131314] text-[#1F1F1F] dark:text-[#E3E3E3] flex flex-col font-sans transition-colors">
       <DashboardSidebar
@@ -200,195 +211,214 @@ export function QuestionBankPageView({
           isSidebarCollapsed ? 'lg:pl-24' : 'lg:pl-72'
         }`}
       >
-          <QuestionBankHeader
-            onOpenCreate={handleOpenCreate}
-            onOpenAiGenerate={() => setIsAiModalOpen(true)}
-            onOpenImport={() => setIsImportModalOpen(true)}
-            onOpenConcepts={() => setIsConceptsModalOpen(true)}
-          />
-
-          <QuestionBankKpiBar
-            totalItems={totalItems}
-            items={items}
-            conceptCount={concepts.length}
-            isLoading={isLoading}
-          />
-
-          <QuestionBankFilterBar
-            filters={filters}
-            onUpdateFilters={updateFilters}
-            onResetFilters={resetFilters}
-            classes={classes}
-            courses={courses}
-            isLoadingCourses={isLoadingCourses}
-            concepts={courseConcepts}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-          />
-
-          {isLoading ? (
-            <div className="space-y-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-36 rounded-3xl bg-white dark:bg-[#1E1F20] animate-pulse p-5"
-                />
-              ))}
-            </div>
-          ) : isError ? (
-            <div className="rounded-3xl bg-white dark:bg-[#1E1F20] p-8">
-              <ErrorState error={error} onRetry={() => refetch()} />
-            </div>
-          ) : items.length === 0 ? (
-            <div className="rounded-3xl bg-white dark:bg-[#1E1F20] p-10">
-              {hasFilters ? (
-                <EmptyState
-                  icon="filter_alt_off"
-                  title="Không tìm thấy câu hỏi phù hợp"
-                  description="Thử thay đổi từ khóa tìm kiếm, lớp học hoặc bộ lọc khái niệm."
-                  action={
-                    <button
-                      type="button"
-                      onClick={resetFilters}
-                      className="rounded-full bg-[#D3E3FD] dark:bg-[#004A77] px-5 py-2.5 text-sm font-medium text-[#041E49] dark:text-[#C2E7FF]"
-                    >
-                      Đặt lại bộ lọc
-                    </button>
-                  }
-                />
-              ) : (
-                <EmptyState
-                  icon="quiz"
-                  title="Ngân hàng câu hỏi đang trống"
-                  description="Tạo câu hỏi đầu tiên, nhập từ tệp Word/Excel hoặc dùng AI để sinh bộ câu hỏi."
-                  action={
-                    <button
-                      type="button"
-                      onClick={handleOpenCreate}
-                      className="rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2.5 text-sm font-medium text-white dark:text-[#062E6F]"
-                    >
-                      + Tạo câu hỏi đầu tiên
-                    </button>
-                  }
-                />
-              )}
-            </div>
+          {isDenied ? (
+            <EmptyState
+              icon={<span className="material-symbols-outlined text-[28px]">school</span>}
+              title={tBank('title')}
+              description={tBank('description')}
+              action={
+                <Link
+                  href="/classes/create"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-6 py-2.5 text-sm font-medium text-white dark:text-[#062E6F]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">add</span>
+                  {tBank('createClass')}
+                </Link>
+              }
+            />
           ) : (
-            <div
-              className={`space-y-4 transition-opacity ${
-                isFetching ? 'opacity-70' : 'opacity-100'
-              }`}
-            >
-              {viewMode === 'CARD' ? (
-                <div className="space-y-3.5">
-                  {items.map((question) => (
-                    <QuestionBankCard
-                      key={question.id}
-                      question={question}
-                      conceptMap={conceptMap}
-                      isSelected={selectedIds.includes(question.id)}
-                      onToggleSelect={toggleSelect}
-                      onEdit={handleOpenEdit}
-                      onDelete={handleDeleteSingle}
-                      onPushSingle={(q) => {
-                        setPushQuestionIds([q.id]);
-                        setIsPushModalOpen(true);
-                      }}
+            <>
+              <QuestionBankHeader
+                onOpenCreate={handleOpenCreate}
+                onOpenAiGenerate={() => setIsAiModalOpen(true)}
+                onOpenImport={() => setIsImportModalOpen(true)}
+                onOpenConcepts={() => setIsConceptsModalOpen(true)}
+              />
+
+              <QuestionBankKpiBar
+                totalItems={totalItems}
+                items={items}
+                conceptCount={concepts.length}
+                isLoading={isLoading}
+              />
+
+              <QuestionBankFilterBar
+                filters={filters}
+                onUpdateFilters={updateFilters}
+                onResetFilters={resetFilters}
+                classes={classes}
+                courses={courses}
+                isLoadingCourses={isLoadingCourses}
+                concepts={courseConcepts}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+              />
+
+              {isLoading ? (
+                <div className="space-y-4">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-36 rounded-3xl bg-white dark:bg-[#1E1F20] animate-pulse p-5"
                     />
                   ))}
                 </div>
+              ) : isError ? (
+                <div className="rounded-3xl bg-white dark:bg-[#1E1F20] p-8">
+                  <ErrorState error={error} onRetry={() => refetch()} />
+                </div>
+              ) : items.length === 0 ? (
+                <div className="rounded-3xl bg-white dark:bg-[#1E1F20] p-10">
+                  {hasFilters ? (
+                    <EmptyState
+                      icon="filter_alt_off"
+                      title="Không tìm thấy câu hỏi phù hợp"
+                      description="Thử thay đổi từ khóa tìm kiếm, lớp học hoặc bộ lọc khái niệm."
+                      action={
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="rounded-full bg-[#D3E3FD] dark:bg-[#004A77] px-5 py-2.5 text-sm font-medium text-[#041E49] dark:text-[#C2E7FF]"
+                        >
+                          Đặt lại bộ lọc
+                        </button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState
+                      icon="quiz"
+                      title="Ngân hàng câu hỏi đang trống"
+                      description="Tạo câu hỏi đầu tiên, nhập từ tệp Word/Excel hoặc dùng AI để sinh bộ câu hỏi."
+                      action={
+                        <button
+                          type="button"
+                          onClick={handleOpenCreate}
+                          className="rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2.5 text-sm font-medium text-white dark:text-[#062E6F]"
+                        >
+                          + Tạo câu hỏi đầu tiên
+                        </button>
+                      }
+                    />
+                  )}
+                </div>
               ) : (
-                <div className="overflow-x-auto rounded-3xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-[#F0F4F9] dark:bg-[#282A2C] text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">
-                      <tr>
-                        <th className="px-4 py-3.5 w-10" />
-                        <th className="px-4 py-3.5">Nội dung câu hỏi</th>
-                        <th className="px-4 py-3.5">Loại</th>
-                        <th className="px-4 py-3.5">Độ khó</th>
-                        <th className="px-4 py-3.5 text-right">Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E9EEF6] dark:divide-[#282A2C]">
-                      {items.map((q) => (
-                        <tr key={q.id} className="hover:bg-[#F0F4F9]/50 dark:hover:bg-[#282A2C]/40">
-                          <td className="px-4 py-3.5">
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.includes(q.id)}
-                              onChange={() => toggleSelect(q.id)}
-                              aria-label="Chọn câu hỏi"
-                              className="h-4 w-4 accent-[#0B57D0] dark:accent-[#A8C7FA]"
-                            />
-                          </td>
-                          <td className="px-4 py-3.5 max-w-md">
-                            <p className="line-clamp-2 font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
-                              {q.content}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3.5 text-xs text-[#444746] dark:text-[#C4C7C5]">
-                            {q.questionType}
-                          </td>
-                          <td className="px-4 py-3.5 text-xs font-medium">{q.difficultyLevel}</td>
-                          <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPushQuestionIds([q.id]);
-                                setIsPushModalOpen(true);
-                              }}
-                              className="rounded-full px-3 py-1 text-xs font-medium text-[#0B57D0] dark:text-[#A8C7FA] hover:bg-[#D3E3FD]/50"
-                            >
-                              Đưa vào đề
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(q)}
-                              className="rounded-full px-3 py-1 text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9]"
-                            >
-                              Sửa
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSingle(q)}
-                              className="rounded-full px-3 py-1 text-xs font-medium text-[#B3261E] dark:text-[#F2B8B5] hover:bg-[#F9DEDC]/50"
-                            >
-                              Xóa
-                            </button>
-                          </td>
-                        </tr>
+                <div
+                  className={`space-y-4 transition-opacity ${
+                    isFetching ? 'opacity-70' : 'opacity-100'
+                  }`}
+                >
+                  {viewMode === 'CARD' ? (
+                    <div className="space-y-3.5">
+                      {items.map((question) => (
+                        <QuestionBankCard
+                          key={question.id}
+                          question={question}
+                          conceptMap={conceptMap}
+                          isSelected={selectedIds.includes(question.id)}
+                          onToggleSelect={toggleSelect}
+                          onEdit={handleOpenEdit}
+                          onDelete={handleDeleteSingle}
+                          onPushSingle={(q) => {
+                            setPushQuestionIds([q.id]);
+                            setIsPushModalOpen(true);
+                          }}
+                        />
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-3xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-[#F0F4F9] dark:bg-[#282A2C] text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">
+                          <tr>
+                            <th className="px-4 py-3.5 w-10" />
+                            <th className="px-4 py-3.5">Nội dung câu hỏi</th>
+                            <th className="px-4 py-3.5">Loại</th>
+                            <th className="px-4 py-3.5">Độ khó</th>
+                            <th className="px-4 py-3.5 text-right">Thao tác</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E9EEF6] dark:divide-[#282A2C]">
+                          {items.map((q) => (
+                            <tr key={q.id} className="hover:bg-[#F0F4F9]/50 dark:hover:bg-[#282A2C]/40">
+                              <td className="px-4 py-3.5">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedIds.includes(q.id)}
+                                  onChange={() => toggleSelect(q.id)}
+                                  aria-label="Chọn câu hỏi"
+                                  className="h-4 w-4 accent-[#0B57D0] dark:accent-[#A8C7FA]"
+                                />
+                              </td>
+                              <td className="px-4 py-3.5 max-w-md">
+                                <p className="line-clamp-2 font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
+                                  {q.content}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3.5 text-xs text-[#444746] dark:text-[#C4C7C5]">
+                                {q.questionType}
+                              </td>
+                              <td className="px-4 py-3.5 text-xs font-medium">{q.difficultyLevel}</td>
+                              <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPushQuestionIds([q.id]);
+                                    setIsPushModalOpen(true);
+                                  }}
+                                  className="rounded-full px-3 py-1 text-xs font-medium text-[#0B57D0] dark:text-[#A8C7FA] hover:bg-[#D3E3FD]/50"
+                                >
+                                  Đưa vào đề
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEdit(q)}
+                                  className="rounded-full px-3 py-1 text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9]"
+                                >
+                                  Sửa
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSingle(q)}
+                                  className="rounded-full px-3 py-1 text-xs font-medium text-[#B3261E] dark:text-[#F2B8B5] hover:bg-[#F9DEDC]/50"
+                                >
+                                  Xóa
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between rounded-3xl bg-white dark:bg-[#1E1F20] px-5 py-3.5">
-                  <span className="text-xs text-[#444746] dark:text-[#C4C7C5]">
-                    Trang {currentPage} / {totalPages} · Tổng {totalItems} câu hỏi
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={currentPage <= 1}
-                      onClick={() => updateFilters({ page: currentPage - 1 })}
-                      className="rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-4 py-1.5 text-xs font-medium disabled:opacity-40"
-                    >
-                      Trước
-                    </button>
-                    <button
-                      type="button"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => updateFilters({ page: currentPage + 1 })}
-                      className="rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-4 py-1.5 text-xs font-medium disabled:opacity-40"
-                    >
-                      Sau
-                    </button>
-                  </div>
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between rounded-3xl bg-white dark:bg-[#1E1F20] px-5 py-3.5">
+                      <span className="text-xs text-[#444746] dark:text-[#C4C7C5]">
+                        Trang {currentPage} / {totalPages} · Tổng {totalItems} câu hỏi
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={currentPage <= 1}
+                          onClick={() => updateFilters({ page: currentPage - 1 })}
+                          className="rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-4 py-1.5 text-xs font-medium disabled:opacity-40"
+                        >
+                          Trước
+                        </button>
+                        <button
+                          type="button"
+                          disabled={currentPage >= totalPages}
+                          onClick={() => updateFilters({ page: currentPage + 1 })}
+                          className="rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-4 py-1.5 text-xs font-medium disabled:opacity-40"
+                        >
+                          Sau
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </>
           )}
         </main>
 

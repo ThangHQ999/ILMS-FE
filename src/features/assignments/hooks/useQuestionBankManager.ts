@@ -1,5 +1,6 @@
 'use client';
 
+import { useCurrentUser } from '@/features/auth';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -16,7 +17,7 @@ import {
   getQuestionConcepts,
   getTeacherClassesForBank,
   getClassCoursesForBank,
-  getOwnedCoursesForBank,
+  getManageableCoursesForBank,
   getClassTargetAssessments,
   pushQuestionsToTargetAssessment,
 } from '../services/question-bank.service';
@@ -81,12 +82,16 @@ export function useTeacherBankClasses() {
   });
 }
 
-/** Courses of the chosen class; without a class, the caller's own courses. */
+/** Courses of the chosen class; without a class, every course the caller manages. */
 export function useClassCoursesForBank(classId: string) {
   const hasClass = Boolean(classId && classId !== 'ALL');
+  const { data: user } = useCurrentUser();
+  const userId = user?.id ? String(user.id) : '';
+  const isAdmin = String(user?.roleName ?? '').toUpperCase().includes('ADMIN');
   return useQuery({
-    queryKey: questionBankKeys.courses(hasClass ? classId : 'owned'),
-    queryFn: () => (hasClass ? getClassCoursesForBank(classId) : getOwnedCoursesForBank()),
+    queryKey: questionBankKeys.courses(hasClass ? classId : `manageable:${userId}`),
+    queryFn: () => (hasClass ? getClassCoursesForBank(classId) : getManageableCoursesForBank(userId, isAdmin)),
+    enabled: hasClass || Boolean(userId),
     staleTime: 60_000,
   });
 }

@@ -6579,6 +6579,11 @@
     "noneOpen": "No assessment can still be edited",
     "locked": "{count} published or started assessments are hidden because questions cannot be added."
   },
+  "questionBankAccess": {
+    "title": "You do not own or teach any class yet",
+    "description": "Create a class to start building your question bank.",
+    "createClass": "Create a class"
+  },
   "mastery": {
     "conceptPicker": {
       "label": "Linked knowledge concepts",

@@ -6579,6 +6579,11 @@
     "noneOpen": "Không còn đề nào sửa được",
     "locked": "Đã ẩn {count} đề đã công bố hoặc đã bắt đầu, vì không thêm được câu hỏi."
   },
+  "questionBankAccess": {
+    "title": "Bạn chưa sở hữu hoặc làm giảng viên của lớp nào",
+    "description": "Vui lòng tạo lớp học để có thể tạo ngân hàng câu hỏi.",
+    "createClass": "Tạo lớp học"
+  },
   "mastery": {
     "conceptPicker": {
       "label": "Khái niệm tri thức liên kết",
