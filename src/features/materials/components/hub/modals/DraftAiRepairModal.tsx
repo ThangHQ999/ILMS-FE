@@ -1,5 +1,6 @@
 'use client';
 
+import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -57,6 +58,7 @@ export function DraftAiRepairModal({
   const validateMutation = useValidateDraftKnowledgeGraphMutation();
   const repairMutation = useAiRepairDraftKnowledgeGraphMutation();
   const applyMutation = useApplyAiRepairDraftKnowledgeGraphMutation();
+  const graphSave = useGraphSaveGuard();
 
   // Load course options if courseId is missing
   useEffect(() => {
@@ -239,21 +241,23 @@ export function DraftAiRepairModal({
           relation_type: re.relation || 'REQUIRES',
         }));
 
-      // Apply to Draft
-      const serialized = stringifyDraftGraph(next);
-      onApplyRepairedDraft(serialized);
-
-      // Also call backend apply API if courseId is available
+      // The course graph is written first: cancelling must leave the draft untouched as well.
       if (effectiveCourseId) {
-        applyMutation.mutate({
-          courseId: effectiveCourseId,
-          payload: {
+        const outcome = await graphSave.run({
+          endpoint: graphWriteEndpoint(effectiveCourseId, 'apply-ai-repair'),
+          body: {
             repairSummary: repairData.summary,
             repairedNodes: repairData.repairedNodes,
             repairedEdges: repairData.repairedEdges,
           },
+          save: (payload) => applyMutation.mutateAsync({ courseId: effectiveCourseId, payload }),
         });
+        if (outcome.status !== 'saved') return;
       }
+
+      // Apply to Draft
+      const serialized = stringifyDraftGraph(next);
+      onApplyRepairedDraft(serialized);
 
       toast.success('Đã áp dụng thành công sửa đổi của AI vào bản nháp đồ thị!');
       onClose();
@@ -283,7 +287,8 @@ export function DraftAiRepairModal({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#1E1F20] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 flex flex-col overflow-hidden text-slate-800 dark:text-[#E3E3E3] animate-scale-up"
       >
-        {/* Header Row */}
+          {graphSave.dialog}
+      {/* Header Row */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-blue-600 text-white flex items-center justify-center shadow-md shrink-0">

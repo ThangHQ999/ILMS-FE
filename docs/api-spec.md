@@ -1495,9 +1495,17 @@ Tất cả endpoint Mục 9.1 và 9.2 đều kiểm tra quyền ngữ cảnh t�
     { "content": "Phụ thuộc hàm giữa các thuộc tính khóa", "isCorrect": true },
     { "content": "Thuộc tính đa trị", "isCorrect": false }
   ],
-  "conceptIds": ["9c9c9c9c-0000-0000-0000-000000000010"]
+  "concepts": [
+    { "conceptId": "INGESTION_9c9c9c9c", "name": "Dạng chuẩn BCNF", "isPrimary": true, "source": "MANUAL", "confidence": null }
+  ]
 }
 ```
+
+**Gắn khái niệm (Mastery Loop):**
+- `conceptId` là `canonical_code` của khái niệm trong môn, **không** phải id của dòng `/question-concepts`. Response trả cùng cấu trúc ở `concepts` (không có field `id`). `isPrimary`, `source` (`MANUAL`/`AI`), `confidence` là field bổ sung, FE gửi lại nguyên giá trị đã nhận.
+- `PUT /questions/{id}`: bỏ trống cả `concepts` và `conceptIds` thì giữ nguyên mapping; `concepts: []` thì xóa hết. FE chỉ gửi `concepts` khi người dùng thật sự sửa, và không gửi `conceptIds`. (`/questions/generate-ai` vẫn nhận `conceptIds` là danh sách `canonical_code` để chọn ngữ cảnh sinh câu hỏi.)
+- Danh mục khái niệm để chọn: `GET /api/v1/courses/{courseId}/assessment-concepts?classId=` trả `{ courseId, concepts: [{ canonicalCode, label }] }`; `classId` là tùy chọn theo hợp đồng Mastery Loop (backend cũ còn bắt buộc).
+
 *(Giá trị `questionType`: `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `ESSAY`. Giá trị `difficultyLevel`: `EASY`, `MEDIUM`, `HARD`).*
 
 ---
@@ -2628,162 +2636,84 @@ Request:
 
 ## 21. Bản Đồ Nhiệt Tri Thức (Knowledge Mastery Heatmap)
 
-Module **Bản Đồ Nhiệt Tri Thức (Knowledge Mastery Heatmap)** cho phép trực quan hóa mức độ nắm vững từng khái niệm (Concept Mastery) của sinh viên và lớp học dựa trên:
-1. **Điểm trắc nghiệm (Quiz Question Accuracy - trọng số 70%):** Tỷ lệ trả lời chính xác các câu hỏi gắn với khái niệm trong các bài Quiz.
-2. **Tiến độ học tập Socratic AI (Socratic Concept Progress - trọng số 30%):** Mức độ hoàn thành các cuộc hội thoại đào sâu và gợi ý từ Trợ lý Socratic.
+Độ thành thạo được **backend tính khi đọc** từ các lượt đã nộp; FE chỉ định dạng, lọc và sắp xếp. Khóa khái niệm `conceptId` là chuỗi `canonical_code`.
+
+- Engine mặc định `latest-accuracy`: tỷ lệ đúng của lượt mới nhất mỗi (học sinh, đề). Socratic chưa được cộng điểm.
+- Engine `ema` (bật bằng `ILMS_MASTERY_ENGINE=ema`): xem hợp đồng Mastery Loop; chỉ khi đó các field ôn tập mới có giá trị.
 
 ### 21.1. Thang Đo Độ Thành Thục (Mastery Levels)
-| Trạng thái | Khoảng điểm | Ý nghĩa trên Giao diện | Màu sắc gợi nghị |
-| :--- | :---: | :--- | :---: |
-| `NOT_STARTED` | < 1.0% | Chưa học / Chưa có dữ liệu đánh giá | Xám (`#9ca3af`) |
-| `WEAK` | 1.0% - 39.9% | Kiến thức yếu, tồn tại lỗ hổng (Gap) | Đỏ (`#ef4444`) |
-| `DEVELOPING` | 40.0% - 69.9% | Đang phát triển / Nắm cơ bản | Vàng cam (`#f59e0b`) |
-| `PROFICIENT` | 70.0% - 84.9% | Thành thạo / Đạt yêu cầu | Xanh lá nhạt (`#10b981`) |
-| `MASTERED` | 85.0% - 100% | Xuất sắc / Làm chủ hoàn toàn | Xanh ngọc đậm (`#059669`) |
-
----
+| Trạng thái | Khoảng điểm | Ghi chú |
+| :--- | :---: | :--- |
+| `NOT_STARTED` | không có dữ liệu | `masteryPercent` là `null`, hiển thị "—" |
+| `WEAK` | < 40 | |
+| `DEVELOPING` | 40 – 69.9 | |
+| `PROFICIENT` | 70 – dưới ngưỡng `MASTERED` | |
+| `MASTERED` | ≥ 90 (`latest-accuracy`) · ≥ 85 (`ema`) | |
 
 ### 21.2. Danh sách Endpoints
 
-| Method | Endpoint | Quyền hạn | Mô tả | Query Parameters |
-| :--- | :--- | :--- | :--- | :--- |
-| **GET** | `/api/v1/courses/{courseId}/knowledge-heatmap` | `KNOWLEDGE_HEATMAP_VIEW` | Lấy bản đồ nhiệt tri thức cá nhân của người dùng trên toàn bộ cây khái niệm môn học | `scope` (optional: `PERSONAL` mặc định, hoặc `AGGREGATE`) |
-| **GET** | `/api/v1/classes/{classId}/knowledge-heatmap` | `KNOWLEDGE_HEATMAP_VIEW` (Teacher / Owner / Admin) | Ma trận nhiệt 2 chiều (Sinh viên x Khái niệm) của toàn bộ lớp học | `courseId` *(bắt buộc)*, `page` *(default 0)*, `size` *(default 50)* |
-| **GET** | `/api/v1/classes/{classId}/students/{studentId}/knowledge-mastery` | `KNOWLEDGE_HEATMAP_VIEW` (Teacher / Admin hoặc chính sinh viên) | Báo cáo chi tiết độ thành thục từng khái niệm của 1 sinh viên trong lớp | `courseId` *(bắt buộc)* |
-| **GET** | `/api/v1/classes/{classId}/knowledge-gaps` | `KNOWLEDGE_HEATMAP_VIEW` (Teacher / Owner / Admin) | Báo cáo các "điểm nghẽn tri thức" và danh sách sinh viên có nguy cơ rớt môn | `courseId` *(bắt buộc)*, `threshold` *(optional, default 50.0)* |
+| Method | Endpoint | Quyền hạn | Query Parameters |
+| :--- | :--- | :--- | :--- |
+| **GET** | `/api/v1/courses/{courseId}/knowledge-heatmap` | `KNOWLEDGE_HEATMAP_VIEW` | `scope` (`PERSONAL` mặc định, `AGGREGATE`) |
+| **GET** | `/api/v1/classes/{classId}/knowledge-heatmap` | `KNOWLEDGE_HEATMAP_VIEW` (học sinh chỉ nhận dòng của mình) | `courseId` *(bắt buộc)*, `page` *(0)*, `size` *(50)*, `search` *(tùy chọn: tên/email)* |
+| **GET** | `/api/v1/classes/{classId}/students/{studentId}/knowledge-mastery` | `KNOWLEDGE_HEATMAP_VIEW` (giảng viên, hoặc chính học sinh) | `courseId` *(bắt buộc)* |
+| **GET** | `/api/v1/classes/{classId}/knowledge-gaps` | `KNOWLEDGE_HEATMAP_VIEW` (giảng viên/Admin) | `courseId` *(bắt buộc)*, `threshold` *(50.0)* |
+
+`search` và các field đánh dấu *(mới)* thuộc đợt Mastery Loop: có thể vắng hoặc `null`.
+
+### 21.3. Cấu trúc `data`
+
+#### 1. Heatmap cá nhân theo môn
+`{ courseId, courseTitle, scope, totalConcepts, overallMastery, concepts[], statusDistribution }`
+
+#### 2. Ma trận lớp
+```json
+{
+  "classId": "uuid", "className": "KTPM01", "courseId": "uuid", "courseTitle": "CTDL",
+  "generatedAt": "2026-11-29T10:00:00+07:00",
+  "concepts": [{ "conceptId": "INGESTION_x", "conceptName": "AVL", "category": "General" }],
+  "students": {
+    "items": [{
+      "studentId": "uuid", "studentName": "…", "email": "…", "avatarUrl": null,
+      "overallMastery": 45.0, "evidenceCount": 2,
+      "conceptMastery": [{
+        "conceptId": "INGESTION_x", "conceptName": "AVL", "category": "General",
+        "masteryPercent": 45.0, "masteryStatus": "DEVELOPING",
+        "evidenceCount": 2, "correctCount": 1, "totalQuestions": 2
+      }]
+    }],
+    "pageNumber": 0, "pageSize": 50, "totalElements": 60, "totalPages": 2, "last": false
+  },
+  "classAverages": [{
+    "conceptId": "INGESTION_x", "conceptName": "AVL", "averageMastery": 78.0,
+    "masteryStatus": "PROFICIENT", "assessedStudents": 40, "totalStudents": 60
+  }]
+}
+```
+*(mới)* mỗi ô: `retention`, `isForgetting`, `lastPracticedAt`, `nextReviewAt`, `inGraph`; mỗi học sinh: `forgettingCount`.
+
+#### 3. Chi tiết một học sinh
+`{ studentId, studentName, classId, courseId, overallMastery, evidenceCount, totalConcepts, masteredCount, weakCount, concepts[], knowledgeGaps[], strengths[] }`.
+`concepts[]` gồm các field của một ô cộng `evidence[{ assessmentId, assessmentTitle, quizId, questionId, submittedAt, correct }]`, `lastAttemptAt`, `trend` (`IMPROVING`/`STABLE`/`DECLINING`/`null`).
+*(mới)* `concepts[]`: `retention`, `isForgetting`, `nextReviewAt`, `inGraph`, `trendPoints[{date, mastery}]`, `practiceEvidence[{sessionId, questionId, submittedAt, correct, difficulty}]`; `evidence[]`: `difficulty`, `source` (`QUIZ`/`EXAM`), `questionPreview`; cấp ngoài: `forgettingCount`, `dueCount`, `classAverageOverall`, `engine`.
+
+#### 4. Điểm nghẽn của lớp
+`{ classId, className, courseId, courseTitle, threshold, totalConcepts, gapCount, gaps[], atRiskStudents[] }`
+- `gaps[]`: `conceptId`, `conceptName`, `category`, `averageMastery`, `assessedStudents`, `studentsBelow`, `totalStudents`, `percentBelow`, `relatedLessonIds`, `relatedQuizIds`; *(mới)* `noQuestionAvailable`.
+- `atRiskStudents[]`: `studentId`, `studentName`, `email`, `avatarUrl`, `overallMastery`, `weakConceptCount`; *(mới)* `forgettingCount`.
 
 ---
 
-### 21.3. Chi tiết API & Ví dụ Phản hồi
+### 21.4. Đồ thị, độ phủ, gợi ý và luyện tập (FE đang dùng)
 
-#### 1. `GET /api/v1/courses/{courseId}/knowledge-heatmap?scope=PERSONAL`
-Phản hồi (`ApiResponse<CourseKnowledgeHeatmapResponseDTO>`):
-```json
-{
-  "status": 200,
-  "message": "Lấy bản đồ nhiệt tri thức môn học thành công",
-  "data": {
-    "courseId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-    "courseName": "Cấu trúc dữ liệu và Giải thuật",
-    "totalConcepts": 12,
-    "averageMasteryScore": 76.5,
-    "concepts": [
-      {
-        "conceptId": "concept_binary_search_tree",
-        "conceptName": "Cây nhị phân tìm kiếm (BST)",
-        "chapterTitle": "Chương 4: Cây và Đồ thị",
-        "masteryScore": 88.0,
-        "status": "MASTERED",
-        "quizAccuracy": 90.0,
-        "socraticProgress": 85.0,
-        "totalQuestionsAttempted": 10
-      },
-      {
-        "conceptId": "concept_avl_tree",
-        "conceptName": "Cây cân bằng AVL",
-        "chapterTitle": "Chương 4: Cây và Đồ thị",
-        "masteryScore": 45.0,
-        "status": "DEVELOPING",
-        "quizAccuracy": 50.0,
-        "socraticProgress": 35.0,
-        "totalQuestionsAttempted": 6
-      }
-    ]
-  },
-  "timestamp": "2026-11-21T20:00:00.000Z"
-}
-```
+Chi tiết request/response và mã lỗi: `ILMS-BE/docs/api-spec.md` §21.4–21.7.
 
-#### 2. `GET /api/v1/classes/{classId}/knowledge-heatmap?courseId={courseId}&page=0&size=50`
-Phản hồi (`ApiResponse<ClassKnowledgeHeatmapResponseDTO>`):
-```json
-{
-  "status": 200,
-  "message": "Lấy ma trận nhiệt tri thức lớp học thành công",
-  "data": {
-    "classId": "9c9c9c9c-0000-0000-0000-000000000002",
-    "className": "Lớp KTPM01 - Cấu trúc dữ liệu",
-    "courseId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-    "courseName": "Cấu trúc dữ liệu và Giải thuật",
-    "conceptHeaders": [
-      {
-        "conceptId": "concept_binary_search_tree",
-        "conceptName": "Cây nhị phân tìm kiếm (BST)",
-        "chapterTitle": "Chương 4: Cây và Đồ thị"
-      },
-      {
-        "conceptId": "concept_avl_tree",
-        "conceptName": "Cây cân bằng AVL",
-        "chapterTitle": "Chương 4: Cây và Đồ thị"
-      }
-    ],
-    "rows": [
-      {
-        "studentId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-        "studentName": "Nguyễn Văn A",
-        "studentEmail": "vana@example.com",
-        "avatarUrl": "https://lh3.googleusercontent.com/d/avatar1",
-        "averageScore": 66.5,
-        "conceptScores": {
-          "concept_binary_search_tree": 88.0,
-          "concept_avl_tree": 45.0
-        }
-      }
-    ],
-    "classAverages": [
-      {
-        "conceptId": "concept_binary_search_tree",
-        "conceptName": "Cây nhị phân tìm kiếm (BST)",
-        "averageScore": 78.5,
-        "status": "PROFICIENT"
-      },
-      {
-        "conceptId": "concept_avl_tree",
-        "conceptName": "Cây cân bằng AVL",
-        "averageScore": 42.0,
-        "status": "DEVELOPING"
-      }
-    ]
-  },
-  "timestamp": "2026-11-21T20:00:00.000Z"
-}
-```
-
-#### 3. `GET /api/v1/classes/{classId}/knowledge-gaps?courseId={courseId}&threshold=50.0`
-Query params: `courseId` *(bắt buộc UUID)*, `threshold` *(optional Double, mặc định 50.0)*.
-Phản hồi (`ApiResponse<ClassKnowledgeGapsResponseDTO>`):
-```json
-{
-  "status": 200,
-  "message": "Lấy báo cáo điểm nghẽn tri thức thành công",
-  "data": {
-    "classId": "9c9c9c9c-0000-0000-0000-000000000002",
-    "className": "Lớp KTPM01 - Cấu trúc dữ liệu",
-    "threshold": 50.0,
-    "weakConcepts": [
-      {
-        "conceptId": "concept_avl_tree",
-        "conceptName": "Cây cân bằng AVL",
-        "chapterTitle": "Chương 4: Cây và Đồ thị",
-        "averageScore": 42.0,
-        "weakStudentCount": 18,
-        "totalStudents": 35
-      }
-    ],
-    "atRiskStudents": [
-      {
-        "studentId": "3fa85f64-5717-4562-b3fc-2c963f66afa9",
-        "studentName": "Trần Văn B",
-        "studentEmail": "vanb@example.com",
-        "avatarUrl": null,
-        "averageScore": 38.5,
-        "weakConceptCount": 5
-      }
-    ]
-  },
-  "timestamp": "2026-11-21T20:00:00.000Z"
-}
-```
+| Endpoint | Màn hình FE |
+| :--- | :--- |
+| `GET /courses/{courseId}/knowledge-heatmap/graph` | Chế độ Đồ thị (giảng viên, học sinh) |
+| `GET /classes/{classId}/attempts/{attemptId}/mastery-delta` | Trang kết quả bài làm |
+| `GET /classes/{classId}/concept-coverage`, `POST …/assessments/{id}/concept-tags/resync`, `POST /question-concepts/{id}/confirm` | Hộp thoại giao bài, banner độ phủ |
+| `GET /me/review-recommendations`, `/me/practice-sessions/*` | `/competency`, `/competency/practice/[sessionId]` |
 
 ---
 

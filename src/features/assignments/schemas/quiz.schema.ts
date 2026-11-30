@@ -69,12 +69,29 @@ export const questionResponseSchema = z.object({
 export type QuestionResponseDTO = z.infer<typeof questionResponseSchema>;
 
 /**
+ * Concept tag of a bank question (backend `ConceptMappingDTO`).
+ * `conceptId` is the canonical code of the course concept, not a mapping row id.
+ */
+export const conceptMappingSchema = z.object({
+  conceptId: z.string(),
+  name: z.string(),
+  isPrimary: z.boolean().nullish(),
+  source: z.enum(['MANUAL', 'AI']).nullish().catch(null),
+  confidence: z.number().nullish(),
+});
+
+export type ConceptMapping = z.infer<typeof conceptMappingSchema>;
+
+/**
  * Question Creation Payload in Question Bank
  * Endpoint: POST /api/v1/questions
  * docs/api-spec.md Section 9.2 (Enhanced with Bloom, Code, Image & PLO)
  */
 export const questionRequestSchema = z.object({
-  concepts: z.array(z.object({ conceptId: z.string(), name: z.string() })).optional(),
+  // Omit to keep the existing mappings on update; `[]` removes all of them.
+  concepts: z.array(conceptMappingSchema).optional(),
+  // Omit to keep the stored value.
+  allowPractice: z.boolean().optional(),
   courseId: z.string().uuid().optional(),
   content: z.string().min(1, 'Nội dung câu hỏi không được để trống'),
   questionType: QuestionTypeEnum.default('SINGLE_CHOICE'),
@@ -94,7 +111,6 @@ export const questionRequestSchema = z.object({
       })
     )
     .min(2, 'Cần tối thiểu 2 lựa chọn đáp án'),
-  conceptIds: z.array(z.string()).default([]),
 });
 
 export type QuestionRequestDTO = z.input<typeof questionRequestSchema>;

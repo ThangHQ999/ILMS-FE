@@ -1,17 +1,37 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
 import { DashboardHeader } from '@/features/dashboard/components/DashboardHeader';
 import { CustomSelect } from '@/components/shared';
+import { toast } from '@/components/ui/sonner';
 import { uploadImage } from '@/lib/upload';
 import { getUserFriendlyErrorMessage } from '@/lib/error-utils';
+import { ApiError } from '@/types/common';
 import { AVAILABLE_MAJORS, DEFAULT_ACADEMIC_YEAR } from '../constants';
-import { createClassRequestSchema } from '../schemas/class.schema';
+import {
+  buildClassFormSchema,
+  createClassRequestSchema,
+  scheduleConflictItemSchema,
+  type ClassFormValues,
+  type ClassItem,
+  type ScheduleConflictItem,
+} from '../schemas/class.schema';
 import { useCreateClass } from '../hooks/useCreateClass';
+import {
+  countScheduledSessions,
+  getTodayIsoDate,
+} from '../utils/classSchedule.utils';
+import { ClassCardItem } from './ClassCardItem';
+import {
+  ClassScheduleBuilder,
+  type ClassScheduleDraftRow,
+} from './ClassScheduleBuilder';
 
 interface CreateClassPageViewProps {
   userFullName?: string;
@@ -25,28 +45,101 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
-  const [name, setName] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [academicYear, setAcademicYear] = useState(DEFAULT_ACADEMIC_YEAR);
-  const [major, setMajor] = useState<string>(AVAILABLE_MAJORS[0]);
-  const [maxCapacity, setMaxCapacity] = useState(60);
-  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
-  const [requireApproval, setRequireApproval] = useState(true);
-  const [isCodeActive, setIsCodeActive] = useState(true);
-  const [startAt, setStartAt] = useState('');
-  const [endAt, setEndAt] = useState('');
-
-  const [backgroundUrl, setBackgroundUrl] = useState('');
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
+  const [scheduleConflicts, setScheduleConflicts] = useState<ScheduleConflictItem[]>([]);
 
   const { mutateAsync: createClassAsync, isPending } = useCreateClass();
+
+  const formSchema = useMemo(() => buildClassFormSchema(), []);
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    trigger,
+    formState: { errors },
+  } = useForm<ClassFormValues>({
+    resolver: zodResolver(formSchema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      name: '',
+      title: '',
+      description: '',
+      academicYear: DEFAULT_ACADEMIC_YEAR,
+      major: AVAILABLE_MAJORS[0],
+      maxCapacity: 60,
+      visibility: 'PUBLIC',
+      requireApproval: true,
+      isCodeActive: true,
+      backgroundUrl: '',
+      startAt: '',
+      endAt: '',
+      schedules: [],
+    },
+  });
+
+  const watched = watch();
+  const backgroundUrl = watched.backgroundUrl || '';
+  const startAt = watched.startAt || '';
+  const endAt = watched.endAt || '';
+  const scheduleRows = (watched.schedules ?? []) as ClassScheduleDraftRow[];
+  const todayIso = getTodayIsoDate();
+
+  const resolveFieldError = (msg?: string): string | undefined => {
+    if (!msg) return undefined;
+    if (msg.startsWith('classes.')) {
+      return t(msg.slice('classes.'.length) as Parameters<typeof t>[0]);
+    }
+    return msg;
+  };
+
+  const estimatedSessions = useMemo(
+    () => countScheduledSessions(startAt, endAt, scheduleRows),
+    [startAt, endAt, scheduleRows]
+  );
+
+  const previewClassItem = useMemo<ClassItem>(
+    () => ({
+      id: 'preview-class',
+      name: watched.name?.trim() || 'D21CNPM01',
+      title: watched.title?.trim() || tCreate('previewDefaultTitle'),
+      description: watched.description?.trim() || '',
+      academicYear: watched.academicYear?.trim() || DEFAULT_ACADEMIC_YEAR,
+      semester: watched.academicYear?.trim() || DEFAULT_ACADEMIC_YEAR,
+      major: watched.major?.trim() || AVAILABLE_MAJORS[0],
+      maxStudents: Number(watched.maxCapacity) || 60,
+      maxCapacity: Number(watched.maxCapacity) || 60,
+      enrolledCount: 0,
+      enrollmentKey: 'D42DBDD9',
+      backgroundUrl: backgroundUrl || undefined,
+      visibility: watched.visibility ?? 'PUBLIC',
+      requireApproval: Boolean(watched.requireApproval),
+      isCodeActive: Boolean(watched.isCodeActive),
+      isCodeClosed: false,
+      status: 'ACTIVE',
+      teachingRole: 'OWNER',
+      instructor: {
+        fullName: userFullName || tCreate('scheduleDefaultTeacher'),
+      },
+      schedule: {
+        room: scheduleRows.length > 0 ? tCreate('scheduleDefaultOnlineRoom') : 'Chưa xếp phòng',
+        dayOfWeek:
+          scheduleRows.length > 0
+            ? tCreate(`days.${scheduleRows[0].dayOfWeek}`)
+            : 'Chưa xếp lịch',
+        timeSlot:
+          scheduleRows.length > 0 && scheduleRows[0].startTime && scheduleRows[0].endTime
+            ? `${scheduleRows[0].startTime} - ${scheduleRows[0].endTime}`
+            : 'Linh hoạt',
+      },
+    }),
+    [watched, backgroundUrl, scheduleRows, userFullName, tCreate]
+  );
 
   useEffect(() => {
     if (!isPreviewOpen) return;
@@ -67,7 +160,7 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
     setIsUploadingImage(true);
     try {
       const uploaded = await uploadImage(file, 'ilms/classes');
-      setBackgroundUrl(uploaded.url);
+      setValue('backgroundUrl', uploaded.url, { shouldDirty: true });
       setUploadedFileName(uploaded.originalFilename || file.name);
     } catch (err: unknown) {
       setUploadError(getUserFriendlyErrorMessage(err, tCreate('uploadFailed')));
@@ -80,54 +173,108 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
   };
 
   const handleRemoveBackground = () => {
-    setBackgroundUrl('');
+    setValue('backgroundUrl', '', { shouldDirty: true });
     setUploadedFileName('');
     setUploadError(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
+  const submitValidForm = async (
+    values: ClassFormValues,
+    skipScheduleConflicts = false
+  ) => {
     setApiError(null);
+    setScheduleConflicts([]);
 
-    const parsed = createClassRequestSchema.safeParse({
-      name,
-      title,
-      description,
-      academicYear,
-      major,
-      maxStudents: maxCapacity,
-      maxCapacity,
-      visibility,
-      requireApproval,
-      isCodeActive,
-      backgroundUrl: backgroundUrl || undefined,
-      startAt: startAt ? `${startAt}T07:00:00` : undefined,
-      endAt: endAt ? `${endAt}T18:00:00` : undefined,
+    const rows = (values.schedules ?? []) as ClassScheduleDraftRow[];
+    const normalizedSchedules = rows.map((row) => ({
+      dayOfWeek: row.dayOfWeek,
+      ...(row.useCustomTime
+        ? {
+            startTime: row.startTime,
+            endTime: row.endTime,
+          }
+        : row.timeSlotId
+          ? { timeSlotId: row.timeSlotId }
+          : {
+              startTime: row.startTime,
+              endTime: row.endTime,
+            }),
+      ...(row.roomId ? { roomId: row.roomId } : {}),
+      ...(row.teacherId ? { teacherId: row.teacherId } : {}),
+      ...(row.note?.trim() ? { note: row.note.trim() } : {}),
+    }));
+
+    const parsedPayload = createClassRequestSchema.parse({
+      name: values.name.trim(),
+      title: values.title.trim(),
+      description: values.description?.trim() ?? '',
+      academicYear: values.academicYear.trim(),
+      major: values.major.trim(),
+      maxStudents: Number(values.maxCapacity) || 60,
+      maxCapacity: Number(values.maxCapacity) || 60,
+      visibility: values.visibility,
+      requireApproval: values.requireApproval,
+      isCodeActive: values.isCodeActive,
+      backgroundUrl: values.backgroundUrl || undefined,
+      startAt: values.startAt ? `${values.startAt}T07:00:00` : undefined,
+      endAt: values.endAt ? `${values.endAt}T18:00:00` : undefined,
+      schedules: normalizedSchedules.length > 0 ? normalizedSchedules : undefined,
+      skipScheduleConflicts:
+        normalizedSchedules.length > 0 ? skipScheduleConflicts : undefined,
     });
 
-    if (!parsed.success) {
-      const fieldErrors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] || '');
-        if (key && !fieldErrors[key]) {
-          const rawMsg = issue.message;
-          fieldErrors[key] = rawMsg.startsWith('classes.')
-            ? t(rawMsg.slice('classes.'.length) as Parameters<typeof t>[0])
-            : rawMsg;
-        }
-      }
-      setErrors(fieldErrors);
-      return;
-    }
-
     try {
-      const created = await createClassAsync(parsed.data);
+      const created = await createClassAsync(parsedPayload);
+      const genCount = created.generatedSessionsCount ?? 0;
+      const skipCount = created.skippedScheduleConflicts?.length ?? 0;
+      if (genCount > 0 && skipCount > 0) {
+        toast.warning(
+          tCreate('createdWithSkippedToast', { count: genCount, skipped: skipCount })
+        );
+      } else if (genCount > 0) {
+        toast.success(tCreate('createdWithSessionsToast', { count: genCount }));
+      }
       router.push(`/classes/${created.id}`);
     } catch (err: unknown) {
+      if (
+        err instanceof ApiError &&
+        err.httpStatus === 409 &&
+        err.details &&
+        typeof err.details === 'object' &&
+        'conflicts' in err.details &&
+        Array.isArray((err.details as { conflicts?: unknown }).conflicts)
+      ) {
+        const parsedConflicts = scheduleConflictItemSchema
+          .array()
+          .safeParse((err.details as { conflicts: unknown }).conflicts);
+        if (parsedConflicts.success && parsedConflicts.data.length > 0) {
+          setScheduleConflicts(parsedConflicts.data);
+          return;
+        }
+      }
       setApiError(getUserFriendlyErrorMessage(err, t('errorCreateApi')));
     }
   };
+
+  const scheduleRowErrors = useMemo(() => {
+    const out: Record<number, { dayOfWeek?: string; endTime?: string }> = {};
+    if (Array.isArray(errors.schedules)) {
+      errors.schedules.forEach((rowErr, idx) => {
+        if (!rowErr) return;
+        out[idx] = {
+          dayOfWeek: resolveFieldError(rowErr.dayOfWeek?.message),
+          endTime: resolveFieldError(rowErr.endTime?.message),
+        };
+      });
+    }
+    return out;
+  }, [errors.schedules]);
+
+  const scheduleDateRequirementError =
+    scheduleRows.length > 0 && (!startAt.trim() || !endAt.trim())
+      ? resolveFieldError(errors.startAt?.message || errors.endAt?.message) ||
+        tCreate('scheduleNeedDatesHint')
+      : undefined;
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] dark:bg-[#0B0F19] text-gray-900 dark:text-[#E3E3E3] flex flex-col font-sans transition-colors duration-200">
@@ -199,7 +346,7 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     href="/pricing"
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-bold whitespace-nowrap shadow-sm shrink-0 self-start sm:self-auto transition-transform active:scale-95"
                   >
-                    <span>Nâng cấp gói ngay</span>
+                    <span>{tCreate('upgradePlanCta')}</span>
                     <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                   </Link>
                 )}
@@ -207,9 +354,13 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
             </div>
           )}
 
-          {/* 2-Column Layout: Left = Background Upload + Settings | Right = Class Info */}
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT COLUMN: Upload Background + Schedule & Enrollment Settings */}
+          {/* 2-Column Layout: Left = Background + Settings + Auto Schedule | Right = Class Info + Submit */}
+          <form
+            onSubmit={handleSubmit((vals) => submitValidForm(vals, false))}
+            noValidate
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+          >
+            {/* LEFT COLUMN */}
             <div className="lg:col-span-5 space-y-5">
               {/* Background Upload Card */}
               <section className="bg-white dark:bg-[#1E1F20] rounded-3xl p-6 shadow-sm dark:shadow-none space-y-4">
@@ -313,14 +464,20 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                   <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
                     {tCreate('visibilityLabel')}
                   </label>
-                  <CustomSelect<'PUBLIC' | 'PRIVATE'>
-                    value={visibility}
-                    onChange={setVisibility}
-                    options={[
-                      { value: 'PUBLIC', label: tCreate('visibilityPublic') },
-                      { value: 'PRIVATE', label: tCreate('visibilityPrivate') },
-                    ]}
-                    triggerClassName="bg-[#F0F4F8] dark:bg-[#131314] border-none rounded-2xl h-11"
+                  <Controller
+                    name="visibility"
+                    control={control}
+                    render={({ field }) => (
+                      <CustomSelect<'PUBLIC' | 'PRIVATE'>
+                        value={field.value ?? 'PUBLIC'}
+                        onChange={field.onChange}
+                        options={[
+                          { value: 'PUBLIC', label: tCreate('visibilityPublic') },
+                          { value: 'PRIVATE', label: tCreate('visibilityPrivate') },
+                        ]}
+                        triggerClassName="bg-[#F0F4F8] dark:bg-[#131314] border-none rounded-2xl h-11"
+                      />
+                    )}
                   />
                 </div>
 
@@ -331,10 +488,23 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     </label>
                     <input
                       type="date"
-                      value={startAt}
-                      onChange={(e) => setStartAt(e.target.value)}
-                      className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40"
+                      min={todayIso}
+                      {...register('startAt', {
+                        onChange: () => {
+                          void trigger(['startAt', 'endAt']);
+                        },
+                      })}
+                      className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border outline-none transition-all ${
+                        errors.startAt
+                          ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                          : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                      }`}
                     />
+                    {errors.startAt && (
+                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                        {resolveFieldError(errors.startAt.message)}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -343,11 +513,44 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     </label>
                     <input
                       type="date"
-                      value={endAt}
-                      onChange={(e) => setEndAt(e.target.value)}
-                      className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40"
+                      min={startAt || todayIso}
+                      {...register('endAt', {
+                        onChange: () => {
+                          void trigger(['startAt', 'endAt']);
+                        },
+                      })}
+                      className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border outline-none transition-all ${
+                        errors.endAt
+                          ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                          : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                      }`}
                     />
+                    {errors.endAt && (
+                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                        {resolveFieldError(errors.endAt.message)}
+                      </p>
+                    )}
                   </div>
+                </div>
+
+                {/* Estimated Sessions Auto-Calculated Field */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
+                    {tCreate('estimatedSessionsLabel')}
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      estimatedSessions > 0
+                        ? tCreate('estimatedSessionsValue', { count: estimatedSessions })
+                        : tCreate('estimatedSessionsEmpty')
+                    }
+                    className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm font-semibold text-[#0B57D0] dark:text-[#A8C7FA] border-none outline-none cursor-default"
+                  />
+                  <p className="mt-1 text-[11px] text-gray-500 dark:text-[#8E918F]">
+                    {tCreate('estimatedSessionsHint')}
+                  </p>
                 </div>
 
                 <div className="space-y-3 pt-1">
@@ -362,8 +565,7 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     </div>
                     <input
                       type="checkbox"
-                      checked={isCodeActive}
-                      onChange={(e) => setIsCodeActive(e.target.checked)}
+                      {...register('isCodeActive')}
                       className="w-4 h-4 accent-[#0B57D0]"
                     />
                   </label>
@@ -379,13 +581,43 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     </div>
                     <input
                       type="checkbox"
-                      checked={requireApproval}
-                      onChange={(e) => setRequireApproval(e.target.checked)}
+                      {...register('requireApproval')}
                       className="w-4 h-4 accent-[#0B57D0]"
                     />
                   </label>
                 </div>
               </section>
+
+              {/* Auto-Schedule Builder moved to Left Column */}
+              <Controller
+                name="schedules"
+                control={control}
+                render={({ field }) => (
+                  <ClassScheduleBuilder
+                    startAt={startAt}
+                    endAt={endAt}
+                    rows={(field.value ?? []) as ClassScheduleDraftRow[]}
+                    onChange={(nextRows) => {
+                      field.onChange(nextRows);
+                      if (scheduleConflicts.length > 0) {
+                        setScheduleConflicts([]);
+                      }
+                      void trigger(['startAt', 'endAt', 'schedules']);
+                    }}
+                    conflicts={scheduleConflicts}
+                    isSubmitting={isPending}
+                    onDismissConflicts={() => setScheduleConflicts([])}
+                    onSkipConflictsAndSubmit={() =>
+                      void handleSubmit((vals) => submitValidForm(vals, true))()
+                    }
+                    onRequireDates={() => {
+                      void trigger(['startAt', 'endAt']);
+                    }}
+                    dateRequirementError={scheduleDateRequirementError}
+                    rowErrors={scheduleRowErrors}
+                  />
+                )}
+              />
             </div>
 
             {/* RIGHT COLUMN: Class Basic Info + Submit */}
@@ -404,16 +636,18 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                   </label>
                   <input
                     type="text"
-                    value={title}
-                    onChange={(e) => {
-                      setTitle(e.target.value);
-                      if (errors.title) setErrors((p) => ({ ...p, title: '' }));
-                    }}
+                    {...register('title')}
                     placeholder={t('fieldTitlePlaceholder')}
-                    className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40 transition-all"
+                    className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border outline-none transition-all ${
+                      errors.title
+                        ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                        : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                    }`}
                   />
                   {errors.title && (
-                    <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">{errors.title}</p>
+                    <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                      {resolveFieldError(errors.title.message)}
+                    </p>
                   )}
                 </div>
 
@@ -424,16 +658,18 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     </label>
                     <input
                       type="text"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        if (errors.name) setErrors((p) => ({ ...p, name: '' }));
-                      }}
+                      {...register('name')}
                       placeholder={t('fieldNamePlaceholder')}
-                      className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40 font-mono transition-all"
+                      className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border outline-none font-mono transition-all ${
+                        errors.name
+                          ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                          : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                      }`}
                     />
                     {errors.name && (
-                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">{errors.name}</p>
+                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                        {resolveFieldError(errors.name.message)}
+                      </p>
                     )}
                   </div>
 
@@ -443,11 +679,19 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     </label>
                     <input
                       type="text"
-                      value={academicYear}
-                      onChange={(e) => setAcademicYear(e.target.value)}
+                      {...register('academicYear')}
                       placeholder="2026-2027"
-                      className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40 transition-all"
+                      className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border outline-none transition-all ${
+                        errors.academicYear
+                          ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                          : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                      }`}
                     />
+                    {errors.academicYear && (
+                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                        {resolveFieldError(errors.academicYear.message)}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -459,16 +703,23 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                     <input
                       type="text"
                       list="create-class-majors-list"
-                      value={major}
-                      onChange={(e) => setMajor(e.target.value)}
-                      placeholder="Ví dụ: Khoa học Máy tính"
-                      className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40 transition-all"
+                      {...register('major')}
+                      className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border outline-none transition-all ${
+                        errors.major
+                          ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                          : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                      }`}
                     />
                     <datalist id="create-class-majors-list">
                       {AVAILABLE_MAJORS.map((m) => (
                         <option key={m} value={m} />
                       ))}
                     </datalist>
+                    {errors.major && (
+                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                        {resolveFieldError(errors.major.message)}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -479,10 +730,18 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                       type="number"
                       min={1}
                       max={500}
-                      value={maxCapacity}
-                      onChange={(e) => setMaxCapacity(Number(e.target.value) || 60)}
-                      className="w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40 transition-all"
+                      {...register('maxCapacity', { valueAsNumber: true })}
+                      className={`w-full h-11 px-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border outline-none transition-all ${
+                        errors.maxCapacity
+                          ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                          : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                      }`}
                     />
+                    {errors.maxCapacity && (
+                      <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                        {resolveFieldError(errors.maxCapacity.message)}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -492,11 +751,19 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
                   </label>
                   <textarea
                     rows={5}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    {...register('description')}
                     placeholder={t('fieldDescriptionPlaceholder')}
-                    className="w-full p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40 resize-none transition-all"
+                    className={`w-full p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border outline-none resize-none transition-all ${
+                      errors.description
+                        ? 'border-[#B3261E] dark:border-[#FFB4AB] ring-2 ring-[#B3261E]/25'
+                        : 'border-transparent focus:ring-2 focus:ring-[#0B57D0]/40 dark:focus:ring-[#A8C7FA]/40'
+                    }`}
                   />
+                  {errors.description && (
+                    <p className="mt-1 text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                      {resolveFieldError(errors.description.message)}
+                    </p>
+                  )}
                 </div>
               </section>
 
@@ -524,7 +791,7 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
         </div>
       </main>
 
-      {/* Preview Class Card Modal */}
+      {/* Preview Class Card Modal matching Class List Card */}
       {isPreviewOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
@@ -534,7 +801,7 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
           aria-labelledby="preview-class-card-title"
         >
           <div
-            className="w-full max-w-lg rounded-3xl bg-[#F0F4F8] dark:bg-[#131314] border border-slate-200 dark:border-[#3c4043] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-3xl bg-[#F0F4F8] dark:bg-[#131314] border border-slate-200 dark:border-[#3c4043] p-5 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -557,52 +824,16 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
               </button>
             </div>
 
-            <article className="relative overflow-hidden rounded-3xl p-6 min-h-[280px] flex flex-col justify-between bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none">
-              {backgroundUrl && (
-                <>
-                  <img
-                    src={backgroundUrl}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-white/95 via-white/85 to-white/65 dark:from-[#1E1F20]/95 dark:via-[#1E1F20]/85 dark:to-[#1E1F20]/65" />
-                </>
-              )}
-
-              <div className="relative z-10 flex items-center justify-between mb-4">
-                <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E1E5EA]/90 dark:bg-[#282A2C]/90 text-gray-800 dark:text-[#C4C7C5]">
-                  {visibility === 'PUBLIC' ? tCreate('visibilityPublic') : tCreate('visibilityPrivate')}
-                </span>
-                <span className="text-xs font-mono text-gray-600 dark:text-[#C4C7C5]">
-                  {academicYear || DEFAULT_ACADEMIC_YEAR}
-                </span>
-              </div>
-
-              <div className="relative z-10 space-y-1.5">
-                <h4 className="text-lg font-semibold text-gray-900 dark:text-[#E3E3E3] line-clamp-2">
-                  {title.trim() || tCreate('previewDefaultTitle')}
-                </h4>
-                <p className="text-xs font-medium text-gray-600 dark:text-[#C4C7C5]">
-                  {name.trim() || 'D21CNPM01'} • {major}
-                </p>
-                {description.trim() && (
-                  <p className="text-xs text-gray-600 dark:text-[#C4C7C5] line-clamp-2 pt-1">
-                    {description.trim()}
-                  </p>
-                )}
-              </div>
-
-              <div className="relative z-10 pt-5 mt-auto flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-[#C4C7C5]">
-                  <span className="material-symbols-outlined text-[16px]">group</span>
-                  <span>0/{maxCapacity} Học viên</span>
-                </div>
-                <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-blue-100 dark:bg-[#A8C7FA] text-blue-900 dark:text-[#062E6F] text-xs font-semibold">
-                  <span>Vào không gian lớp</span>
-                  <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
-                </span>
-              </div>
-            </article>
+            <div className="pointer-events-none select-none">
+              <ClassCardItem
+                item={previewClassItem}
+                workspaceMode="faculty"
+                viewMode="grid"
+                onArchiveClick={() => {}}
+                isCopied={false}
+                onCopyCode={() => {}}
+              />
+            </div>
           </div>
         </div>
       )}

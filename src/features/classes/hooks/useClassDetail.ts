@@ -51,7 +51,8 @@ export function useClassDetail(
     activeTab === 'modules' ||
     activeTab === 'overview' ||
     activeTab === 'assignments' ||
-    activeTab === 'gradebook';
+    activeTab === 'gradebook' ||
+    activeTab === 'mastery';
   const shouldLoadAnnouncements =
     (activeTab === 'stream' && !isStreamOverview) || activeTab === 'announcements';
   const shouldLoadMembers =
@@ -381,6 +382,7 @@ export function useClassDetail(
     sessionsCount: isStreamOverview ? overview?.sessionsCount : statsQuery.data?.sessionsCount,
     assignmentsCount,
     availableCourses: availableCoursesQuery.data ?? [],
+    isCoursesLoading: shouldLoadCourses && coursesQuery.isPending,
     assignments: assignmentsQuery.data ?? [],
     exams: examsQuery.data ?? [],
     isLoading: isStreamOverview ? overviewQuery.isPending : infoQuery.isLoading,

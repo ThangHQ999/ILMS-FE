@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
 import { DashboardHeader } from '@/features/dashboard/components/DashboardHeader';
-import type { PlayerAnswer, PlayerQuestion } from './AzotaInProgressPlayer';
+import type { PlayerAnswer, PlayerQuestion } from '@/components/shared/AzotaInProgressPlayer';
 
 export interface AssessmentViewSummary {
   assessmentId: string;
@@ -48,6 +48,7 @@ interface AssessmentStatusShellViewProps {
   onRetry: () => void;
   onStart: () => void;
   onRefresh: () => void;
+  resultExtras?: React.ReactNode;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -65,6 +66,7 @@ export function AssessmentStatusShellView({
   onRetry,
   onStart,
   onRefresh,
+  resultExtras,
 }: AssessmentStatusShellViewProps) {
   const t = useTranslations('assessmentPlayer');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
@@ -433,6 +435,8 @@ export function AssessmentStatusShellView({
                 )}
               </div>
             </section>
+
+            {resultExtras}
 
             {/* Submitted Answers Review (when questions are returned) */}
             {view.questions.length > 0 && (

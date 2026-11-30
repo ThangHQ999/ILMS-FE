@@ -21,6 +21,7 @@ import {
   useTeacherBankClasses,
   useUpdateBankQuestion,
 } from '../../hooks/useQuestionBankManager';
+import { useCourseConceptCatalog } from '../../hooks/useConceptCatalog';
 import { QuestionBankHeader } from './QuestionBankHeader';
 import { QuestionBankKpiBar } from './QuestionBankKpiBar';
 import { QuestionBankFilterBar } from './QuestionBankFilterBar';
@@ -59,9 +60,13 @@ export function QuestionBankPageView({
   const confirm = useConfirm();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
 
-  const [filters, setFilters] = useState<QuestionBankFilterParams>({
-    ...INITIAL_FILTERS,
-    classId: initialClassId || 'ALL',
+  const [filters, setFilters] = useState<QuestionBankFilterParams>(() => {
+    const url = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+    return {
+      ...INITIAL_FILTERS,
+      classId: initialClassId || url.get('classId') || 'ALL',
+      courseId: url.get('courseId') || 'ALL',
+    };
   });
   const [viewMode, setViewMode] = useState<'CARD' | 'TABLE'>('CARD');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -81,6 +86,8 @@ export function QuestionBankPageView({
   const { data: courses = [], isLoading: isLoadingCourses } = useClassCoursesForBank(
     filters.classId || 'ALL'
   );
+
+  const { data: courseConcepts = [] } = useCourseConceptCatalog(filters.courseId, filters.classId);
 
   const createMutation = useCreateBankQuestion();
   const updateMutation = useUpdateBankQuestion();
@@ -214,7 +221,7 @@ export function QuestionBankPageView({
             classes={classes}
             courses={courses}
             isLoadingCourses={isLoadingCourses}
-            concepts={concepts}
+            concepts={courseConcepts}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
           />
@@ -420,7 +427,7 @@ export function QuestionBankPageView({
       <QuestionEditorModal
         isOpen={isEditorOpen}
         editingQuestion={editingQuestion}
-        concepts={concepts}
+        classId={filters.classId}
         courses={courses}
         defaultCourseId={filters.courseId}
         isSubmitting={createMutation.isPending || updateMutation.isPending}
@@ -439,7 +446,6 @@ export function QuestionBankPageView({
 
       <AiGenerateQuestionsModal
         isOpen={isAiModalOpen}
-        concepts={concepts}
         courses={courses}
         defaultCourseId={filters.courseId}
         defaultClassId={filters.classId}
@@ -455,7 +461,9 @@ export function QuestionBankPageView({
 
       <ConceptManagerModal
         isOpen={isConceptsModalOpen}
-        concepts={concepts}
+        courses={courses}
+        defaultCourseId={filters.courseId}
+        defaultClassId={filters.classId}
         onClose={() => setIsConceptsModalOpen(false)}
       />
     </div>

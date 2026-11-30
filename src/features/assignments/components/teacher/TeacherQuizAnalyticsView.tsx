@@ -1,5 +1,6 @@
 'use client';
 
+import { ConceptCoverageBanner } from '../coverage/ConceptCoverageBanner';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
@@ -175,6 +176,15 @@ function QuizAnalyticsContent({ analytics, context, refreshing, onRefresh }: {
           </button>
         </div>
       </header>
+
+      {context.classId && context.courseId && (
+        <ConceptCoverageBanner
+          classId={context.classId}
+          courseId={context.courseId}
+          quizId={analytics.quizId}
+          isPublished={context.state !== 'DRAFT'}
+        />
+      )}
 
       <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Metric label={t(analytics.submittedCount == null ? 'graded' : 'submitted')} value={analytics.enrolledCount == null ? number(submitted)

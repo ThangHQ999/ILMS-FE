@@ -9,7 +9,7 @@ export function useForgotPasswordForm() {
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
 
-  const [email, setEmail] = useState<string>('alex.nguyen@engineer.dev');
+  const [email, setEmail] = useState<string>('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [countdown, setCountdown] = useState<number>(0);

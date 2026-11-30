@@ -1,6 +1,7 @@
 import { api } from '@/lib/axios';
 import type { ApiResponse } from '@/types/common';
 import type { QuestionRequestDTO } from '../schemas/quiz.schema';
+import { normalizeConceptMappings } from '../utils/concept-mapping';
 import {
   bankQuestionItemSchema,
   questionConceptSchema,
@@ -12,7 +13,6 @@ import {
   type QuestionBankFilterParams,
   type QuestionBankPage,
   type QuestionConcept,
-  type QuestionConceptRequest,
   type TargetAssessmentOption,
 } from '../schemas/question-bank.schema';
 
@@ -70,13 +70,7 @@ function normalizeQuestion(raw: unknown): BankQuestionItem | null {
             : null,
         ].filter(Boolean);
 
-  const conceptIdsFromConcepts = Array.isArray(q.concepts)
-    ? q.concepts
-        .map((c) =>
-          c && typeof c === 'object' ? String((c as Record<string, unknown>).id ?? '') : ''
-        )
-        .filter(Boolean)
-    : [];
+  const concepts = normalizeConceptMappings(q.concepts);
 
   const parsed = bankQuestionItemSchema.safeParse({
     ...q,
@@ -84,10 +78,11 @@ function normalizeQuestion(raw: unknown): BankQuestionItem | null {
     content: String(q.content ?? q.questionText ?? ''),
     difficultyLevel: q.difficultyLevel ?? q.difficulty ?? 'MEDIUM',
     answers: rawAnswers,
+    concepts,
     conceptIds:
       Array.isArray(q.conceptIds) && q.conceptIds.length > 0
         ? q.conceptIds.map(String)
-        : conceptIdsFromConcepts,
+        : concepts.map((item) => item.conceptId),
     tags: Array.isArray(q.tags) ? q.tags.map(String) : [],
   });
 
@@ -171,30 +166,6 @@ export async function getQuestionConcepts(params?: {
   return list
     .map(normalizeConcept)
     .filter((c): c is QuestionConcept => c !== null);
-}
-
-/**
- * POST /api/v1/question-concepts
- */
-export async function createQuestionConcept(
-  payload: QuestionConceptRequest
-): Promise<QuestionConcept> {
-  const { data } = await api.post<ApiResponse<unknown>>('/question-concepts', {
-    ...payload,
-    conceptId: payload.conceptId?.trim() || payload.name.trim(),
-  });
-  const normalized = normalizeConcept(data?.data ?? data);
-  if (!normalized) {
-    throw new Error('Phản hồi tạo khái niệm không hợp lệ');
-  }
-  return normalized;
-}
-
-/**
- * DELETE /api/v1/question-concepts/{id}
- */
-export async function deleteQuestionConcept(id: string): Promise<void> {
-  await api.delete(`/question-concepts/${id}`);
 }
 
 /**
@@ -500,4 +471,17 @@ export async function pushQuestionsToTargetAssessment(params: {
       })
     )
   );
+}
+
+/** GET /api/v1/courses: the courses the caller owns (every course for an admin). */
+export async function getOwnedCoursesForBank(): Promise<BankCourseOption[]> {
+  const { data } = await api.get<ApiResponse<unknown>>('/courses', { params: { page: 0, size: 100 } });
+  return extractArray(data?.data ?? data).flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const rec = entry as Record<string, unknown>;
+    const id = String(rec.id ?? '').trim();
+    if (!id) return [];
+    const code = rec.courseCode ? String(rec.courseCode) : undefined;
+    return [{ id, title: String(rec.name ?? rec.title ?? code ?? id), code }];
+  });
 }

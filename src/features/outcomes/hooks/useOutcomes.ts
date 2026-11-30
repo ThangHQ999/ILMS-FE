@@ -17,9 +17,6 @@ import {
   updateCloPloMatrix,
   getCloConcepts,
   updateCloConcepts,
-  getCourseKnowledgeHeatmap,
-  getClassKnowledgeHeatmap,
-  getClassKnowledgeGaps,
   getClassOutcomeAttainment,
   getStudentOutcomeAttainment,
   getMyOutcomeAttainment,
@@ -45,12 +42,6 @@ export const outcomeKeys = {
     [...outcomeKeys.all, 'courses', courseId, 'clo-plo-matrix'] as const,
   cloConcepts: (courseId: string, cloId: string) =>
     [...outcomeKeys.all, 'courses', courseId, 'clos', cloId, 'concepts'] as const,
-  courseHeatmap: (courseId: string, scope?: string) =>
-    [...outcomeKeys.all, 'courses', courseId, 'heatmap', scope] as const,
-  classHeatmap: (classId: string, courseId: string, page?: number, size?: number) =>
-    [...outcomeKeys.all, 'classes', classId, 'courses', courseId, 'heatmap', page, size] as const,
-  classGaps: (classId: string, courseId: string, threshold?: number) =>
-    [...outcomeKeys.all, 'classes', classId, 'courses', courseId, 'gaps', threshold] as const,
   classAttainment: (classId: string, courseId: string) =>
     [...outcomeKeys.all, 'classes', classId, 'courses', courseId, 'attainment'] as const,
   studentAttainment: (classId: string, studentId: string, courseId: string) =>
@@ -233,46 +224,6 @@ export function useUpdateCloConcepts(courseId: string, cloId: string) {
     onError: () => {
       toast.error('Không thể cập nhật danh sách khái niệm.');
     },
-  });
-}
-
-// =========================================================================
-// Knowledge Heatmap & Gaps Hooks
-// =========================================================================
-
-export function useCourseKnowledgeHeatmap(
-  courseId: string,
-  scope: 'PERSONAL' | 'AGGREGATE' = 'PERSONAL'
-) {
-  return useQuery({
-    queryKey: outcomeKeys.courseHeatmap(courseId, scope),
-    queryFn: () => getCourseKnowledgeHeatmap(courseId, scope),
-    enabled: Boolean(courseId),
-  });
-}
-
-export function useClassKnowledgeHeatmap(
-  classId: string,
-  courseId: string,
-  page = 0,
-  size = 50
-) {
-  return useQuery({
-    queryKey: outcomeKeys.classHeatmap(classId, courseId, page, size),
-    queryFn: () => getClassKnowledgeHeatmap(classId, courseId, page, size),
-    enabled: Boolean(classId && courseId),
-  });
-}
-
-export function useClassKnowledgeGaps(
-  classId: string,
-  courseId: string,
-  threshold = 50.0
-) {
-  return useQuery({
-    queryKey: outcomeKeys.classGaps(classId, courseId, threshold),
-    queryFn: () => getClassKnowledgeGaps(classId, courseId, threshold),
-    enabled: Boolean(classId && courseId),
   });
 }
 

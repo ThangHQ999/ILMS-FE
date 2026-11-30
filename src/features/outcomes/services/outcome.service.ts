@@ -23,14 +23,6 @@ import {
   type UpdateCloConceptsInput,
 } from '../schemas/clo.schema';
 import {
-  courseKnowledgeHeatmapSchema,
-  classKnowledgeHeatmapSchema,
-  classKnowledgeGapsSchema,
-  type CourseKnowledgeHeatmap,
-  type ClassKnowledgeHeatmap,
-  type ClassKnowledgeGaps,
-} from '../schemas/knowledge-heatmap.schema';
-import {
   classOutcomeAttainmentSchema,
   studentOutcomeAttainmentSchema,
   type ClassOutcomeAttainment,
@@ -176,58 +168,6 @@ export async function updateCloConcepts(
   );
   const raw = unwrap(data);
   return Array.isArray(raw) ? raw : input.concepts;
-}
-
-// =========================================================================
-// 3. Knowledge Heatmap & Gaps Endpoints (Section 21)
-// =========================================================================
-
-export async function getCourseKnowledgeHeatmap(
-  courseId: string,
-  scope: 'PERSONAL' | 'AGGREGATE' = 'PERSONAL'
-): Promise<CourseKnowledgeHeatmap> {
-  const { data } = await api.get<ApiResponse<unknown>>(
-    `/courses/${courseId}/knowledge-heatmap`,
-    { params: { scope } }
-  );
-  return courseKnowledgeHeatmapSchema.parse(unwrap(data));
-}
-
-export async function getClassKnowledgeHeatmap(
-  classId: string,
-  courseId: string,
-  page = 0,
-  size = 50
-): Promise<ClassKnowledgeHeatmap> {
-  const { data } = await api.get<ApiResponse<unknown>>(
-    `/classes/${classId}/knowledge-heatmap`,
-    { params: { courseId, page, size } }
-  );
-  return classKnowledgeHeatmapSchema.parse(unwrap(data));
-}
-
-export async function getClassKnowledgeGaps(
-  classId: string,
-  courseId: string,
-  threshold = 50.0
-): Promise<ClassKnowledgeGaps> {
-  const { data } = await api.get<ApiResponse<unknown>>(
-    `/classes/${classId}/knowledge-gaps`,
-    { params: { courseId, threshold } }
-  );
-  return classKnowledgeGapsSchema.parse(unwrap(data));
-}
-
-export async function getStudentKnowledgeMastery(
-  classId: string,
-  studentId: string,
-  courseId: string
-): Promise<unknown> {
-  const { data } = await api.get<ApiResponse<unknown>>(
-    `/classes/${classId}/students/${studentId}/knowledge-mastery`,
-    { params: { courseId } }
-  );
-  return unwrap(data);
 }
 
 // =========================================================================

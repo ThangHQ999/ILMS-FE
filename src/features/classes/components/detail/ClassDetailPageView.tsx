@@ -54,16 +54,28 @@ const VALID_CLASS_TABS = new Set([
   'announcements',
   'members',
   'overview',
+  'mastery',
 ]);
+
+/** Data the class page hands to the knowledge map, which another feature renders. */
+export interface ClassMasteryTabContext {
+  classId: string;
+  courses: Array<{ id: string; name: string; code: string }>;
+  isCoursesLoading: boolean;
+  isArchived: boolean;
+}
 
 interface ClassDetailPageViewProps {
   classId: string;
   userFullName?: string;
+  /** Composed at route level because features must not import each other. */
+  renderMasteryTab?: (context: ClassMasteryTabContext) => React.ReactNode;
 }
 
 export function ClassDetailPageView({
   classId,
   userFullName = '',
+  renderMasteryTab,
 }: ClassDetailPageViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -170,6 +182,7 @@ export function ClassDetailPageView({
     sessionsCount,
     assignmentsCount,
     availableCourses,
+    isCoursesLoading,
     isLoading,
     isAnnouncementsLoading,
     announcementsError,
@@ -363,19 +376,21 @@ export function ClassDetailPageView({
     });
   };
 
+  const isStaffOnlyTab = rawTab === 'settings' || rawTab === 'mastery';
+
   const activeTab =
     rawTab && VALID_CLASS_TABS.has(rawTab)
-      ? !isLoading && effectiveRole === 'student' && rawTab === 'settings'
+      ? !isLoading && effectiveRole === 'student' && isStaffOnlyTab
         ? 'stream'
         : rawTab
       : 'stream';
 
-  // If user is a student while URL has ?tab=settings (after data finished loading), clean up URL
+  // If a student opens a staff-only tab by URL (after data finished loading), clean up URL
   useEffect(() => {
-    if (!isLoading && effectiveRole === 'student' && rawTab === 'settings') {
+    if (!isLoading && effectiveRole === 'student' && isStaffOnlyTab) {
       handleTabChange('stream');
     }
-  }, [isLoading, effectiveRole, rawTab, handleTabChange]);
+  }, [isLoading, effectiveRole, isStaffOnlyTab, handleTabChange]);
 
   const handleCopyCode = () => {
     const code = classInfo?.classCode || classInfo?.enrollmentKey || classInfo?.name || classId;
@@ -545,6 +560,7 @@ export function ClassDetailPageView({
                 onOpenManageCode={() => setIsInviteOpen(true)}
                 onOpenCreateSession={canManageSessions ? () => setIsCreateSessionOpen(true) : undefined}
                 onLeaveClass={handleLeaveClass}
+                showMasteryTab={Boolean(renderMasteryTab)}
               />
 
               {/* Content Tab Panes */}
@@ -634,6 +650,15 @@ export function ClassDetailPageView({
                   view={activeTab}
                 />
               )}
+
+              {activeTab === 'mastery' && effectiveRole !== 'student' && renderMasteryTab?.({
+                classId: apiClassId,
+                courses: courses
+                  .filter((course) => course.status === 'ACTIVE' && isUuid(course.id))
+                  .map(({ id, name, code }) => ({ id, name, code })),
+                isCoursesLoading,
+                isArchived: classInfo.status === 'ARCHIVED',
+              })}
 
               {activeTab === 'people' && (
                 <ClassMembersTab

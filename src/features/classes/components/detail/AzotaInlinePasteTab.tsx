@@ -7,6 +7,7 @@ import {
   batchCreateQuestions,
   parseAzotaQuestionsText,
   parseQuickAnswerKey,
+  ConceptPicker,
 } from '@/features/assignments';
 import type { SelectedClassworkQuestion } from './QuizQuestionPickerPanel';
 
@@ -27,6 +28,12 @@ export function AzotaInlinePasteTab({
   const [quickKey, setQuickKey] = useState('');
   const [answerOverrides, setAnswerOverrides] = useState<Record<number, string[]>>({});
   const [isSaving, setIsSaving] = useState(false);
+  // Codes belong to one course, so the selection is remembered together with it.
+  const [picked, setPicked] = useState<{
+    courseId?: string;
+    concepts: Parameters<typeof ConceptPicker>[0]['selected'];
+  }>({ concepts: [] });
+  const concepts = picked.courseId === courseId ? picked.concepts : [];
 
   const parsed = useMemo(() => {
     const base = parseAzotaQuestionsText(rawText, {
@@ -73,7 +80,7 @@ export function AzotaInlinePasteTab({
           difficultyLevel: q.difficultyLevel,
           bloomLevel: q.bloomLevel,
           explanation: q.explanation,
-          conceptIds: [],
+          ...(concepts.length > 0 ? { concepts } : {}),
           answers: q.options.map((opt) => ({
             content: opt.content,
             isCorrect: opt.isCorrect,
@@ -163,6 +170,13 @@ export function AzotaInlinePasteTab({
         rows={9}
         placeholder="Câu 1: Nội dung câu hỏi...&#10;*A. Đáp án đúng&#10;B. Đáp án nhiễu&#10;C. Đáp án nhiễu&#10;D. Đáp án nhiễu"
         className="w-full rounded-2xl bg-[#F0F4F9] dark:bg-[#131314] p-4 text-xs sm:text-sm leading-relaxed text-[#1F1F1F] dark:text-[#E3E3E3] focus:outline-none focus:ring-2 focus:ring-[#0B57D0] dark:focus:ring-[#A8C7FA]"
+      />
+
+      <ConceptPicker
+        courseId={courseId}
+        classId={classId}
+        selected={concepts}
+        onChange={(next) => setPicked({ courseId, concepts: next })}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

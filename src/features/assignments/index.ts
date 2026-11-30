@@ -106,3 +106,5 @@ export {
   type AzotaParsedQuestion,
 } from './utils/azota-question-parser';
 export { AssessmentPlayer } from './components/AssessmentPlayer';
+export { useCoverageGate } from './hooks/useCoverageGate';
+export { ConceptPicker } from './components/question-bank/ConceptPicker';

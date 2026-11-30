@@ -1,5 +1,6 @@
 'use client';
 
+import { useCoverageGate } from '@/features/assignments';
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -66,6 +67,7 @@ export function CreateClassworkPageView({
   fromCourse = false,
 }: CreateClassworkPageViewProps) {
   const router = useRouter();
+  const coverageGate = useCoverageGate();
   const t = useTranslations('classworkFlow');
   const queryClient = useQueryClient();
   const apiClassId = normalizeClassApiId(classId);
@@ -352,7 +354,10 @@ export function CreateClassworkPageView({
               bankQuestionId: question.id, score: question.point,
             })));
           }
-          if (publishNow) await publishQuiz(persistedId);
+          if (publishNow) {
+            if (!(await coverageGate.allowPublish({ classId: apiClassId, courseId, quizId: persistedId }))) return;
+            await publishQuiz(persistedId);
+          }
         }
         await queryClient.invalidateQueries({ queryKey: ['class-quizzes', apiClassId] });
       } else if (opensAt && closesAt) {
@@ -372,7 +377,10 @@ export function CreateClassworkPageView({
         if (!exam.isPublished) {
           if (draftId) await updateExam(persistedId, payload, apiClassId);
           await replaceExamQuestions(persistedId, activeExamQuestions);
-          if (publishNow) await publishExam(persistedId, apiClassId);
+          if (publishNow) {
+            if (!(await coverageGate.allowPublish({ classId: apiClassId, courseId, quizId: persistedId }))) return;
+            await publishExam(persistedId, apiClassId);
+          }
         }
         await queryClient.invalidateQueries({ queryKey: ['exams'] });
       }
@@ -392,6 +400,7 @@ export function CreateClassworkPageView({
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] dark:bg-[#0B0F19] text-gray-900 dark:text-[#E3E3E3] flex flex-col font-sans">
+      {coverageGate.dialog}
       <DashboardSidebar
         isFocus={false}
         isCollapsed={isSidebarCollapsed}

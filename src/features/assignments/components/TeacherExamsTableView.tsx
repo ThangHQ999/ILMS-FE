@@ -1,5 +1,6 @@
 'use client';
 
+import { useCoverageGate } from '../hooks/useCoverageGate';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
@@ -976,6 +977,7 @@ export function TeacherExamsTableView({
 
   // Mutations
   const publishMutation = usePublishExam(classId);
+  const coverageGate = useCoverageGate();
   const unpublishMutation = useUnpublishExam(classId);
   const deleteMutation = useDeleteExam(classId);
 
@@ -1142,6 +1144,8 @@ export function TeacherExamsTableView({
       return;
     }
     if (pendingByExamId[exam.id]) return;
+    const scope = { classId: routeClassId || classId, courseId: exam.courseId ?? undefined, quizId: exam.id };
+    if (!(await coverageGate.allowPublish(scope))) return;
 
     setExamPending(exam.id, 'publish');
     try {
@@ -1417,6 +1421,7 @@ export function TeacherExamsTableView({
 
   return (
     <div className={ASSESSMENT_UI.wrapper}>
+      {coverageGate.dialog}
       {/* Standalone Header (hidden when TeacherAssignmentsTableView renders the unified header) */}
       {!hideHeader && (
         <AssessmentListHeader

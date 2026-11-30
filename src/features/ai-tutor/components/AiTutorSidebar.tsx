@@ -296,17 +296,14 @@ export function AiTutorSidebar({
                   <span className="text-[13px] font-semibold text-slate-900 dark:text-[#E3E3E3] truncate">
                     {userFullName}
                   </span>
-                  <span className="text-[10px] bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] border-none font-bold px-2 py-0.5 rounded-full leading-tight">
-                    PRO
-                  </span>
+                  {/* <span className="text-[10px] bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] border-none font-bold px-2 py-0.5 rounded-full leading-tight">
+                    
+                  </span> */}
                 </div>
-                <span className="text-[11px] text-slate-500 dark:text-[#C4C7C5] truncate">
-                  {t('studentRole')}
-                </span>
               </div>
             </div>
             <Link
-              href="/onboarding"
+              href="/settings"
               className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               title={t('aiSettingsTooltip')}
             >

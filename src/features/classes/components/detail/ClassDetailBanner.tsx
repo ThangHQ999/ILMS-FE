@@ -24,6 +24,7 @@ interface ClassDetailBannerProps {
   onOpenManageCode: () => void;
   onOpenCreateSession?: () => void;
   onLeaveClass?: () => void;
+  showMasteryTab?: boolean;
 }
 
 export function ClassDetailBanner({
@@ -43,9 +44,11 @@ export function ClassDetailBanner({
   onOpenManageCode,
   onOpenCreateSession,
   onLeaveClass,
+  showMasteryTab = false,
 }: ClassDetailBannerProps) {
   const t = useTranslations('classes.detail');
   const tChat = useTranslations('chat');
+  const tMastery = useTranslations('mastery.teacher');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const tabListRef = useRef<HTMLElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -145,6 +148,9 @@ export function ClassDetailBanner({
       ...(assignmentsCount !== undefined ? { badge: assignmentsCount } : {}),
     },
     { id: 'people', label: 'Thành viên', icon: 'groups', badge: resolvedStudentsCount },
+    ...(showMasteryTab && currentRole !== 'student'
+      ? [{ id: 'mastery', label: tMastery('tabLabel'), icon: 'hub' }]
+      : []),
     ...(currentRole !== 'student'
       ? [{ id: 'settings', label: 'Cài đặt & Thống kê', icon: 'analytics', badge: 'GV' }]
       : []),

@@ -1,12 +1,13 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import type {
   BankClassOption,
   BankCourseOption,
+  CourseConceptOption,
   QuestionBankFilterParams,
-  QuestionConcept,
 } from '../../schemas/question-bank.schema';
 
 interface QuestionBankFilterBarProps {
@@ -16,7 +17,8 @@ interface QuestionBankFilterBarProps {
   classes: BankClassOption[];
   courses: BankCourseOption[];
   isLoadingCourses: boolean;
-  concepts: QuestionConcept[];
+  /** Catalog of the selected course; concept codes only mean something inside one course. */
+  concepts: CourseConceptOption[];
   viewMode: 'CARD' | 'TABLE';
   onViewModeChange: (mode: 'CARD' | 'TABLE') => void;
 }
@@ -32,6 +34,8 @@ export function QuestionBankFilterBar({
   viewMode,
   onViewModeChange,
 }: QuestionBankFilterBarProps) {
+  const tConcept = useTranslations('mastery.conceptPicker');
+  const hasCourse = Boolean(filters.courseId && filters.courseId !== 'ALL');
   const hasFilters = Boolean(
     filters.search?.trim() ||
       (filters.classId && filters.classId !== 'ALL') ||
@@ -103,7 +107,7 @@ export function QuestionBankFilterBar({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         <CustomSelect
           value={filters.classId || 'ALL'}
-          onChange={(val) => onUpdateFilters({ classId: val, courseId: 'ALL', page: 1 })}
+          onChange={(val) => onUpdateFilters({ classId: val, courseId: 'ALL', conceptId: 'ALL', page: 1 })}
           options={[
             { value: 'ALL', label: 'Tất cả lớp học' },
             ...classes.map((c) => ({
@@ -115,17 +119,12 @@ export function QuestionBankFilterBar({
 
         <CustomSelect
           value={filters.courseId || 'ALL'}
-          disabled={!filters.classId || filters.classId === 'ALL' || isLoadingCourses}
-          onChange={(val) => onUpdateFilters({ courseId: val, page: 1 })}
+          disabled={isLoadingCourses}
+          onChange={(val) => onUpdateFilters({ courseId: val, conceptId: 'ALL', page: 1 })}
           options={[
             {
               value: 'ALL',
-              label:
-                !filters.classId || filters.classId === 'ALL'
-                  ? 'Chọn lớp để lọc môn'
-                  : isLoadingCourses
-                    ? 'Đang tải môn học...'
-                    : 'Tất cả môn học',
+              label: isLoadingCourses ? 'Đang tải môn học...' : tConcept('courseFilter'),
             },
             ...courses.map((c) => ({
               value: c.id,
@@ -136,10 +135,11 @@ export function QuestionBankFilterBar({
 
         <CustomSelect
           value={filters.conceptId || 'ALL'}
+          disabled={!hasCourse}
           onChange={(val) => onUpdateFilters({ conceptId: val, page: 1 })}
           options={[
-            { value: 'ALL', label: 'Tất cả khái niệm' },
-            ...concepts.map((c) => ({ value: c.id, label: c.name })),
+            { value: 'ALL', label: hasCourse ? tConcept('filterAll') : tConcept('filterPickCourse') },
+            ...concepts.map((c) => ({ value: c.canonicalCode, label: c.label })),
           ]}
         />
 

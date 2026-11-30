@@ -1,20 +1,14 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useCurrentUser } from '@/features/auth';
-import { CompetencyPageView } from '@/features/competency';
+import { Suspense } from 'react';
+import { MyMasteryPageView } from '@/features/mastery';
+import { StudentShell } from './StudentShell';
+import Loading from './loading';
 
 export default function CompetencyPage() {
-  const router = useRouter();
-  const { data: user, isLoading, isError } = useCurrentUser();
-
-  useEffect(() => {
-    // If not authenticated, redirect to login
-    if (!isLoading && (isError || !user)) {
-      router.replace('/login');
-    }
-  }, [isLoading, isError, user, router]);
-
-  return <CompetencyPageView />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <StudentShell>{(user) => <MyMasteryPageView userId={user.id} />}</StudentShell>
+    </Suspense>
+  );
 }

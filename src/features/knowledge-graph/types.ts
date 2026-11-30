@@ -112,6 +112,8 @@ export interface KnowledgeNodeData {
   label: string;
   sublabel?: string;
   canonicalCode?: string;
+  /** Set only when the backend sent a code; `canonicalCode` falls back to the node id. */
+  storedCanonicalCode?: string;
   topic?: string;
   kind?: string;
   isAuxiliary?: boolean;

@@ -62,10 +62,6 @@ export function AiTutorWelcomeCanvas({
             <span className="text-xs text-[#041E49] dark:text-[#D3E3FD] font-medium">
               {t('subtitle')}
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0B57D0]/30 dark:bg-[#A8C7FA]/30" />
-            <span className="text-xs text-[#041E49] dark:text-[#A8C7FA] font-semibold">
-              {t('semester')}
-            </span>
           </div>
 
           {/* Main Headline */}
@@ -100,17 +96,6 @@ export function AiTutorWelcomeCanvas({
                 />
               </div>
 
-              {/* Model Selector Capsule */}
-              <div className="relative shrink-0">
-                <button
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-[#E1E5EA] dark:hover:bg-[#333537] transition-colors text-slate-700 dark:text-[#E3E3E3] text-xs font-semibold border-none"
-                  type="button"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] animate-pulse" />
-                  <span>{t('modeSocraticPro')}</span>
-                  <span className="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
-                </button>
-              </div>
 
               {/* Special Tools: Formula & Voice */}
               <button
@@ -183,62 +168,7 @@ export function AiTutorWelcomeCanvas({
               </span>
             </div>
           </div>
-
-          {/* Quick Starter Suggestion Cards Grid (4 Curated CS Topics) */}
-          <div className="w-full">
-            <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-xs text-slate-500 dark:text-[#8E918F] uppercase tracking-wider font-semibold">
-                {t('suggestedTopics')}
-              </span>
-              <span className="text-xs text-[#0B57D0] dark:text-[#A8C7FA] hover:underline cursor-pointer flex items-center gap-0.5 font-medium">
-                {t('viewMoreTopics')}
-                <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-left">
-              {SUGGESTION_TOPICS.map((topic) => (
-                <div
-                  key={topic.id}
-                  onClick={() => handleCardClick(topic)}
-                  className="group p-4 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-none hover:bg-white/80 dark:hover:bg-[#282A2C] transition-all cursor-pointer flex items-start justify-between gap-3"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div
-                      className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${topic.colorClass}`}
-                    >
-                      <span className="material-symbols-outlined text-[19px]">{topic.icon}</span>
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-[#E3E3E3] group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] transition-colors truncate">
-                        {topic.title}
-                      </h2>
-                      <p className="text-xs text-slate-500 dark:text-[#C4C7C5] line-clamp-2 mt-0.5 leading-relaxed">
-                        {topic.description}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="material-symbols-outlined text-slate-400 group-hover:text-[#0B57D0] dark:group-hover:text-[#A8C7FA] group-hover:translate-x-0.5 transition-all text-[18px] shrink-0 mt-1">
-                    arrow_forward
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
-
-        {/* Bottom Educational Ethics Disclaimer */}
-        <footer className="shrink-0 pt-6 pb-2 text-center max-w-2xl mx-auto">
-          <div className="flex items-center justify-center gap-1.5 text-slate-500 dark:text-[#C4C7C5] text-xs mb-1 font-medium">
-            <span className="material-symbols-outlined text-[15px] text-[#0B57D0] dark:text-[#A8C7FA]">
-              verified_user
-            </span>
-            <span>{t('pedagogyPromise')}</span>
-          </div>
-          <p className="text-slate-400 text-[11px] leading-relaxed">
-            {t('pedagogyDesc')}
-          </p>
-        </footer>
       </div>
     </div>
   );

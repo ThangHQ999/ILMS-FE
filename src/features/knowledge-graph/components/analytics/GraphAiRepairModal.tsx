@@ -1,5 +1,6 @@
 'use client';
 
+import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import {
@@ -51,6 +52,7 @@ export function GraphAiRepairModal({
   const validateMutation = useValidateCourseGraphMutation();
   const repairMutation = useAiRepairCourseGraphMutation();
   const applyMutation = useApplyAiRepairCourseGraphMutation();
+  const graphSave = useGraphSaveGuard();
 
   useEffect(() => {
     if (courseId) {
@@ -156,14 +158,24 @@ export function GraphAiRepairModal({
 
     setStep('APPLYING');
     try {
-      await applyMutation.mutateAsync({
-        courseId: effectiveCourseId,
-        payload: {
+      const codes = new Map(currentNodes.map((n) => [n.id, n.storedCanonicalCode]));
+      const outcome = await graphSave.run({
+        endpoint: graphWriteEndpoint(effectiveCourseId, 'apply-ai-repair'),
+        body: {
           repairSummary: repairData.summary || 'Áp dụng bản sửa đổi AI cho đồ thị môn học',
-          repairedNodes: repairData.repairedNodes,
+          // The AI answer may drop the stored codes, so they are put back by node id.
+          repairedNodes: repairData.repairedNodes.map((node) => {
+            const code = codes.get(String(node.id));
+            return code && !node.canonicalCode ? { ...node, canonicalCode: code } : node;
+          }),
           repairedEdges: repairData.repairedEdges,
         },
+        save: (payload) => applyMutation.mutateAsync({ courseId: effectiveCourseId, payload }),
       });
+      if (outcome.status !== 'saved') {
+        setStep('PREVIEW');
+        return;
+      }
       toast.success('Đã áp dụng bản sửa đổi AI cho đồ thị môn học thành công!');
       onApplyRepairedGraph?.(repairData.repairedNodes, repairData.repairedEdges);
       onClose();
@@ -192,6 +204,7 @@ export function GraphAiRepairModal({
         className="w-full max-w-2xl max-h-[90vh] bg-white dark:bg-[#1E1F20] text-[#1F1F1F] dark:text-[#E3E3E3] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200/80 dark:border-white/10 animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
+        {graphSave.dialog}
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 dark:border-white/5 shrink-0 bg-[#F8FAFD] dark:bg-[#282A2C]/50">
           <div className="flex items-center gap-3">

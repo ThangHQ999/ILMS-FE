@@ -22,6 +22,10 @@ import { classworkKeys, useClassworkContexts } from '../../hooks/useClasswork';
 import { formatToLocalDateTime } from '../../services/assignment.service';
 import { createBankQuestion, getQuestionsPage } from '../../services/question-bank.service';
 import { quizKeys } from '../../constants';
+import { useCourseScopedConcepts } from '../../hooks/useConceptCatalog';
+import { ConceptPicker } from '../question-bank/ConceptPicker';
+import { useCoverageGate } from '../../hooks/useCoverageGate';
+import { ConceptCoverageBanner } from '../coverage/ConceptCoverageBanner';
 import type {
   AddQuizQuestionRequestDTO,
   QuestionResponseDTO,
@@ -103,6 +107,7 @@ export function TeacherCreateQuizStudioView({
   teacherClasses: propTeacherClasses,
 }: TeacherCreateQuizStudioViewProps) {
   const router = useRouter();
+  const coverageGate = useCoverageGate();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
@@ -291,6 +296,7 @@ export function TeacherCreateQuizStudioView({
   const [newBankOptionC, setNewBankOptionC] = useState('');
   const [newBankOptionD, setNewBankOptionD] = useState('');
   const [newBankCorrect, setNewBankCorrect] = useState<'A' | 'B' | 'C' | 'D'>('A');
+  const [newBankConcepts, setNewBankConcepts] = useCourseScopedConcepts(courseId);
 
   const { data: bankQuestionsData, isLoading: isBankLoading, isError: isBankError } = useQuery({
     queryKey: ['quiz-studio-bank', activeClassId, courseId, bankSearch, bankDifficultyFilter],
@@ -568,7 +574,7 @@ export function TeacherCreateQuizStudioView({
           { content: newBankOptionC, isCorrect: newBankCorrect === 'C' },
           { content: newBankOptionD, isCorrect: newBankCorrect === 'D' },
         ].filter((answer) => answer.content.trim()),
-        conceptIds: [],
+        ...(newBankConcepts.length > 0 ? { concepts: newBankConcepts } : {}),
       };
 
       const created = await createBankQuestion({ ...payload, classId: activeClassId });
@@ -580,6 +586,7 @@ export function TeacherCreateQuizStudioView({
       setNewBankOptionB('');
       setNewBankOptionC('');
       setNewBankOptionD('');
+      setNewBankConcepts([]);
 
       // Tự động thêm luôn vào danh sách câu hỏi đề thi hiện tại
       const createdAnswers = getBankQuestionAnswers(created);
@@ -666,7 +673,14 @@ export function TeacherCreateQuizStudioView({
       if (!quiz.isPublished) {
         if (draftId) await updateQuiz(quiz.id, payload);
         await replaceQuizQuestions(quiz.id, items);
-        if (publish) await publishQuiz(quiz.id);
+        if (publish) {
+          const scope = { classId: activeClassId, courseId, quizId: quiz.id };
+          if (!(await coverageGate.allowPublish(scope))) {
+            showToast('Đã lưu bản nháp trên máy chủ.');
+            return;
+          }
+          await publishQuiz(quiz.id);
+        }
       } else if (!publish) {
         showToast('Quiz đã được giao.');
         return;
@@ -1637,6 +1651,13 @@ export function TeacherCreateQuizStudioView({
                     ))}
                   </div>
 
+                  <ConceptPicker
+                    courseId={courseId}
+                    classId={activeClassId}
+                    selected={newBankConcepts}
+                    onChange={setNewBankConcepts}
+                  />
+
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
@@ -1790,6 +1811,20 @@ export function TeacherCreateQuizStudioView({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {coverageGate.dialog}
+      {draftId && activeClassId && courseId && (
+        <div className="mx-auto w-full max-w-5xl px-4 pb-6">
+          {/* Keyed by the last save so the figures follow the stored draft. */}
+          <ConceptCoverageBanner
+            key={lastSavedTime}
+            classId={activeClassId}
+            courseId={courseId}
+            quizId={draftId}
+            isPublished={false}
+          />
         </div>
       )}
 

@@ -1474,7 +1474,8 @@ export function mapRawGraphToCanvasData(
   const nodes: KnowledgeNodeData[] = unpackedNodes
     .map((raw, index) => {
       const id = raw.id ?? raw.nodeId ?? raw.canonicalCode ?? raw.canonical_code ?? `node-${index}`;
-      const canonicalCode = raw.canonicalCode ?? raw.canonical_code ?? id;
+      const storedCanonicalCode = raw.canonicalCode ?? raw.canonical_code ?? undefined;
+      const canonicalCode = storedCanonicalCode ?? id;
       const rawName = (raw.name || raw.label || raw.title || raw.concept || '').trim();
       let rawKind = (raw.kind ?? raw.type ?? '').trim();
 
@@ -1623,6 +1624,7 @@ export function mapRawGraphToCanvasData(
         label,
         sublabel: sublabel ?? raw.topic ?? raw.category ?? undefined,
         canonicalCode,
+        ...(storedCanonicalCode ? { storedCanonicalCode } : {}),
         topic: raw.topic ?? raw.category ?? undefined,
         kind: rawKind || (isAuxiliary ? 'AuxiliaryDetail' : 'KnowledgeEntity'),
         isAuxiliary,

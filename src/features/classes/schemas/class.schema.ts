@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getTodayIsoDate } from '../utils/classSchedule.utils';
 
 export const classStatusSchema = z
   .union([z.enum(['ACTIVE', 'ARCHIVED', 'DRAFT']), z.string()])
@@ -110,6 +111,8 @@ export const classItemSchema = z
       .optional(),
     schedule: scheduleInfoSchema.optional(),
     stats: classStatsSchema.optional(),
+    generatedSessionsCount: z.coerce.number().nullish().optional(),
+    skippedScheduleConflicts: z.array(z.string()).nullish().optional(),
     createdAt: z.string().nullish(),
     updatedAt: z.string().nullish(),
     deletedAt: z.string().nullish(),
@@ -186,6 +189,43 @@ export const classListEnvelopeSchema = z.any().transform((raw) => {
 });
 export type ClassListResponse = z.infer<typeof classListEnvelopeSchema>;
 
+export const scheduleDayOfWeekSchema = z.enum([
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+]);
+export type ScheduleDayOfWeek = z.infer<typeof scheduleDayOfWeekSchema>;
+
+export const classScheduleItemSchema = z.object({
+  dayOfWeek: scheduleDayOfWeekSchema,
+  timeSlotId: z.string().optional(),
+  startShift: z.coerce.number().min(1).optional(),
+  endShift: z.coerce.number().min(1).optional(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  roomId: z.string().optional(),
+  courseId: z.string().optional(),
+  teacherId: z.string().optional(),
+  note: z.string().max(2000).optional(),
+});
+export type ClassScheduleItem = z.infer<typeof classScheduleItemSchema>;
+
+export const scheduleConflictItemSchema = z.object({
+  sessionDate: z.string().nullish(),
+  dayOfWeek: z.string().nullish(),
+  startTime: z.string().nullish(),
+  endTime: z.string().nullish(),
+  conflictCode: z.string().nullish(),
+  conflictingClassId: z.string().nullish(),
+  conflictingClassName: z.string().nullish(),
+  reason: z.string().nullish(),
+});
+export type ScheduleConflictItem = z.infer<typeof scheduleConflictItemSchema>;
+
 export const createClassRequestSchema = z.object({
   name: z.string().min(2, 'classes.validation.nameMin').max(50),
   title: z.string().min(2, 'classes.validation.titleMin').max(150),
@@ -202,6 +242,8 @@ export const createClassRequestSchema = z.object({
   startAt: z.string().optional(),
   endAt: z.string().optional(),
   enrollmentKey: z.string().max(30).optional().default(''),
+  schedules: z.array(classScheduleItemSchema).optional(),
+  skipScheduleConflicts: z.boolean().optional(),
 });
 export type CreateClassRequest = z.input<typeof createClassRequestSchema>;
 
@@ -209,6 +251,171 @@ export const updateClassRequestSchema = createClassRequestSchema.partial().exten
   id: z.string(),
 });
 export type UpdateClassRequest = z.infer<typeof updateClassRequestSchema>;
+
+export const scheduleDraftRowSchema = classScheduleItemSchema.extend({
+  localId: z.string(),
+  useCustomTime: z.boolean().optional(),
+  teacherDisplayName: z.string().optional(),
+  teacherAvatarUrl: z.string().nullable().optional(),
+});
+
+export function buildClassFormSchema(options?: {
+  allowPastStartDate?: boolean;
+  initialStartAt?: string;
+  minCapacity?: number;
+}) {
+  return z
+    .object({
+      title: z
+        .string()
+        .trim()
+        .min(2, 'classes.validation.titleMin')
+        .max(150, 'classes.validation.titleMax'),
+      name: z
+        .string()
+        .trim()
+        .min(2, 'classes.validation.nameMin')
+        .max(50, 'classes.validation.nameMax'),
+      description: z
+        .string()
+        .max(500, 'classes.validation.descriptionMax')
+        .optional()
+        .default(''),
+      academicYear: z
+        .string()
+        .trim()
+        .min(4, 'classes.validation.academicYearRequired')
+        .regex(/^\d{4}\s*-\s*\d{4}$/, 'classes.validation.academicYearFormat'),
+      major: z.string().trim().min(2, 'classes.validation.majorRequired'),
+      maxCapacity: z.coerce
+        .number({ error: 'classes.validation.maxCapacityInt' })
+        .int('classes.validation.maxCapacityInt')
+        .min(1, 'classes.validation.maxCapacityMin')
+        .max(500, 'classes.validation.maxCapacityMax'),
+      visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
+      requireApproval: z.boolean().default(true),
+      isCodeActive: z.boolean().default(true),
+      backgroundUrl: z.string().optional().default(''),
+      startAt: z.string().optional().default(''),
+      endAt: z.string().optional().default(''),
+      schedules: z.array(scheduleDraftRowSchema).optional().default([]),
+    })
+    .superRefine((val, ctx) => {
+      const todayIso = getTodayIsoDate();
+      const hasStart = Boolean(val.startAt && val.startAt.trim());
+      const hasEnd = Boolean(val.endAt && val.endAt.trim());
+      const minCap = options?.minCapacity ?? 1;
+
+      if (minCap > 1 && val.maxCapacity < minCap) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['maxCapacity'],
+          message: 'classes.validation.maxCapacityBelowEnrolled',
+        });
+      }
+
+      if (hasEnd && !hasStart) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['startAt'],
+          message: 'classes.validation.startDateRequiredForEnd',
+        });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['endAt'],
+          message: 'classes.validation.endDateRequiresStartDate',
+        });
+      }
+
+      if (hasStart) {
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(val.startAt) ||
+          Number.isNaN(Date.parse(`${val.startAt}T00:00:00`))
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['startAt'],
+            message: 'classes.validation.invalidDate',
+          });
+        } else {
+          const isUnchangedOnEdit =
+            Boolean(options?.allowPastStartDate) &&
+            options?.initialStartAt === val.startAt;
+          if (!isUnchangedOnEdit && val.startAt < todayIso) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['startAt'],
+              message: 'classes.validation.startDateInPast',
+            });
+          }
+        }
+      }
+
+      if (hasEnd) {
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(val.endAt) ||
+          Number.isNaN(Date.parse(`${val.endAt}T00:00:00`))
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['endAt'],
+            message: 'classes.validation.invalidDate',
+          });
+        } else if (hasStart && val.endAt <= val.startAt) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['endAt'],
+            message: 'classes.validation.endDateAfterStartDate',
+          });
+        }
+      }
+
+      if (val.schedules && val.schedules.length > 0) {
+        if (!hasStart) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['startAt'],
+            message: 'classes.validation.scheduleRequiresStartDate',
+          });
+        }
+        if (!hasEnd) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['endAt'],
+            message: 'classes.validation.scheduleRequiresEndDate',
+          });
+        }
+
+        const seenSlots = new Set<string>();
+        val.schedules.forEach((row, idx) => {
+          if (row.useCustomTime) {
+            if (!row.startTime || !row.endTime || row.endTime <= row.startTime) {
+              ctx.addIssue({
+                code: 'custom',
+                path: ['schedules', idx, 'endTime'],
+                message: 'classes.validation.scheduleTimeInvalid',
+              });
+            }
+          }
+          const slotKey = `${row.dayOfWeek}:${
+            row.useCustomTime
+              ? `${row.startTime ?? ''}-${row.endTime ?? ''}`
+              : row.timeSlotId ?? ''
+          }`;
+          if (seenSlots.has(slotKey)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['schedules', idx, 'dayOfWeek'],
+              message: 'classes.validation.scheduleDuplicateSlot',
+            });
+          }
+          seenSlots.add(slotKey);
+        });
+      }
+    });
+}
+
+export type ClassFormValues = z.input<ReturnType<typeof buildClassFormSchema>>;
 
 export const classFiltersSchema = z.object({
   search: z.string().optional(),

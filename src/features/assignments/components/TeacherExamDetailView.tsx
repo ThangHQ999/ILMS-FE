@@ -15,6 +15,8 @@ import {
   useBankQuestions,
 } from '../hooks/useExamQuestions';
 import { addExamQuestion } from '../services/exam.service';
+import { useCoverageGate } from '../hooks/useCoverageGate';
+import { ConceptCoverageBanner } from './coverage/ConceptCoverageBanner';
 import type { ExamQuestionItem, BankQuestionItem } from '../schemas/exam.schema';
 
 export interface TeacherExamDetailViewProps {
@@ -92,6 +94,7 @@ export function TeacherExamDetailView({
   const deleteQuestionMutation = useDeleteExamQuestion(examId);
   const publishMutation = usePublishExam(classId, examId);
   const unpublishMutation = useUnpublishExam(classId, examId);
+  const coverageGate = useCoverageGate();
   const releaseMutation = useMutation({
     mutationFn: () => api.post(`/exams/${examId}/release-results`),
     onSuccess: async () => {
@@ -184,11 +187,13 @@ export function TeacherExamDetailView({
     }
   };
 
-  const handlePublishClick = () => {
+  const handlePublishClick = async () => {
     if (isPublished) {
       setIsUnpublishModalOpen(true);
     } else {
       if (!isScoreValid) return;
+      const scope = { classId, courseId: exam?.courseId ?? undefined, quizId: examId };
+      if (!(await coverageGate.allowPublish(scope))) return;
       publishMutation.mutate(undefined, {
         onSuccess: () => {
           onToast?.('Đã công bố bài thi thành công!');
@@ -456,6 +461,16 @@ export function TeacherExamDetailView({
   return (
     <div className="w-full">
       <div className="w-full max-w-7xl mx-auto flex flex-col gap-6 pb-12">
+        {coverageGate.dialog}
+        {exam?.courseId && (
+          <ConceptCoverageBanner
+            classId={classId}
+            courseId={exam.courseId}
+            quizId={examId}
+            isPublished={Boolean(exam.isPublished)}
+          />
+        )}
+
         {/* SECTION 1: TIÊU ĐỀ & NÚT THAO TÁC */}
         <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-1">
           <div className="space-y-2">

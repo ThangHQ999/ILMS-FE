@@ -22,6 +22,7 @@ export * from './schemas/class-detail.schema';
 export * from './services/class-detail.service';
 export * from './components/ClassListPageView';
 export * from './components/CreateClassPageView';
+export * from './components/EditClassPageView';
 export * from './components/ClassCardItem';
 export type { TeacherClassesProps } from './components/TeacherClasses';
 export { TeacherClasses } from './components/TeacherClasses';

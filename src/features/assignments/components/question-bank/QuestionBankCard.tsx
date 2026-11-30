@@ -1,5 +1,6 @@
 'use client';
 
+import { ConceptsToConfirm } from '../coverage/ConceptsToConfirm';
 import React, { useState } from 'react';
 import type { BankQuestionItem, QuestionConcept } from '../../schemas/question-bank.schema';
 
@@ -145,6 +146,8 @@ export function QuestionBankCard({
               <code>{question.codeSnippet}</code>
             </pre>
           )}
+
+          <ConceptsToConfirm questionId={question.id} concepts={question.concepts ?? []} />
 
           {(conceptNames.length > 0 || question.tags.length > 0) && (
             <div className="flex flex-wrap items-center gap-1.5">

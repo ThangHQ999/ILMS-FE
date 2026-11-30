@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import { uploadImage } from '@/lib/upload';
 import { toast } from '@/components/ui/sonner';
-import type { ClassItem } from '../../schemas/class.schema';
+import {
+  buildClassFormSchema,
+  type ClassItem,
+} from '../../schemas/class.schema';
 import type { ClassMember } from '../../schemas/class-detail.schema';
 import { PermanentDeleteClassModal } from './PermanentDeleteClassModal';
 
@@ -62,7 +67,10 @@ export function ClassSettingsTab({
   onRemoveMember,
 }: ClassSettingsTabProps) {
   const router = useRouter();
+  const tClasses = useTranslations('classes');
+  const tEdit = useTranslations('classes.editPage');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Navigation & Scroll-spy State
   const [activeSection, setActiveSection] = useState<SectionId>('section-general');
@@ -324,13 +332,59 @@ export function ClassSettingsTab({
       showToast('Vui lòng chờ ảnh nền tải lên hoàn tất.');
       return;
     }
-    onSaveClassInfo({
+
+    const validationSchema = buildClassFormSchema({
+      allowPastStartDate: true,
+      minCapacity: enrolledCount,
+    });
+    const parsed = validationSchema.safeParse({
       name,
       title,
       description,
-      maxCapacity: maxStudents,
       academicYear,
       major,
+      maxCapacity: maxStudents,
+      visibility: classInfo.visibility ?? 'PUBLIC',
+      requireApproval,
+      isCodeActive: allowSelfEnrollment,
+      backgroundUrl,
+      startAt: '',
+      endAt: '',
+      schedules: [],
+    });
+
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] || '');
+        if (key && !nextErrors[key]) {
+          const msg = issue.message;
+          if (msg === 'classes.validation.maxCapacityBelowEnrolled') {
+            nextErrors[key] = tClasses('validation.maxCapacityBelowEnrolled', {
+              count: enrolledCount,
+            });
+          } else if (msg.startsWith('classes.')) {
+            nextErrors[key] = tClasses(
+              msg.slice('classes.'.length) as Parameters<typeof tClasses>[0]
+            );
+          } else {
+            nextErrors[key] = msg;
+          }
+        }
+      }
+      setFieldErrors(nextErrors);
+      scrollToTargetSection('section-general');
+      return;
+    }
+
+    setFieldErrors({});
+    onSaveClassInfo({
+      name: parsed.data.name,
+      title: parsed.data.title,
+      description: parsed.data.description ?? '',
+      maxCapacity: parsed.data.maxCapacity,
+      academicYear: parsed.data.academicYear,
+      major: parsed.data.major,
       requireApproval,
       isCodeActive: allowSelfEnrollment,
       backgroundUrl: backgroundUrl || undefined,
@@ -530,9 +584,18 @@ export function ClassSettingsTab({
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] font-medium">
-                  Section 01
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href={`/classes/${classInfo.id}/edit`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 dark:bg-[#162B4D] dark:hover:bg-[#1e3a66] text-[#0B57D0] dark:text-[#A8C7FA] text-xs font-semibold transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">edit_square</span>
+                    <span>{tEdit('editInfoLink')}</span>
+                  </Link>
+                  <span className="text-[11px] px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] font-medium">
+                    Section 01
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -545,10 +608,18 @@ export function ClassSettingsTab({
                   <input
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
+                    }}
                     required
                     className="w-full bg-[#F0F4F8] dark:bg-[#131314] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium text-gray-900 dark:text-[#E3E3E3] border-none outline-none transition-all"
                   />
+                  {fieldErrors.name && (
+                    <span className="text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                      {fieldErrors.name}
+                    </span>
+                  )}
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
                     Tên viết tắt hoặc tên định danh lớp (ví dụ: {classInfo.name || 'soketi'}).
                   </span>
@@ -563,10 +634,18 @@ export function ClassSettingsTab({
                   <input
                     type="text"
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      if (fieldErrors.title) setFieldErrors((p) => ({ ...p, title: '' }));
+                    }}
                     required
                     className="w-full bg-[#F0F4F8] dark:bg-[#131314] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium text-gray-900 dark:text-[#E3E3E3] border-none outline-none transition-all"
                   />
+                  {fieldErrors.title && (
+                    <span className="text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                      {fieldErrors.title}
+                    </span>
+                  )}
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
                     Tiêu đề hiển thị trong bảng điểm sinh viên và chứng chỉ đồ thị tri thức.
                   </span>
@@ -634,14 +713,24 @@ export function ClassSettingsTab({
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
-                      min={10}
-                      max={150}
+                      min={Math.max(1, enrolledCount)}
+                      max={500}
                       value={maxStudents}
-                      onChange={(e) => setMaxStudents(Number(e.target.value))}
+                      onChange={(e) => {
+                        setMaxStudents(Number(e.target.value));
+                        if (fieldErrors.maxCapacity) {
+                          setFieldErrors((p) => ({ ...p, maxCapacity: '' }));
+                        }
+                      }}
                       className="w-full bg-[#F0F4F8] dark:bg-[#131314] px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] border-none outline-none transition-all"
                     />
                     <span className="text-xs text-gray-500 whitespace-nowrap">sinh viên</span>
                   </div>
+                  {fieldErrors.maxCapacity && (
+                    <span className="text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
+                      {fieldErrors.maxCapacity}
+                    </span>
+                  )}
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
                     Hiện có <strong className="text-gray-900 dark:text-[#E3E3E3]">{enrolledCount}</strong> sinh viên đã ghi danh.
                   </span>

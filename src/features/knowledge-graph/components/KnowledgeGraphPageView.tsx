@@ -1,5 +1,6 @@
 'use client';
 
+import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -49,6 +50,7 @@ export function KnowledgeGraphPageView() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const importGraphMutation = useImportKnowledgeGraphMutation();
+  const graphSave = useGraphSaveGuard();
   const createNodeMutation = useCreateCourseKnowledgeNodeMutation();
   const updateNodeMutation = useUpdateCourseKnowledgeNodeMutation();
   const deleteNodeMutation = useDeleteCourseKnowledgeNodeMutation();
@@ -117,7 +119,7 @@ export function KnowledgeGraphPageView() {
   );
 
   // Lưu toàn bộ đồ thị phẳng (nodes + edges) qua Spring Boot POST /api/v1/knowledge-graphs/courses/{courseId}/import-json
-  const handleSaveCourseGraph = useCallback(() => {
+  const handleSaveCourseGraph = useCallback(async () => {
     const courseId = graphState.selectedCourseId;
     if (!courseId) {
       showToast('Vui lòng chọn môn học từ danh sách trước khi lưu đồ thị tri thức!');
@@ -129,6 +131,7 @@ export function KnowledgeGraphPageView() {
       description: 'Cập nhật từ Canvas đồ thị tri thức môn học',
       nodes: graphState.nodesData.map((n) => ({
         id: n.id,
+        ...(n.storedCanonicalCode ? { canonicalCode: n.storedCanonicalCode } : {}),
         label: n.label || n.id,
         level: (n.level as 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED') || 'BEGINNER',
         category: n.category || 'Chung',
@@ -142,22 +145,22 @@ export function KnowledgeGraphPageView() {
       })),
     };
 
-    importGraphMutation.mutate(
-      { courseId, payload },
-      {
-        onSuccess: (res) => {
-          showToast(
-            `Đã lưu đồ thị môn học thành công qua Spring Boot! (${res.totalNodes ?? graphState.nodesData.length} nút, ${res.totalEdges ?? graphState.edgesData.length} cạnh)`
-          );
-          graphState.resetDraftChanges();
-          graphState.refetch();
-        },
-        onError: (err) => {
-          showToast(err instanceof Error ? err.message : 'Không thể lưu đồ thị vào khóa học.');
-        },
-      }
-    );
-  }, [graphState, importGraphMutation, showToast]);
+    try {
+      const result = await graphSave.run({
+        endpoint: graphWriteEndpoint(courseId, 'import-json'),
+        body: payload,
+        save: (body) => importGraphMutation.mutateAsync({ courseId, payload: body }),
+      });
+      if (result.status !== 'saved') return;
+      showToast(
+        `Đã lưu đồ thị môn học thành công qua Spring Boot! (${result.value.totalNodes ?? graphState.nodesData.length} nút, ${result.value.totalEdges ?? graphState.edgesData.length} cạnh)`
+      );
+      graphState.resetDraftChanges();
+      graphState.refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Không thể lưu đồ thị vào khóa học.');
+    }
+  }, [graphState, importGraphMutation, graphSave, showToast]);
 
   // Thêm Node trực tiếp qua POST /api/v1/knowledge-graphs/courses/{courseId}/nodes
   const handleAddNode = useCallback(
@@ -432,7 +435,7 @@ export function KnowledgeGraphPageView() {
       onWithdrawPublication={handleWithdrawPublication}
       onRetryPublication={handleRetryPublication}
       onSaveCourseGraph={handleSaveCourseGraph}
-      isSavingCourseGraph={importGraphMutation.isPending}
+      isSavingCourseGraph={importGraphMutation.isPending || graphSave.isBusy}
       externalToastMessage={toastMessage}
       nodesData={graphState.nodesData}
       allNodesData={graphState.allNodesData}

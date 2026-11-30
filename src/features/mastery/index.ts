@@ -1,0 +1,15 @@
+export { ClassMasteryDashboard } from './components/teacher/ClassMasteryDashboard';
+export type { MasteryCourseOption } from './components/teacher/MasteryToolbar';
+export { AttemptMasteryChange } from './components/student/AttemptMasteryChange';
+export { MyMasteryPageView } from './components/student/MyMasteryPageView';
+export { PracticeHistoryView } from './components/student/PracticeHistoryView';
+export { PracticeSessionView } from './components/student/PracticeSessionView';
+export { MasteryBadge } from './components/shared/MasteryBadge';
+export { MasteryLegend } from './components/shared/MasteryLegend';
+export { masteryKeys, MASTERY_ERROR_CODES } from './constants';
+export { useClassHeatmap } from './hooks/useClassHeatmap';
+export { useClassKnowledgeGaps } from './hooks/useClassKnowledgeGaps';
+export { useStudentMastery } from './hooks/useStudentMastery';
+export { getClassGaps, getClassHeatmap, getStudentMastery } from './services/mastery.service';
+export * from './schemas/mastery.schema';
+export { compareByMastery, getMasteryLevel, MASTERY_LEVELS } from './utils/mastery-level';

@@ -160,16 +160,12 @@ export function StudentDetailDrawer({
                 <span className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-[#8E918F] font-bold">
                   Thông tin liên hệ &amp; Phân công
                 </span>
-                <span className="px-3 py-1 rounded-full bg-[#0B57D0] text-white text-xs font-semibold flex items-center gap-1 border-none">
-                  <span className="material-symbols-outlined text-[14px]">military_tech</span>
-                  {student.isClassLeader ? student.leaderBadge || 'Trưởng nhóm học tập' : 'Trưởng nhóm học tập'}
-                </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="col-span-2 flex flex-col">
                   <span className="text-gray-400 dark:text-[#8E918F] text-[11px] font-medium uppercase">
-                    Email học viện
+                    Email
                   </span>
                   <a
                     className="text-blue-600 dark:text-[#A8C7FA] font-medium truncate hover:underline flex items-center gap-1 mt-0.5"
@@ -186,7 +182,7 @@ export function StudentDetailDrawer({
                   </span>
                   <span className="text-gray-900 dark:text-[#E3E3E3] font-medium flex items-center gap-1 mt-0.5">
                     <span className="material-symbols-outlined text-[16px] text-gray-400">call</span>
-                    (+84) 987 654 321
+
                   </span>
                 </div>
 
@@ -404,8 +400,8 @@ export function StudentDetailDrawer({
                   type="button"
                   onClick={handleSaveNote}
                   className={`px-4 py-2 text-xs font-semibold rounded-full transition-all flex items-center gap-1 cursor-pointer border-none ${isNoteSaved
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5]'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5]'
                     }`}
                   id="save-note-btn"
                 >

@@ -8,9 +8,9 @@ import type { BloomLevel, DifficultyLevel } from '../../schemas/quiz.schema';
 import {
   useBatchCreateQuestions,
   useClassCoursesForBank,
-  useQuestionConcepts,
   useTeacherBankClasses,
 } from '../../hooks/useQuestionBankManager';
+import { useCourseScopedConcepts } from '../../hooks/useConceptCatalog';
 import {
   AZOTA_SAMPLE_TEXT,
   applyAnswerAndDifficultyOverrides,
@@ -18,6 +18,7 @@ import {
   parseQuickAnswerKey,
 } from '../../utils/azota-question-parser';
 import { AzotaPreviewCard } from './AzotaPreviewCard';
+import { ConceptPicker } from './ConceptPicker';
 import { PushToAssessmentModal } from './PushToAssessmentModal';
 
 interface AzotaEditorSplitViewProps {
@@ -40,7 +41,7 @@ export function AzotaEditorSplitView({
   const [selectedCourseId, setSelectedCourseId] = useState<string>('ALL');
   const [defaultDifficulty, setDefaultDifficulty] = useState<DifficultyLevel>('MEDIUM');
   const [defaultBloom, setDefaultBloom] = useState<BloomLevel>('UNDERSTAND');
-  const [selectedConceptIds, setSelectedConceptIds] = useState<string[]>([]);
+  const [selectedConcepts, setSelectedConcepts] = useCourseScopedConcepts(selectedCourseId);
 
   const [savedQuestionIds, setSavedQuestionIds] = useState<string[]>([]);
   const [isPushModalOpen, setIsPushModalOpen] = useState(false);
@@ -48,7 +49,6 @@ export function AzotaEditorSplitView({
   const { data: classes = [] } = useTeacherBankClasses();
   const { data: courses = [], isLoading: isLoadingCourses } =
     useClassCoursesForBank(selectedClassId);
-  const { data: concepts = [] } = useQuestionConcepts();
   const batchSaveMutation = useBatchCreateQuestions();
 
   const parsedQuestions = useMemo(() => {
@@ -135,7 +135,7 @@ export function AzotaEditorSplitView({
         difficultyLevel: q.difficultyLevel,
         bloomLevel: q.bloomLevel,
         explanation: q.explanation,
-        conceptIds: selectedConceptIds,
+        ...(selectedConcepts.length > 0 ? { concepts: selectedConcepts } : {}),
         answers: q.options.map((opt) => ({
           content: opt.content,
           isCorrect: opt.isCorrect,
@@ -313,17 +313,12 @@ export function AzotaEditorSplitView({
 
               <CustomSelect
                 value={selectedCourseId}
-                disabled={selectedClassId === 'ALL' || isLoadingCourses}
+                disabled={isLoadingCourses}
                 onChange={setSelectedCourseId}
                 options={[
                   {
                     value: 'ALL',
-                    label:
-                      selectedClassId === 'ALL'
-                        ? 'Chọn lớp để gắn môn'
-                        : isLoadingCourses
-                          ? 'Đang tải môn...'
-                          : 'Không gắn môn',
+                    label: isLoadingCourses ? 'Đang tải môn...' : 'Không gắn môn',
                   },
                   ...courses.map((c) => ({ value: c.id, label: c.title })),
                 ]}
@@ -353,31 +348,12 @@ export function AzotaEditorSplitView({
               />
             </div>
 
-            {concepts.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pt-1">
-                {concepts.map((c) => {
-                  const active = selectedConceptIds.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedConceptIds((prev) =>
-                          active ? prev.filter((id) => id !== c.id) : [...prev, c.id]
-                        )
-                      }
-                      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                        active
-                          ? 'bg-[#0B57D0] text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]'
-                          : 'bg-[#F0F4F9] dark:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5]'
-                      }`}
-                    >
-                      {c.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <ConceptPicker
+              courseId={selectedCourseId}
+              classId={selectedClassId}
+              selected={selectedConcepts}
+              onChange={setSelectedConcepts}
+            />
 
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
               <span className="rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-3 py-1 font-medium">

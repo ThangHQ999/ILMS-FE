@@ -6,19 +6,21 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useClassworkContexts } from '@/features/assignments';
 import { CloPloMatrixTable } from './CloPloMatrixTable';
-import { ClassKnowledgeHeatmapMatrix } from './ClassKnowledgeHeatmapMatrix';
 import { OutcomeAttainmentDashboard } from './OutcomeAttainmentDashboard';
 
 interface CourseOutcomesPageViewProps {
   courseId: string;
   courseTitle?: string;
   classId?: string;
+  /** The knowledge map belongs to another feature and is composed at route level. */
+  renderHeatmap?: (context: { classId: string; courseId: string; courseTitle: string }) => React.ReactNode;
 }
 
 export function CourseOutcomesPageView({
   courseId,
   courseTitle = '',
   classId,
+  renderHeatmap,
 }: CourseOutcomesPageViewProps) {
   const t = useTranslations('assessmentHeatmap');
   const search = useSearchParams();
@@ -145,9 +147,8 @@ export function CourseOutcomesPageView({
           <OutcomeAttainmentDashboard classId={activeClassId} courseId={courseId} isTeacher={true} />
         )}
 
-        {activeTab === 'heatmap' && activeClassId && (
-          <ClassKnowledgeHeatmapMatrix key={activeClassId} classId={activeClassId} courseId={courseId} />
-        )}
+        {activeTab === 'heatmap' && activeClassId &&
+          renderHeatmap?.({ classId: activeClassId, courseId, courseTitle })}
       </main>
     </div>
   );

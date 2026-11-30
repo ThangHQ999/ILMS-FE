@@ -1,19 +1,22 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   questionEditorFormSchema,
   type BankCourseOption,
   type BankQuestionItem,
-  type QuestionConcept,
+  type ConceptMapping,
   type QuestionEditorFormValues,
 } from '../../schemas/question-bank.schema';
 import type { QuestionRequestDTO } from '../../schemas/quiz.schema';
+import { conceptsUpdateFields } from '../../utils/concept-mapping';
+import { ConceptPicker } from './ConceptPicker';
 
 interface QuestionEditorModalProps {
   isOpen: boolean;
   editingQuestion: BankQuestionItem | null;
-  concepts: QuestionConcept[];
+  classId?: string;
   courses: BankCourseOption[];
   defaultCourseId?: string;
   isSubmitting: boolean;
@@ -33,13 +36,14 @@ const DEFAULT_ANSWERS = [
 export function QuestionEditorModal({
   isOpen,
   editingQuestion,
-  concepts,
+  classId,
   courses,
   defaultCourseId,
   isSubmitting,
   onClose,
   onSubmitQuestion,
 }: QuestionEditorModalProps) {
+  const tConcept = useTranslations('mastery.conceptPicker');
   const [content, setContent] = useState('');
   const [questionType, setQuestionType] =
     useState<QuestionEditorFormValues['questionType']>('SINGLE_CHOICE');
@@ -50,7 +54,10 @@ export function QuestionEditorModal({
   const [explanation, setExplanation] = useState('');
   const [courseId, setCourseId] = useState('');
   const [tagsText, setTagsText] = useState('');
-  const [conceptIds, setConceptIds] = useState<string[]>([]);
+  const [concepts, setConcepts] = useState<ConceptMapping[]>([]);
+  const [isConceptsTouched, setIsConceptsTouched] = useState(false);
+  // `null` until the teacher touches the box, so that saving keeps the stored value.
+  const [allowPractice, setAllowPractice] = useState<boolean | null>(null);
   const [answers, setAnswers] = useState<Array<{ content: string; isCorrect: boolean }>>(
     DEFAULT_ANSWERS
   );
@@ -59,6 +66,7 @@ export function QuestionEditorModal({
   useEffect(() => {
     if (!isOpen) return;
     setFormError(null);
+    setAllowPractice(null);
     if (editingQuestion) {
       setContent(editingQuestion.content);
       setQuestionType(editingQuestion.questionType);
@@ -67,7 +75,8 @@ export function QuestionEditorModal({
       setExplanation(editingQuestion.explanation ?? '');
       setCourseId(editingQuestion.courseId ?? '');
       setTagsText(editingQuestion.tags.join(', '));
-      setConceptIds(editingQuestion.conceptIds ?? []);
+      setConcepts(editingQuestion.concepts ?? []);
+      setIsConceptsTouched(false);
       setAnswers(
         editingQuestion.answers.length > 0
           ? editingQuestion.answers.map((a) => ({
@@ -84,7 +93,8 @@ export function QuestionEditorModal({
       setExplanation('');
       setCourseId(defaultCourseId && defaultCourseId !== 'ALL' ? defaultCourseId : '');
       setTagsText('');
-      setConceptIds([]);
+      setConcepts([]);
+      setIsConceptsTouched(false);
       setAnswers(DEFAULT_ANSWERS);
     }
   }, [isOpen, editingQuestion, defaultCourseId]);
@@ -122,10 +132,16 @@ export function QuestionEditorModal({
     );
   };
 
-  const toggleConcept = (conceptId: string) => {
-    setConceptIds((prev) =>
-      prev.includes(conceptId) ? prev.filter((id) => id !== conceptId) : [...prev, conceptId]
-    );
+  const handleConceptsChange = (next: ConceptMapping[]) => {
+    setConcepts(next);
+    setIsConceptsTouched(true);
+  };
+
+  const handleCourseChange = (nextCourseId: string) => {
+    setCourseId(nextCourseId);
+    // Picks made for the previous course are discarded; stored mappings stay untouched.
+    setConcepts(editingQuestion?.concepts ?? []);
+    setIsConceptsTouched(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -140,7 +156,6 @@ export function QuestionEditorModal({
       explanation: explanation.trim(),
       courseId,
       tagsText,
-      conceptIds,
       answers: questionType === 'ESSAY' ? [] : answers,
     });
 
@@ -170,7 +185,8 @@ export function QuestionEditorModal({
       difficultyLevel: parsed.data.difficultyLevel,
       bloomLevel: parsed.data.bloomLevel,
       explanation: parsed.data.explanation || '',
-      conceptIds: parsed.data.conceptIds,
+      ...conceptsUpdateFields(isConceptsTouched, concepts),
+      ...(allowPractice === null ? {} : { allowPractice }),
       answers:
         questionType === 'ESSAY'
           ? []
@@ -351,10 +367,14 @@ export function QuestionEditorModal({
               </label>
               <select
                 value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
+                onChange={(e) => handleCourseChange(e.target.value)}
                 className="w-full rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] px-3.5 py-2.5 text-sm text-[#1F1F1F] dark:text-[#E3E3E3] focus:outline-none"
               >
                 <option value="">Không gắn môn cụ thể</option>
+                {/* Without a class filter the stored course is not in the list; keep it visible. */}
+                {courseId && !courses.some((c) => c.id === courseId) && (
+                  <option value={courseId}>{tConcept('currentCourse')}</option>
+                )}
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code ? `${c.code} · ${c.title}` : c.title}
@@ -376,32 +396,23 @@ export function QuestionEditorModal({
             </div>
           </div>
 
-          {concepts.length > 0 && (
-            <div>
-              <label className="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1.5">
-                Khái niệm tri thức liên kết
-              </label>
-              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C]">
-                {concepts.map((c) => {
-                  const active = conceptIds.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => toggleConcept(c.id)}
-                      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                        active
-                          ? 'bg-[#0B57D0] text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]'
-                          : 'bg-white dark:bg-[#1E1F20] text-[#444746] dark:text-[#C4C7C5]'
-                      }`}
-                    >
-                      {c.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <ConceptPicker
+            courseId={courseId}
+            // A class only scopes the catalog of its own courses.
+            classId={courses.some((c) => c.id === courseId) ? classId : undefined}
+            selected={concepts}
+            onChange={handleConceptsChange}
+          />
+
+          <label className="flex items-center gap-2 text-xs font-medium text-foreground">
+            <input
+              type="checkbox"
+              checked={allowPractice ?? Boolean(editingQuestion?.allowPractice)}
+              onChange={(e) => setAllowPractice(e.target.checked)}
+              className="h-4 w-4"
+            />
+            {tConcept('allowPractice')}
+          </label>
 
           <div>
             <label className="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1">

@@ -22,6 +22,8 @@ export const knowledgeNodeDataSchema = z.object({
   label: z.string(),
   sublabel: z.string().optional(),
   canonicalCode: z.string().optional(),
+  // Set only when the backend sent a code; `canonicalCode` falls back to the node id.
+  storedCanonicalCode: z.string().optional(),
   topic: z.string().optional(),
   kind: z.string().optional(),
   materialId: z.string().optional(),
@@ -439,6 +441,7 @@ export type GraphAuditLogItem = z.infer<typeof graphAuditLogItemSchema>;
 
 export const importKnowledgeGraphNodeSchema = z.object({
   id: z.string().min(1, 'ID nút không được để trống'),
+  canonicalCode: z.string().optional(),
   label: z.string().min(1, 'Tên nút không được để trống'),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).default('BEGINNER'),
   category: z.string().default('Chung'),
@@ -550,6 +553,7 @@ export const applyAiRepairRequestSchema = z.object({
   repairSummary: z.string().default('Áp dụng bản sửa đổi AI cho đồ thị môn học'),
   repairedNodes: z.array(z.record(z.string(), z.unknown())),
   repairedEdges: z.array(z.record(z.string(), z.unknown())),
+  confirmCodeChanges: z.boolean().optional(),
 });
 export type ApplyAiRepairRequestDTO = z.infer<typeof applyAiRepairRequestSchema>;
 

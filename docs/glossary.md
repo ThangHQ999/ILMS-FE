@@ -31,5 +31,10 @@
 | Archived | Đã lưu trữ | Hidden, history kept |
 | Dashboard | Bảng điều khiển | Summary view per role |
 | Report | Báo cáo | Aggregated data/export |
+| Concept (`conceptId`) | Khái niệm tri thức | Node of the course knowledge graph, identified by its `canonical_code` |
+| Mastery (`masteryPercent`) | Mức thành thạo | 0-100 score of one student on one concept, computed by the backend |
+| Retention (`retention`) | Độ nhớ | Mastery decayed over the time since the last practice |
+| Evidence (`evidence`) | Câu trả lời đã chấm | One answer of a submitted attempt, with the question's concept |
+| Due (`isForgetting`, `nextReviewAt`) | Đến hạn ôn / Đang quên | Concept whose review time has passed |
 
 Status labels: enrollment `active`=Đang học, `completed`=Hoàn thành, `dropped`=Đã bỏ, `pending`=Chờ duyệt.

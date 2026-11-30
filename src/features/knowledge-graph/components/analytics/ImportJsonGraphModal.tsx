@@ -1,5 +1,6 @@
 'use client';
 
+import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Background,
@@ -63,6 +64,7 @@ export function ImportJsonGraphModal({
   const [copySuccess, setCopySuccess] = useState<boolean>(false);
 
   const importMutation = useImportKnowledgeGraphMutation();
+  const graphSave = useGraphSaveGuard();
 
   useEffect(() => {
     if (currentCourseId) {
@@ -186,10 +188,13 @@ export function ImportJsonGraphModal({
     if (!validation.isValid || !validation.parsedData || !selectedCourseId) return;
 
     try {
-      const result = await importMutation.mutateAsync({
-        courseId: selectedCourseId,
-        payload: validation.parsedData,
+      const outcome = await graphSave.run({
+        endpoint: graphWriteEndpoint(selectedCourseId, 'import-json'),
+        body: validation.parsedData,
+        save: (payload) => importMutation.mutateAsync({ courseId: selectedCourseId, payload }),
       });
+      if (outcome.status !== 'saved') return;
+      const result = outcome.value;
 
       const message = `Đã xuất bản thành công đồ thị tri thức "${validation.parsedData.title}" (${result.totalNodes || validation.parsedData.nodes.length} khái niệm, ${result.totalEdges || validation.parsedData.edges.length} liên kết) lên Neo4j!`;
       onSuccess?.(selectedCourseId, message);
@@ -213,6 +218,7 @@ export function ImportJsonGraphModal({
         className="relative w-full max-w-7xl h-[92vh] rounded-3xl bg-white dark:bg-[#1A1C1E] border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden text-left"
         onClick={(e) => e.stopPropagation()}
       >
+        {graphSave.dialog}
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

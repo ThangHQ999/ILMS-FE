@@ -254,6 +254,12 @@ export async function createClass(payload: CreateClassRequest): Promise<ClassIte
     ...(payload.backgroundUrl ? { backgroundUrl: payload.backgroundUrl } : {}),
     ...(payload.startAt ? { startAt: payload.startAt } : {}),
     ...(payload.endAt ? { endAt: payload.endAt } : {}),
+    ...(payload.schedules && payload.schedules.length > 0
+      ? {
+          schedules: payload.schedules,
+          skipScheduleConflicts: Boolean(payload.skipScheduleConflicts),
+        }
+      : {}),
   };
 
   // Call existing Spring Boot POST /api/v1/classes and require real backend response
@@ -411,6 +417,61 @@ export async function inviteMemberByEmail(
     email: email.trim(),
     role,
   });
+}
+
+export interface ScheduleTimeSlotOption {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  startShift?: number | null;
+  endShift?: number | null;
+}
+
+export interface ScheduleRoomOption {
+  id: string;
+  name: string;
+  type?: string | null;
+}
+
+export interface ScheduleTeacherOption {
+  id: string;
+  fullName: string;
+  email?: string | null;
+  avatarUrl?: string | null;
+}
+
+export async function getScheduleTimeSlots(): Promise<ScheduleTimeSlotOption[]> {
+  try {
+    const { data } = await api.get<ApiResponse<ScheduleTimeSlotOption[]>>('/time-slots');
+    const list = data?.data ?? data;
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function getScheduleRooms(): Promise<ScheduleRoomOption[]> {
+  try {
+    const { data } = await api.get<ApiResponse<ScheduleRoomOption[]>>('/rooms');
+    const list = data?.data ?? data;
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function searchScheduleTeachers(q: string): Promise<ScheduleTeacherOption[]> {
+  if (!q.trim()) return [];
+  try {
+    const { data } = await api.get<ApiResponse<ScheduleTeacherOption[]>>('/chat/users/search', {
+      params: { q: q.trim() },
+    });
+    const list = data?.data ?? data;
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
 }
 
 /**

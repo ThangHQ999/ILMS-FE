@@ -10,7 +10,7 @@ import { useCurrentUser } from '@/features/auth';
 import { getQuizById } from '../services/quiz.service';
 import { getExamById } from '../services/exam.service';
 import { getClassworkPage } from '../services/classwork.service';
-import { AzotaInProgressPlayer } from './assessment-player/AzotaInProgressPlayer';
+import { AzotaInProgressPlayer } from '@/components/shared/AzotaInProgressPlayer';
 import { AssessmentStatusShellView } from './assessment-player/AssessmentStatusShellView';
 
 const answerSchema = z.object({
@@ -69,10 +69,13 @@ export function AssessmentPlayer({
   classId,
   assessmentId,
   courseId,
+  renderResultExtras,
 }: {
   classId: string;
   assessmentId: string;
   courseId?: string | null;
+  /** Content under a finished attempt, composed at route level from another feature. */
+  renderResultExtras?: (attemptId: string) => React.ReactNode;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -167,6 +170,8 @@ export function AssessmentPlayer({
       if (operation.type === 'submit' || updatedView.status === 'SUBMITTED') {
         void queryClient.invalidateQueries({ queryKey: ['classwork'] });
         void queryClient.invalidateQueries({ queryKey: ['classwork-gradebook'] });
+        // Mastery is computed from submitted attempts (query key root of features/mastery).
+        void queryClient.invalidateQueries({ queryKey: ['mastery'] });
       }
     },
   });
@@ -405,6 +410,11 @@ export function AssessmentPlayer({
       onRetry={() => void query.refetch()}
       onStart={() => actionMutation.mutate({ type: 'start' })}
       onRefresh={() => void query.refetch()}
+      resultExtras={
+        view?.attemptId && (view.status === 'SUBMITTED' || view.status === 'WAITING_FOR_RESULTS')
+          ? renderResultExtras?.(view.attemptId)
+          : undefined
+      }
     />
   );
 }

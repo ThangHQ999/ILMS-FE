@@ -1,5 +1,6 @@
 'use client';
 
+import { useCoverageGate } from '../../hooks/useCoverageGate';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
@@ -25,6 +26,7 @@ export function AssessmentHubPageView({
   userFullName = '',
 }: AssessmentHubPageViewProps) {
   const { isTeacher: roleIsTeacher } = useUserRole();
+  const coverageGate = useCoverageGate();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
 
   const [mode, setMode] = useState<'STUDENT' | 'TEACHER'>('STUDENT');
@@ -212,7 +214,10 @@ export function AssessmentHubPageView({
           onRetry={refetch}
           onResetFilters={handleResetFilters}
           isPublishing={publishMutation.isPending}
-          onPublish={(kind, id) => {
+          onPublish={async (kind, id) => {
+            const item = items.find((entry) => entry.id === id && entry.kind === kind);
+            const scope = { classId: item?.classId, courseId: item?.courseId ?? undefined, quizId: id };
+            if (!(await coverageGate.allowPublish(scope))) return;
             publishMutation.mutate(
               { kind, id },
               {
@@ -222,6 +227,7 @@ export function AssessmentHubPageView({
             );
           }}
         />
+        {coverageGate.dialog}
       </main>
     </div>
   );

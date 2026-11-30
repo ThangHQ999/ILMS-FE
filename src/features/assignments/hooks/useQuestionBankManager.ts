@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { ApiError } from '@/types/common';
 import {
   getQuestionsPage,
   getQuestionDetail,
@@ -12,10 +14,9 @@ import {
   updateBankQuestion,
   deleteBankQuestion,
   getQuestionConcepts,
-  createQuestionConcept,
-  deleteQuestionConcept,
   getTeacherClassesForBank,
   getClassCoursesForBank,
+  getOwnedCoursesForBank,
   getClassTargetAssessments,
   pushQuestionsToTargetAssessment,
 } from '../services/question-bank.service';
@@ -23,7 +24,6 @@ import type { QuestionRequestDTO } from '../schemas/quiz.schema';
 import type {
   AiGenerateQuestionsFormValues,
   QuestionBankFilterParams,
-  QuestionConceptRequest,
 } from '../schemas/question-bank.schema';
 
 export const questionBankKeys = {
@@ -37,6 +37,15 @@ export const questionBankKeys = {
   courses: (classId: string) => [...questionBankKeys.all, 'courses', classId] as const,
   assessments: (classId: string) => [...questionBankKeys.all, 'assessments', classId] as const,
 };
+
+/** Shows the concept-limit message for its error code, otherwise the given fallback. */
+function useSaveErrorToast() {
+  const t = useTranslations('mastery.conceptPicker');
+  return (error: unknown, fallback: string) => {
+    const isLimit = error instanceof ApiError && error.errorCode === 'CONCEPT_LIMIT_EXCEEDED';
+    toast.error(isLimit ? t('limitError') : fallback);
+  };
+}
 
 export function useQuestionBankList(filters: QuestionBankFilterParams) {
   return useQuery({
@@ -72,11 +81,12 @@ export function useTeacherBankClasses() {
   });
 }
 
+/** Courses of the chosen class; without a class, the caller's own courses. */
 export function useClassCoursesForBank(classId: string) {
+  const hasClass = Boolean(classId && classId !== 'ALL');
   return useQuery({
-    queryKey: questionBankKeys.courses(classId),
-    queryFn: () => getClassCoursesForBank(classId),
-    enabled: Boolean(classId && classId !== 'ALL'),
+    queryKey: questionBankKeys.courses(hasClass ? classId : 'owned'),
+    queryFn: () => (hasClass ? getClassCoursesForBank(classId) : getOwnedCoursesForBank()),
     staleTime: 60_000,
   });
 }
@@ -92,6 +102,7 @@ export function useClassTargetAssessments(classId: string) {
 
 export function useCreateBankQuestion() {
   const queryClient = useQueryClient();
+  const showSaveError = useSaveErrorToast();
   return useMutation({
     mutationFn: (
       payload: QuestionRequestDTO & { courseId?: string; classId?: string; tags?: string[] }
@@ -100,14 +111,15 @@ export function useCreateBankQuestion() {
       toast.success('Đã thêm câu hỏi mới vào ngân hàng');
       queryClient.invalidateQueries({ queryKey: questionBankKeys.lists() });
     },
-    onError: () => {
-      toast.error('Không thể tạo câu hỏi. Vui lòng kiểm tra lại dữ liệu.');
+    onError: (error) => {
+      showSaveError(error, 'Không thể tạo câu hỏi. Vui lòng kiểm tra lại dữ liệu.');
     },
   });
 }
 
 export function useUpdateBankQuestion() {
   const queryClient = useQueryClient();
+  const showSaveError = useSaveErrorToast();
   return useMutation({
     mutationFn: (params: {
       id: string;
@@ -118,8 +130,8 @@ export function useUpdateBankQuestion() {
       queryClient.invalidateQueries({ queryKey: questionBankKeys.lists() });
       queryClient.invalidateQueries({ queryKey: questionBankKeys.detail(vars.id) });
     },
-    onError: () => {
-      toast.error('Không thể cập nhật câu hỏi.');
+    onError: (error) => {
+      showSaveError(error, 'Không thể cập nhật câu hỏi.');
     },
   });
 }
@@ -156,28 +168,30 @@ export function useBatchDeleteBankQuestions() {
 
 export function useBatchCreateQuestions() {
   const queryClient = useQueryClient();
+  const showSaveError = useSaveErrorToast();
   return useMutation({
     mutationFn: batchCreateQuestions,
     onSuccess: (created) => {
       toast.success(`Đã lưu ${created.length} câu hỏi vào ngân hàng`);
       queryClient.invalidateQueries({ queryKey: questionBankKeys.lists() });
     },
-    onError: () => {
-      toast.error('Không thể lưu hàng loạt câu hỏi.');
+    onError: (error) => {
+      showSaveError(error, 'Không thể lưu hàng loạt câu hỏi.');
     },
   });
 }
 
 export function useImportQuestionsFile() {
   const queryClient = useQueryClient();
+  const showSaveError = useSaveErrorToast();
   return useMutation({
     mutationFn: importQuestionsFile,
     onSuccess: (res) => {
       toast.success(`Đã nhập ${res.savedCount} câu hỏi từ tệp`);
       queryClient.invalidateQueries({ queryKey: questionBankKeys.lists() });
     },
-    onError: () => {
-      toast.error('Nhập tệp thất bại. Kiểm tra định dạng .docx, .xlsx, .csv hoặc .json.');
+    onError: (error) => {
+      showSaveError(error, 'Nhập tệp thất bại. Kiểm tra định dạng .docx, .xlsx, .csv hoặc .json.');
     },
   });
 }
@@ -187,34 +201,6 @@ export function useGenerateQuestionsAi() {
     mutationFn: (payload: AiGenerateQuestionsFormValues) => generateQuestionsAi(payload),
     onError: () => {
       toast.error('AI chưa thể sinh câu hỏi lúc này. Vui lòng thử lại.');
-    },
-  });
-}
-
-export function useCreateQuestionConcept() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: QuestionConceptRequest) => createQuestionConcept(payload),
-    onSuccess: () => {
-      toast.success('Đã tạo khái niệm kiến thức mới');
-      queryClient.invalidateQueries({ queryKey: questionBankKeys.concepts() });
-    },
-    onError: () => {
-      toast.error('Không thể tạo khái niệm kiến thức.');
-    },
-  });
-}
-
-export function useDeleteQuestionConcept() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteQuestionConcept(id),
-    onSuccess: () => {
-      toast.success('Đã xóa khái niệm kiến thức');
-      queryClient.invalidateQueries({ queryKey: questionBankKeys.concepts() });
-    },
-    onError: () => {
-      toast.error('Không thể xóa khái niệm kiến thức.');
     },
   });
 }

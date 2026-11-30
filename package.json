@@ -19,6 +19,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.9",
     "@langchain/anthropic": "^1.5.12",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
@@ -38,6 +39,7 @@
     "pusher-js": "^8.6.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-hook-form": "^7.92.0",
     "react-intersection-observer": "^11.0.1",
     "react-markdown": "^10.1.0",
     "rehype-katex": "^7.0.1",

@@ -1,25 +1,25 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type {
   BankCourseOption,
   BankQuestionItem,
-  QuestionConcept,
 } from '../../schemas/question-bank.schema';
 import {
   useBatchCreateQuestions,
-  useCreateQuestionConcept,
-  useDeleteQuestionConcept,
   useGenerateQuestionsAi,
   useImportQuestionsFile,
 } from '../../hooks/useQuestionBankManager';
+import { useCourseConceptCatalog, useCourseScopedConcepts } from '../../hooks/useConceptCatalog';
+import { resolveDraftConcepts } from '../../utils/concept-mapping';
+import { ConceptPicker } from './ConceptPicker';
 
 /* ============================================================================
  * 1. AI RAG Question Generator Modal (POST /questions/generate-ai + /batch)
  * ==========================================================================*/
 interface AiGenerateModalProps {
   isOpen: boolean;
-  concepts: QuestionConcept[];
   courses: BankCourseOption[];
   defaultCourseId?: string;
   defaultClassId?: string;
@@ -28,7 +28,6 @@ interface AiGenerateModalProps {
 
 export function AiGenerateQuestionsModal({
   isOpen,
-  concepts,
   courses,
   defaultCourseId,
   defaultClassId,
@@ -41,8 +40,14 @@ export function AiGenerateQuestionsModal({
   const [difficultyLevel, setDifficultyLevel] = useState<'EASY' | 'MEDIUM' | 'HARD'>('MEDIUM');
   const [count, setCount] = useState(5);
   const [courseId, setCourseId] = useState(defaultCourseId && defaultCourseId !== 'ALL' ? defaultCourseId : '');
-  const [selectedConceptIds, setSelectedConceptIds] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<BankQuestionItem[]>([]);
+  const [selectedConcepts, setSelectedConcepts] = useCourseScopedConcepts(courseId);
+  // A class only scopes the catalog of its own courses.
+  const catalogClassId = courses.some((c) => c.id === courseId) ? defaultClassId : undefined;
+  const catalog = useCourseConceptCatalog(courseId, catalogClassId);
+  const tConcept = useTranslations('mastery.conceptPicker');
+  const draftTags = (draft: BankQuestionItem) =>
+    courseId ? resolveDraftConcepts(draft.concepts, selectedConcepts, catalog.data ?? []) : [];
 
   const generateMutation = useGenerateQuestionsAi();
   const batchSaveMutation = useBatchCreateQuestions();
@@ -59,7 +64,8 @@ export function AiGenerateQuestionsModal({
       count,
       courseId,
       classId: defaultClassId && defaultClassId !== 'ALL' ? defaultClassId : '',
-      conceptIds: selectedConceptIds,
+      // The generation request takes canonical codes; saved questions send `concepts`.
+      conceptIds: selectedConcepts.map((item) => item.conceptId),
     });
     setDrafts(res);
   };
@@ -68,12 +74,12 @@ export function AiGenerateQuestionsModal({
     if (drafts.length === 0) return;
     await batchSaveMutation.mutateAsync(
       drafts.map((d) => ({
+        ...(draftTags(d).length > 0 ? { concepts: draftTags(d) } : {}),
         content: d.content,
         questionType: d.questionType,
         difficultyLevel: d.difficultyLevel,
         bloomLevel: d.bloomLevel ?? 'UNDERSTAND',
         explanation: d.explanation ?? '',
-        conceptIds: d.conceptIds.length > 0 ? d.conceptIds : selectedConceptIds,
         answers: d.answers.map((a) => ({
           content: a.content,
           isCorrect: Boolean(a.isCorrect),
@@ -169,31 +175,12 @@ export function AiGenerateQuestionsModal({
             </select>
           </div>
 
-          {concepts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-              {concepts.slice(0, 20).map((c) => {
-                const active = selectedConceptIds.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() =>
-                      setSelectedConceptIds((prev) =>
-                        active ? prev.filter((id) => id !== c.id) : [...prev, c.id]
-                      )
-                    }
-                    className={`rounded-full px-3 py-1 text-xs font-medium ${
-                      active
-                        ? 'bg-[#0B57D0] text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]'
-                        : 'bg-[#F0F4F9] dark:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5]'
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <ConceptPicker
+            courseId={courseId}
+            classId={catalogClassId}
+            selected={selectedConcepts}
+            onChange={setSelectedConcepts}
+          />
 
           <div className="flex justify-end">
             <button
@@ -216,7 +203,8 @@ export function AiGenerateQuestionsModal({
               </h3>
               <button
                 type="button"
-                disabled={batchSaveMutation.isPending}
+                // Saving before the catalog arrives would silently drop the tags.
+                disabled={batchSaveMutation.isPending || catalog.isFetching}
                 onClick={handleSaveAll}
                 className="rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2 text-sm font-medium text-white dark:text-[#062E6F]"
               >
@@ -250,6 +238,11 @@ export function AiGenerateQuestionsModal({
                         .join('; ') || 'Chưa đánh dấu'}
                     </p>
                   )}
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">
+                    {draftTags(q).length > 0
+                      ? tConcept('draftTags', { names: draftTags(q).map((item) => item.name).join(', ') })
+                      : tConcept('draftUntagged')}
+                  </p>
                 </div>
               ))}
             </div>
@@ -367,96 +360,82 @@ export function ImportQuestionsModal({
 }
 
 /* ============================================================================
- * 3. Question Concepts Modal (GET/POST/DELETE /question-concepts)
+ * 3. Course concept catalog (read only)
  * ==========================================================================*/
 interface ConceptManagerModalProps {
   isOpen: boolean;
-  concepts: QuestionConcept[];
+  courses: BankCourseOption[];
+  defaultCourseId?: string;
+  defaultClassId?: string;
   onClose: () => void;
 }
 
 export function ConceptManagerModal({
   isOpen,
-  concepts,
+  courses,
+  defaultCourseId,
+  defaultClassId,
   onClose,
 }: ConceptManagerModalProps) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const createConceptMutation = useCreateQuestionConcept();
-  const deleteConceptMutation = useDeleteQuestionConcept();
+  const t = useTranslations('mastery.conceptPicker');
+  const [chosenCourseId, setChosenCourseId] = useState('');
+  const courseId =
+    chosenCourseId || (defaultCourseId && defaultCourseId !== 'ALL' ? defaultCourseId : '');
+  const catalog = useCourseConceptCatalog(
+    isOpen ? courseId : '',
+    courses.some((c) => c.id === courseId) ? defaultClassId : undefined
+  );
 
   if (!isOpen) return null;
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    await createConceptMutation.mutateAsync({
-      name: name.trim(),
-      description: description.trim(),
-    });
-    setName('');
-    setDescription('');
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-      <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#1E1F20] p-6 shadow-xl space-y-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
-            Quản lý Khái niệm Tri thức
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C]"
-          >
-            <span className="material-symbols-outlined">close</span>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('managerTitle')}
+        className="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl bg-surface p-6 text-foreground shadow-xl space-y-4"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-medium">{t('managerTitle')}</h2>
+          <button type="button" onClick={onClose} aria-label={t('close')} className="rounded-full p-2 hover:bg-surface-hover">
+            <span aria-hidden="true" className="material-symbols-outlined">close</span>
           </button>
         </div>
-
-        <form onSubmit={handleCreate} className="flex flex-col sm:flex-row gap-2.5">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Tên khái niệm mới..."
-            className="flex-1 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] px-4 py-2 text-sm text-[#1F1F1F] dark:text-[#E3E3E3] focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!name.trim() || createConceptMutation.isPending}
-            className="rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2 text-sm font-medium text-white dark:text-[#062E6F] disabled:opacity-50"
-          >
-            {createConceptMutation.isPending ? 'Đang thêm...' : 'Thêm'}
-          </button>
-        </form>
-
-        <div className="space-y-2 max-h-72 overflow-y-auto">
-          {concepts.length === 0 ? (
-            <p className="text-sm text-[#444746] dark:text-[#C4C7C5] text-center py-6">
-              Chưa có khái niệm nào.
-            </p>
-          ) : (
-            concepts.map((c) => (
-              <div
-                key={c.id}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] px-4 py-2.5"
-              >
-                <span className="text-sm font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
-                  {c.name}
-                </span>
-                <button
-                  type="button"
-                  disabled={deleteConceptMutation.isPending}
-                  onClick={() => deleteConceptMutation.mutate(c.id)}
-                  className="rounded-full p-1.5 text-[#B3261E] dark:text-[#F2B8B5] hover:bg-[#F9DEDC]/50"
-                >
-                  <span className="material-symbols-outlined text-[18px]">delete</span>
-                </button>
-              </div>
-            ))
-          )}
-        </div>
+        <p className="text-sm text-muted-foreground">{t('managerDescription')}</p>
+        <select
+          value={courseId}
+          onChange={(e) => setChosenCourseId(e.target.value)}
+          aria-label={t('pickCourse')}
+          className="w-full rounded-full bg-background px-4 py-2 text-sm"
+        >
+          <option value="">{t('pickCourse')}</option>
+          {courses.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.code ? `${c.code} · ${c.title}` : c.title}
+            </option>
+          ))}
+        </select>
+        {!courseId ? null : catalog.isPending ? (
+          <p role="status" className="text-sm">{t('loading')}</p>
+        ) : catalog.isError ? (
+          <p role="alert" className="text-sm">
+            {t('loadError')}{' '}
+            <button type="button" className="font-semibold underline" onClick={() => void catalog.refetch()}>
+              {t('retry')}
+            </button>
+          </p>
+        ) : catalog.data.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        ) : (
+          <ul className="space-y-1">
+            {catalog.data.map((concept) => (
+              <li key={concept.canonicalCode} className="rounded-2xl bg-background px-4 py-2 text-sm">
+                {concept.label}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

@@ -4,7 +4,23 @@ import {
   DifficultyLevelEnum,
   QuestionTypeEnum,
   answerOptionSchema,
+  conceptMappingSchema,
 } from './quiz.schema';
+
+export { conceptMappingSchema, type ConceptMapping } from './quiz.schema';
+
+/** One entry of the course concept catalog (`/courses/{courseId}/assessment-concepts`). */
+export const courseConceptOptionSchema = z.object({
+  canonicalCode: z.string(),
+  label: z.string(),
+});
+
+export type CourseConceptOption = z.infer<typeof courseConceptOptionSchema>;
+
+export const courseConceptCatalogSchema = z.object({
+  courseId: z.string().nullish(),
+  concepts: z.array(courseConceptOptionSchema),
+});
 
 export const questionSourceTypeEnum = z.enum(['MANUAL', 'AI_GENERATED', 'IMPORTED']);
 export type QuestionSourceType = z.infer<typeof questionSourceTypeEnum>;
@@ -22,16 +38,6 @@ export const questionConceptSchema = z.object({
 });
 
 export type QuestionConcept = z.infer<typeof questionConceptSchema>;
-
-export const questionConceptRequestSchema = z.object({
-  conceptId: z.string().optional(),
-  name: z.string().min(1, 'Tên khái niệm không được để trống'),
-  description: z.string().optional().default(''),
-  code: z.string().optional(),
-  courseId: z.string().optional().nullable(),
-});
-
-export type QuestionConceptRequest = z.infer<typeof questionConceptRequestSchema>;
 
 export const questionStatsSchema = z.object({
   attemptCount: z.number().optional().nullable(),
@@ -58,7 +64,8 @@ export const bankQuestionItemSchema = z.object({
   tags: z.array(z.string()).default([]),
   answers: z.array(answerOptionSchema).default([]),
   conceptIds: z.array(z.string()).default([]),
-  concepts: z.array(questionConceptSchema).optional().default([]),
+  concepts: z.array(conceptMappingSchema).optional().default([]),
+  allowPractice: z.boolean().nullish(),
   stats: questionStatsSchema.optional().nullable(),
   correctRate: z.number().optional().nullable(),
   discriminationIndex: z.number().optional().nullable(),
@@ -104,7 +111,6 @@ export const questionEditorFormSchema = z.object({
   ploId: z.string().optional().default(''),
   courseId: z.string().optional().default(''),
   tagsText: z.string().optional().default(''),
-  conceptIds: z.array(z.string()).default([]),
   answers: z
     .array(
       z.object({

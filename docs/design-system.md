@@ -73,6 +73,9 @@
 - **Dashboards:** KPI cards (Pure White or `#1E1F20` with generous padding `p-6`) + 1–2 charts. Remove unnecessary nested boxes.
 - **Knowledge Graph / Insights:** Use flat text properties separated by middle dots (`•`) instead of boxed badges for simple specs (e.g., `5 phút • Khó • 4 câu`).
 
+- **Mastery levels** (`features/mastery/utils/mastery-level.ts`): never color alone, always icon + value. `NOT_STARTED` muted + hatching + `radio_button_unchecked`; `WEAK` destructive + `error`; `DEVELOPING` warning + `trending_up`; `PROFICIENT` success + `check_circle`; `MASTERED` teal (palette, no token) + `workspace_premium`. Fading memory adds a dashed amber outline.
+- **Icon sizes:** `globals.css` fixes `.material-symbols-outlined` at 24px after the utilities, so a smaller size needs the important modifier (`!text-[14px]`).
+
 ## 7. Dark Mode & Accessibility
 - Every component verified in light and dark; no scattered `dark:` classes.
 - Contrast WCAG AA using standard token pairs; focus rings visible (`ring-2 ring-primary/50`).
