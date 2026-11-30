@@ -23,6 +23,7 @@ export function ClassworkWorkspace({
   view,
 }: ClassworkWorkspaceProps) {
   const t = useTranslations('classworkFlow');
+  const tExtras = useTranslations('assignments.extras');
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -59,8 +60,8 @@ export function ClassworkWorkspace({
       <div className="rounded-3xl bg-white dark:bg-[#1E1F20] p-10 shadow-sm dark:shadow-none">
         <EmptyState
           icon="menu_book"
-          title="Lớp học chưa có môn học nào"
-          description="Hãy gắn ít nhất một môn học cho lớp để bắt đầu giao bài tập, quiz, bài kiểm tra và theo dõi bảng điểm."
+          title={tExtras('noSubjectsTitle')}
+          description={tExtras('noSubjectsDesc')}
           action={
             <button
               type="button"
@@ -71,7 +72,7 @@ export function ClassworkWorkspace({
               }}
               className="rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2.5 text-sm font-medium text-white dark:text-[#062E6F]"
             >
-              Đến tab Môn học
+              {tExtras('goToSubjectsTabBtn')}
             </button>
           }
         />
@@ -91,12 +92,12 @@ export function ClassworkWorkspace({
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
-              {view === 'gradebook' ? 'Bảng điểm theo môn học' : 'Bài tập & Kiểm tra trên lớp'}
+              {view === 'gradebook' ? tExtras('gradebookTitle') : tExtras('classworkTitle')}
             </h2>
             <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">
               {courseId
-                ? 'Chọn lớp học đang giảng dạy môn này'
-                : 'Chọn môn học trong lớp để xem và giao nội dung'}
+                ? tExtras('selectClassTeachingSubject')
+                : tExtras('selectSubjectInClass')}
             </p>
           </div>
         </div>
@@ -173,7 +174,7 @@ export function ClassworkWorkspace({
           <EmptyState
             icon="school"
             title={t('chooseScope')}
-            description="Vui lòng chọn lớp học hoặc môn học hợp lệ ở bộ lọc phía trên."
+            description={tExtras('selectValidClassOrSubject')}
           />
         </div>
       ) : null}

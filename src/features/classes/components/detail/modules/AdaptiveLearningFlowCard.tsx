@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export interface AdaptiveLearningFlowCardProps {
   onSendAutoReminder: () => void;
 }
 
 export function AdaptiveLearningFlowCard({ onSendAutoReminder }: AdaptiveLearningFlowCardProps) {
+  const t = useTranslations('classes.detail.modulesTab.learningFlow');
   const [learningFlow, setLearningFlow] = useState<'sequential' | 'guided'>('sequential');
 
   return (
@@ -17,10 +19,10 @@ export function AdaptiveLearningFlowCard({ onSendAutoReminder }: AdaptiveLearnin
           <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[20px]">
             alt_route
           </span>
-          <h4 className="text-sm font-semibold">Cấu hình Lộ trình học</h4>
+          <h4 className="text-sm font-semibold">{t('title')}</h4>
         </div>
         <span className="px-2.5 py-0.5 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] text-[11px] font-semibold border-none">
-          Tự động hóa
+          {t('badge')}
         </span>
       </div>
 
@@ -42,10 +44,10 @@ export function AdaptiveLearningFlowCard({ onSendAutoReminder }: AdaptiveLearnin
           />
           <div>
             <p className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-              Học theo Tiến độ Tuần tự (Sequential)
+              {t('sequentialTitle')}
             </p>
             <p className="text-[11px] text-gray-500 dark:text-[#8E918F] mt-0.5 leading-relaxed">
-              Học viên buộc phải hoàn thành bài trước và đạt điểm điều kiện mới mở bài kế tiếp.
+              {t('sequentialDesc')}
             </p>
           </div>
         </label>
@@ -66,10 +68,10 @@ export function AdaptiveLearningFlowCard({ onSendAutoReminder }: AdaptiveLearnin
           />
           <div>
             <p className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-              Mở Tự do có kiểm soát (Guided Open)
+              {t('guidedTitle')}
             </p>
             <p className="text-[11px] text-gray-500 dark:text-[#8E918F] mt-0.5 leading-relaxed">
-              Sinh viên được xem trước tài liệu, chỉ khóa đối với các bài Quiz và Bài tập nộp điểm.
+              {t('guidedDesc')}
             </p>
           </div>
         </label>
@@ -82,17 +84,17 @@ export function AdaptiveLearningFlowCard({ onSendAutoReminder }: AdaptiveLearnin
         </span>
         <div className="text-xs space-y-1">
           <p className="font-semibold text-amber-900 dark:text-[#FFB784]">
-            Cảnh báo Trở ngại Nhận thức:
+            {t('alertTitle')}
           </p>
           <p className="text-[11px] text-amber-800 dark:text-[#FFB784] leading-relaxed">
-            Có <strong className="font-semibold text-rose-600 dark:text-[#F28B82]">6 học viên</strong> đang kẹt tại Bài 3.2 hơn 4 ngày do chưa hoàn thành mô phỏng Bắt tay 3 bước.
+            {t('alertBodyBefore')} <strong className="font-semibold text-rose-600 dark:text-[#F28B82]">{t('alertBodyCount')}</strong> {t('alertBodyAfter')}
           </p>
           <button
             type="button"
             onClick={onSendAutoReminder}
             className="text-blue-600 dark:text-[#A8C7FA] font-semibold hover:underline inline-flex items-center gap-1 text-[11px] pt-1 cursor-pointer border-none bg-transparent"
           >
-            <span>Gửi nhắc nhở tự động qua Email &amp; Chatbot</span>
+            <span>{t('sendReminderBtn')}</span>
             <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
           </button>
         </div>

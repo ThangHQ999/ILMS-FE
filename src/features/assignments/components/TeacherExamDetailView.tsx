@@ -72,7 +72,24 @@ export function TeacherExamDetailView({
 }: TeacherExamDetailViewProps) {
   const router = useRouter();
   const t = useTranslations('assessmentPlayer');
+  const tDetail = useTranslations('assignments.teacherExamDetail');
   const cache = useQueryClient();
+
+  const getLocalizedExamType = (type?: string): string => {
+    switch (type) {
+      case 'QUIZ':
+        return 'Quiz';
+      case 'MIDTERM':
+        return tDetail('typeMidterm');
+      case 'FINAL':
+        return tDetail('typeFinal');
+      case 'CONTEST':
+      case 'COMPETITION':
+        return tDetail('typeContest');
+      default:
+        return type || tDetail('typeDefault');
+    }
+  };
 
   // Queries
   const {
@@ -196,12 +213,12 @@ export function TeacherExamDetailView({
       if (!(await coverageGate.allowPublish(scope))) return;
       publishMutation.mutate(undefined, {
         onSuccess: () => {
-          onToast?.('Đã công bố bài thi thành công!');
+          onToast?.(tDetail('toastPublished'));
           refetchExam();
           refetchQuestions();
         },
         onError: (err: unknown) => {
-          const msg = (err as Error)?.message || 'Không thể công bố bài thi.';
+          const msg = (err as Error)?.message || tDetail('errPublish');
           onToast?.(msg);
         },
       });
@@ -212,12 +229,12 @@ export function TeacherExamDetailView({
     unpublishMutation.mutate(undefined, {
       onSuccess: () => {
         setIsUnpublishModalOpen(false);
-        onToast?.('Đã thu hồi công bố bài thi thành công!');
+        onToast?.(tDetail('toastUnpublished'));
         refetchExam();
         refetchQuestions();
       },
       onError: (err: unknown) => {
-        const msg = (err as Error)?.message || 'Không thể thu hồi công bố.';
+        const msg = (err as Error)?.message || tDetail('errUnpublish');
         onToast?.(msg);
       },
     });
@@ -247,16 +264,16 @@ export function TeacherExamDetailView({
   const validateAddScore = (val: string): boolean => {
     const num = parseFloat(val);
     if (!val || isNaN(num) || num <= 0) {
-      setAddScoreError('Điểm phải lớn hơn 0.');
+      setAddScoreError(tDetail('errScoreGt0'));
       return false;
     }
     if (num > 999.99) {
-      setAddScoreError('Điểm tối đa là 999.99.');
+      setAddScoreError(tDetail('errScoreMax'));
       return false;
     }
     const parts = val.split('.');
     if (parts[1] && parts[1].length > 2) {
-      setAddScoreError('Điểm tối đa 2 chữ số thập phân.');
+      setAddScoreError(tDetail('errScoreDecimals'));
       return false;
     }
     setAddScoreError(null);
@@ -296,14 +313,14 @@ export function TeacherExamDetailView({
     if (successCount === totalToProcess) {
       setSelectedQuestionIds([]);
       setIsAddModalOpen(false);
-      onToast?.(`Đã thêm thành công ${successCount} câu hỏi vào đề thi!`);
+      onToast?.(tDetail('toastAddedQuestions', { count: successCount }));
     } else if (successCount > 0) {
       setSelectedQuestionIds(remainingIds);
-      const msg = `Đã thêm ${successCount}/${totalToProcess} câu. Vui lòng thử lại các câu chưa thêm.`;
+      const msg = tDetail('errPartialAdd', { success: successCount, total: totalToProcess });
       setAddProgressMessage(msg);
       onToast?.(msg);
     } else {
-      const msg = `Không thể thêm câu hỏi. Vui lòng thử lại.`;
+      const msg = tDetail('errAddQuestions');
       setAddProgressMessage(msg);
       onToast?.(msg);
     }
@@ -353,13 +370,13 @@ export function TeacherExamDetailView({
     setEditScore(val);
     const num = parseFloat(val);
     if (!val || isNaN(num) || num <= 0) {
-      setEditScoreError('Điểm phải lớn hơn 0.');
+      setEditScoreError(tDetail('errScoreGt0'));
     } else if (num > 999.99) {
-      setEditScoreError('Điểm tối đa là 999.99.');
+      setEditScoreError(tDetail('errScoreMax'));
     } else {
       const parts = val.split('.');
       if (parts[1] && parts[1].length > 2) {
-        setEditScoreError('Tối đa 2 số thập phân.');
+        setEditScoreError(tDetail('errScoreDecimals'));
       } else {
         setEditScoreError(null);
       }
@@ -372,7 +389,7 @@ export function TeacherExamDetailView({
     const isInt = /^\d+$/.test(trimmed);
     const num = Number(trimmed);
     if (!trimmed || !isInt || num < 1 || num > questions.length) {
-      setEditOrderError(`Thứ tự phải là số nguyên từ 1 đến ${questions.length}.`);
+      setEditOrderError(tDetail('errOrderRange', { max: questions.length }));
     } else {
       setEditOrderError(null);
     }
@@ -392,12 +409,12 @@ export function TeacherExamDetailView({
       {
         onSuccess: () => {
           setIsEditModalOpen(false);
-          onToast?.('Đã cập nhật câu hỏi!');
+          onToast?.(tDetail('toastUpdatedQuestion'));
           refetchExam();
           refetchQuestions();
         },
         onError: (err: unknown) => {
-          const msg = (err as Error)?.message || 'Không thể cập nhật câu hỏi.';
+          const msg = (err as Error)?.message || tDetail('errUpdateQuestion');
           onToast?.(msg);
         },
       }
@@ -417,12 +434,12 @@ export function TeacherExamDetailView({
       onSuccess: () => {
         setIsRemoveModalOpen(false);
         setQuestionToRemove(null);
-        onToast?.('Đã gỡ câu hỏi khỏi bài thi!');
+        onToast?.(tDetail('toastRemovedQuestion'));
         refetchExam();
         refetchQuestions();
       },
       onError: (err: unknown) => {
-        const msg = (err as Error)?.message || 'Không thể gỡ câu hỏi.';
+        const msg = (err as Error)?.message || tDetail('errRemoveQuestion');
         onToast?.(msg);
       },
     });
@@ -444,14 +461,14 @@ export function TeacherExamDetailView({
         <div className="p-8 rounded-3xl bg-red-50 dark:bg-red-950/40 border-2 border-red-200 dark:border-red-900 text-center space-y-3">
           <span className="material-symbols-outlined text-4xl text-red-600">error</span>
           <h3 className="text-base font-semibold text-red-900 dark:text-red-200">
-            Không thể tải thông tin bài thi
+            {tDetail('loadErrorTitle')}
           </h3>
           <button
             type="button"
             onClick={() => refetchExam()}
             className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold cursor-pointer"
           >
-            Thử lại
+            {tDetail('retryBtn')}
           </button>
         </div>
       </div>
@@ -482,17 +499,17 @@ export function TeacherExamDetailView({
               {exam.status === 'OPENING' ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                  Đang mở
+                  {tDetail('statusOpen')}
                 </span>
               ) : exam.status === 'CLOSED' ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                  Đã đóng
+                  {tDetail('statusClosed')}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-xs font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-sky-600" />
-                  Sắp mở
+                  {tDetail('statusUpcoming')}
                 </span>
               )}
 
@@ -512,7 +529,7 @@ export function TeacherExamDetailView({
                   }`}
                 />
                 <span id="label-published-state">
-                  {isPublished ? 'Đã công bố' : 'Chưa công bố'}
+                  {isPublished ? tDetail('publishedBadge') : tDetail('draftBadge')}
                 </span>
               </span>
             </div>
@@ -528,7 +545,7 @@ export function TeacherExamDetailView({
               <span className="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400">
                 edit
               </span>
-              <span>Sửa bài thi</span>
+              <span>{tDetail('editExamBtn')}</span>
             </button>
 
             {/* NÚT CHUYỂN TRẠNG THÁI THU HỒI / CÔNG BỐ */}
@@ -549,10 +566,10 @@ export function TeacherExamDetailView({
               onClick={handlePublishClick}
               title={
                 isPublished
-                  ? 'Thu hồi công bố đề thi'
+                  ? tDetail('unpublishTitle')
                   : isScoreValid
-                  ? 'Công bố bài thi cho học viên'
-                  : `Tổng điểm các câu hỏi phải bằng ${formatScore(maxExamScore)} điểm để công bố bài thi`
+                  ? tDetail('publishTitle')
+                  : tDetail('publishDisabledTitle', { score: formatScore(maxExamScore) })
               }
               className={`px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all shadow-xs border-2 cursor-pointer ${
                 isPublished
@@ -566,7 +583,7 @@ export function TeacherExamDetailView({
                 {isPublished ? 'unpublished' : 'publish'}
               </span>
               <span id="toggle-publish-text">
-                {isPublished ? 'Thu hồi công bố' : 'Công bố bài thi'}
+                {isPublished ? tDetail('unpublishBtn') : tDetail('publishBtn')}
               </span>
             </button>
           </div>
@@ -578,39 +595,39 @@ export function TeacherExamDetailView({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             <div className="space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Môn học
+                {tDetail('courseLabel')}
               </span>
               <p className="text-base text-slate-900 dark:text-slate-100 font-semibold truncate">
                 {exam.courseName
                   ? `${exam.courseName}${exam.courseCode ? ` (${exam.courseCode})` : ''}`
-                  : 'Mạng máy tính (CS-202)'}
+                  : tDetail('courseFallback')}
               </p>
             </div>
 
             <div className="space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Loại bài thi
+                {tDetail('examTypeLabel')}
               </span>
               <p className="text-base text-slate-900 dark:text-slate-100 font-semibold">
-                {getExamTypeLabel(exam.examType)}
+                {getLocalizedExamType(exam.examType)}
               </p>
             </div>
 
             <div className="space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Thời lượng
+                {tDetail('durationLabel')}
               </span>
               <p className="text-base text-slate-900 dark:text-slate-100 font-semibold flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[18px] text-blue-600 dark:text-blue-400">
                   timer
                 </span>
-                <span>{exam.durationMinutes || 60} phút</span>
+                <span>{tDetail('durationVal', { minutes: exam.durationMinutes || 60 })}</span>
               </p>
             </div>
 
             <div className="space-y-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Điểm tối đa
+                {tDetail('maxScoreLabel')}
               </span>
               <div>
                 <span
@@ -618,7 +635,7 @@ export function TeacherExamDetailView({
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-bold text-sm"
                 >
                   <span className="material-symbols-outlined text-[16px]">military_tech</span>
-                  <span>{formatScore(maxExamScore)} điểm</span>
+                  <span>{tDetail('pointsVal', { score: formatScore(maxExamScore) })}</span>
                 </span>
               </div>
             </div>
@@ -632,7 +649,7 @@ export function TeacherExamDetailView({
               </div>
               <div>
                 <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider block">
-                  Mở:
+                  {tDetail('opensLabel')}
                 </span>
                 <p className="text-sm font-mono font-medium text-slate-800 dark:text-slate-200">
                   {formatExamDateTime(exam.startTime)}
@@ -646,7 +663,7 @@ export function TeacherExamDetailView({
               </div>
               <div>
                 <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block">
-                  Đóng:
+                  {tDetail('closesLabel')}
                 </span>
                 <p className="text-sm font-mono font-medium text-slate-800 dark:text-slate-200">
                   {formatExamDateTime(exam.endTime)}
@@ -659,7 +676,7 @@ export function TeacherExamDetailView({
           {exam.description && exam.description.trim() ? (
             <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
               <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block mb-1.5 tracking-wider">
-                Mô tả bài thi
+                {tDetail('descriptionLabel')}
               </span>
               <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                 {exam.description}
@@ -675,13 +692,13 @@ export function TeacherExamDetailView({
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-3">
                 <h2 className="font-display text-xl text-slate-900 dark:text-slate-100 font-bold">
-                  Câu hỏi trong bài thi
+                  {tDetail('questionsSectionTitle')}
                 </h2>
                 <span
                   id="total-questions-badge"
                   className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300"
                 >
-                  {totalItems} câu hỏi
+                  {tDetail('questionCountBadge', { count: totalItems })}
                 </span>
               </div>
 
@@ -697,7 +714,7 @@ export function TeacherExamDetailView({
                 }`}
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
-                <span>Thêm câu hỏi</span>
+                <span>{tDetail('addQuestionBtn')}</span>
               </button>
             </div>
 
@@ -718,10 +735,10 @@ export function TeacherExamDetailView({
               </span>
               <span id="score-validation-text">
                 {totalItems === 0
-                  ? 'Bài thi chưa có câu hỏi nào, không thể công bố.'
+                  ? tDetail('noQuestionsHint')
                   : isScoreValid
-                  ? `Tổng điểm câu hỏi ${formatScore(totalAssignedScore)} / ${formatScore(maxExamScore)} điểm. Đã khớp điểm tối đa để công bố.`
-                  : `Tổng điểm câu hỏi ${formatScore(totalAssignedScore)} / ${formatScore(maxExamScore)} điểm. Cần khớp điểm tối đa để công bố.`}
+                  ? tDetail('scoreMatchedHint', { assigned: formatScore(totalAssignedScore), max: formatScore(maxExamScore) })
+                  : tDetail('scoreMismatchHint', { assigned: formatScore(totalAssignedScore), max: formatScore(maxExamScore) })}
               </span>
             </div>
           </div>
@@ -737,9 +754,9 @@ export function TeacherExamDetailView({
               </span>
               <div className="min-w-0 text-sm">
                 <strong className="font-semibold">
-                  Thu hồi công bố trước giờ mở để chỉnh sửa câu hỏi.
+                  {tDetail('publishedLockedBeforeOpen')}
                 </strong>{' '}
-                Bài thi đang ở trạng thái công bố, hãy thu hồi để thêm mới, sửa điểm hoặc gỡ câu hỏi.
+                {tDetail('publishedLockedHint')}
               </div>
             </div>
           )}
@@ -749,23 +766,23 @@ export function TeacherExamDetailView({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">
-                  <th className="w-20 px-4 py-3.5 text-center">STT</th>
-                  <th className="px-4 py-3.5 text-left">Nội dung câu hỏi</th>
-                  <th className="w-32 px-4 py-3.5 text-center">Điểm</th>
-                  <th className="w-36 px-4 py-3.5 text-right">Thao tác</th>
+                  <th className="w-20 px-4 py-3.5 text-center">#</th>
+                  <th className="px-4 py-3.5 text-left">{tDetail('colQuestionContent')}</th>
+                  <th className="w-32 px-4 py-3.5 text-center">{tDetail('colScore')}</th>
+                  <th className="w-36 px-4 py-3.5 text-right">{tDetail('colActions')}</th>
                 </tr>
               </thead>
               <tbody className="text-sm divide-y divide-slate-100 dark:divide-slate-800/80" id="question-table-body">
                 {isLoadingQuestions ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                      Đang tải danh sách câu hỏi...
+                      {tDetail('loadingQuestions')}
                     </td>
                   </tr>
                 ) : pagedQuestions.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center text-slate-500 text-sm">
-                      Chưa có câu hỏi nào trong đề thi. Vui lòng bấm <strong>Thêm câu hỏi</strong> để bổ sung.
+                      {tDetail('emptyQuestionsPrefix')} <strong>{tDetail('addQuestionBtn')}</strong> {tDetail('emptyQuestionsSuffix')}
                     </td>
                   </tr>
                 ) : (
@@ -786,7 +803,7 @@ export function TeacherExamDetailView({
                             </p>
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="px-2 py-0.5 rounded text-[11px] bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold">
-                                {q.type || q.questionType || 'Trắc nghiệm 1 đáp án'}
+                                {q.type || q.questionType || tDetail('defaultQuestionType')}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
@@ -800,16 +817,16 @@ export function TeacherExamDetailView({
                               >
                                 {q.level ||
                                   (q.difficultyLevel === 'HARD'
-                                    ? 'Khó'
+                                    ? tDetail('diffHard')
                                     : q.difficultyLevel === 'MEDIUM'
-                                    ? 'Trung bình'
-                                    : 'Dễ')}
+                                    ? tDetail('diffMedium')
+                                    : tDetail('diffEasy'))}
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-center whitespace-nowrap font-bold text-slate-900 dark:text-slate-100 text-sm">
-                          {formatScore(q.score)} điểm
+                          {tDetail('pointsVal', { score: formatScore(q.score) })}
                         </td>
                         <td className="px-4 py-3.5 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-2">
@@ -818,7 +835,7 @@ export function TeacherExamDetailView({
                               type="button"
                               disabled={!canEditQuestions}
                               onClick={() => openEditModal(q)}
-                              title="Sửa điểm/vị trí"
+                              title={tDetail('editQuestionTitle')}
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border transition-colors ${
                                 canEditQuestions
                                   ? 'text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 border-blue-200/80 dark:border-blue-800 cursor-pointer'
@@ -826,14 +843,14 @@ export function TeacherExamDetailView({
                               }`}
                             >
                               <span className="material-symbols-outlined text-[16px]">edit</span>
-                              <span>Sửa</span>
+                              <span>{tDetail('editBtn')}</span>
                             </button>
                             <button
                               id={`btn-remove-${idx}`}
                               type="button"
                               disabled={!canEditQuestions}
                               onClick={() => openRemoveModal(q)}
-                              title="Gỡ khỏi đề"
+                              title={tDetail('removeQuestionTitle')}
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border transition-colors ${
                                 canEditQuestions
                                   ? 'text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900 cursor-pointer'
@@ -841,7 +858,7 @@ export function TeacherExamDetailView({
                               }`}
                             >
                               <span className="material-symbols-outlined text-[16px]">delete</span>
-                              <span>Gỡ</span>
+                              <span>{tDetail('removeBtn')}</span>
                             </button>
                           </div>
                         </td>
@@ -857,11 +874,11 @@ export function TeacherExamDetailView({
           <div className="md:hidden space-y-3" id="question-cards-mobile">
             {isLoadingQuestions ? (
               <div className="p-6 text-center text-slate-500 text-sm">
-                Đang tải danh sách câu hỏi...
+                {tDetail('loadingQuestions')}
               </div>
             ) : pagedQuestions.length === 0 ? (
               <div className="p-6 text-center text-slate-500 text-sm">
-                Chưa có câu hỏi nào trong đề thi. Vui lòng bấm <strong>Thêm câu hỏi</strong> để bổ sung.
+                {tDetail('emptyQuestionsPrefix')} <strong>{tDetail('addQuestionBtn')}</strong> {tDetail('emptyQuestionsSuffix')}
               </div>
             ) : (
               pagedQuestions.map((q, idx) => {
@@ -876,7 +893,7 @@ export function TeacherExamDetailView({
                         #{orderNum}
                       </span>
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800">
-                        {formatScore(q.score)} điểm
+                        {tDetail('pointsVal', { score: formatScore(q.score) })}
                       </span>
                     </div>
 
@@ -886,7 +903,7 @@ export function TeacherExamDetailView({
 
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded text-[11px] bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold">
-                        {q.type || q.questionType || 'Trắc nghiệm 1 đáp án'}
+                        {q.type || q.questionType || tDetail('defaultQuestionType')}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
@@ -900,10 +917,10 @@ export function TeacherExamDetailView({
                       >
                         {q.level ||
                           (q.difficultyLevel === 'HARD'
-                            ? 'Khó'
+                            ? tDetail('diffHard')
                             : q.difficultyLevel === 'MEDIUM'
-                            ? 'Trung bình'
-                            : 'Dễ')}
+                            ? tDetail('diffMedium')
+                            : tDetail('diffEasy'))}
                       </span>
                     </div>
 
@@ -919,7 +936,7 @@ export function TeacherExamDetailView({
                         }`}
                       >
                         <span className="material-symbols-outlined text-[16px]">edit</span>
-                        <span>Sửa</span>
+                        <span>{tDetail('editBtn')}</span>
                       </button>
                       <button
                         type="button"
@@ -932,7 +949,7 @@ export function TeacherExamDetailView({
                         }`}
                       >
                         <span className="material-symbols-outlined text-[16px]">delete</span>
-                        <span>Gỡ</span>
+                        <span>{tDetail('removeBtn')}</span>
                       </button>
                     </div>
                   </div>
@@ -945,8 +962,8 @@ export function TeacherExamDetailView({
           <div className="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800 gap-4 text-xs sm:text-sm text-slate-500">
             <p id="pagination-info">
               {totalItems === 0
-                ? 'Hiển thị 0 trong số 0 câu hỏi'
-                : `Hiển thị ${startIndex + 1}–${endIndex} trong số ${totalItems} câu hỏi`}
+                ? tDetail('showingEmpty')
+                : tDetail('showingRange', { start: startIndex + 1, end: endIndex, total: totalItems })}
             </p>
             <div className="flex items-center gap-1">
               <button
@@ -956,7 +973,7 @@ export function TeacherExamDetailView({
                 onClick={() => setCurrentPage(safePage - 1)}
                 className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                Trước
+                {tDetail('prevBtn')}
               </button>
               <div className="flex items-center gap-1" id="pagination-numbers">
                 {Array.from({ length: totalPages }).map((_, pIdx) => {
@@ -984,7 +1001,7 @@ export function TeacherExamDetailView({
                 onClick={() => setCurrentPage(safePage + 1)}
                 className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                Sau
+                &rarr;
               </button>
             </div>
           </div>
@@ -999,10 +1016,10 @@ export function TeacherExamDetailView({
               <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h3 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                    Thêm câu hỏi từ ngân hàng
+                    {tDetail('bankModalTitle')}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Chọn câu hỏi thuộc môn {exam.courseName || 'Mạng máy tính'} để bổ sung vào đề thi
+                    {tDetail('bankModalSubtitle', { course: exam.courseName || tDetail('bankCourseFallback') })}
                   </p>
                 </div>
                 <button
@@ -1024,7 +1041,7 @@ export function TeacherExamDetailView({
                   type="text"
                   value={bankSearch}
                   onChange={(e) => setBankSearch(e.target.value)}
-                  placeholder="Tìm theo nội dung câu hỏi"
+                  placeholder={tDetail('bankSearchPlaceholder')}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-600/30 border-2 border-slate-200 dark:border-slate-700 transition-all"
                 />
               </div>
@@ -1032,15 +1049,15 @@ export function TeacherExamDetailView({
               {/* THANH THỐNG KÊ LỰA CHỌN */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {bankQuestions.length} câu hỏi phù hợp trong ngân hàng
+                  {tDetail('bankMatchCount', { count: bankQuestions.length })}
                 </span>
                 <span
                   id="badge-selected-count"
                   className="text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-lg border border-blue-200/80 dark:border-blue-800/80"
                 >
                   {selectedQuestionIds.length > 0
-                    ? `Đã chọn ${selectedQuestionIds.length} câu`
-                    : 'Chưa chọn câu nào'}
+                    ? tDetail('bankSelectedCount', { count: selectedQuestionIds.length })
+                    : tDetail('bankNoneSelected')}
                 </span>
               </div>
 
@@ -1051,7 +1068,7 @@ export function TeacherExamDetailView({
               >
                 {bankQuestions.length === 0 ? (
                   <div className="p-6 text-center text-slate-500 text-sm italic">
-                    Không tìm thấy câu hỏi phù hợp với từ khóa &ldquo;{bankSearch}&rdquo;.
+                    {tDetail('bankNoMatch', { search: bankSearch })}
                   </div>
                 ) : (
                   bankQuestions.map((bq) => {
@@ -1102,7 +1119,7 @@ export function TeacherExamDetailView({
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
-                              {bq.type || bq.questionType || 'Trắc nghiệm 1 đáp án'}
+                              {bq.type || bq.questionType || tDetail('defaultQuestionType')}
                             </span>
                             <span
                               className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
@@ -1116,20 +1133,20 @@ export function TeacherExamDetailView({
                             >
                               {bq.level ||
                                 (bq.difficultyLevel === 'HARD'
-                                  ? 'Khó'
+                                  ? tDetail('diffHard')
                                   : bq.difficultyLevel === 'MEDIUM'
-                                  ? 'Trung bình'
-                                  : 'Dễ')}
+                                  ? tDetail('diffMedium')
+                                  : tDetail('diffEasy'))}
                             </span>
                             {alreadyInExam && (
                               <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                                Đã có trong đề
+                                {tDetail('alreadyInExamBadge')}
                               </span>
                             )}
                             {isSelected && !alreadyInExam && (
                               <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 flex items-center gap-0.5">
                                 <span className="material-symbols-outlined text-[14px]">check</span>
-                                Đang chọn
+                                {tDetail('selectedBadge')}
                               </span>
                             )}
                           </div>
@@ -1151,7 +1168,7 @@ export function TeacherExamDetailView({
                       className="text-xs font-semibold text-slate-800 dark:text-slate-200"
                       htmlFor="modal-add-score"
                     >
-                      Điểm mỗi câu:
+                      {tDetail('scorePerQuestionLabel')}
                     </label>
                     <input
                       id="modal-add-score"
@@ -1176,14 +1193,18 @@ export function TeacherExamDetailView({
                     >
                       <span className="material-symbols-outlined text-[15px]">calculate</span>
                       <span>
-                        {selectedQuestionIds.length} câu × {Number(parseFloat(addScore) || 0).toFixed(2).replace('.', ',')} điểm = {(selectedQuestionIds.length * (parseFloat(addScore) || 0)).toFixed(2).replace('.', ',')} điểm
+                        {tDetail('scoreCalcSummary', {
+                          count: selectedQuestionIds.length,
+                          score: Number(parseFloat(addScore) || 0).toFixed(2),
+                          total: (selectedQuestionIds.length * (parseFloat(addScore) || 0)).toFixed(2),
+                        })}
                       </span>
                     </div>
                   )}
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 italic">
-                  <span>Áp dụng cùng mức điểm cho các câu đang chọn (từ 0.01 đến 999.99).</span>
+                  <span>{tDetail('scoreApplyHint')}</span>
                 </div>
 
                 {addScoreError && (
@@ -1212,7 +1233,7 @@ export function TeacherExamDetailView({
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Hủy
+                  {tDetail('cancelBtn')}
                 </button>
                 <button
                   id="btn-submit-add-question"
@@ -1230,10 +1251,10 @@ export function TeacherExamDetailView({
                   )}
                   <span>
                     {isAddingQuestions
-                      ? 'Đang thêm...'
+                      ? tDetail('addingBtn')
                       : selectedQuestionIds.length > 0
-                      ? `Thêm ${selectedQuestionIds.length} câu hỏi`
-                      : 'Thêm câu hỏi'}
+                      ? tDetail('addSelectedCountBtn', { count: selectedQuestionIds.length })
+                      : tDetail('addQuestionBtn')}
                   </span>
                 </button>
               </div>
@@ -1249,7 +1270,7 @@ export function TeacherExamDetailView({
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                 <h3 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                  Sửa câu hỏi trong đề
+                  {tDetail('editModalTitle')}
                 </h3>
                 <button
                   type="button"
@@ -1262,7 +1283,7 @@ export function TeacherExamDetailView({
 
               <div className="space-y-1.5">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                  Nội dung câu hỏi (Chỉ đọc)
+                  {tDetail('editContentLabel')}
                 </span>
                 <div
                   id="modal-edit-question-content"
@@ -1278,7 +1299,7 @@ export function TeacherExamDetailView({
                     className="text-xs font-semibold text-slate-800 dark:text-slate-200"
                     htmlFor="modal-edit-score"
                   >
-                    Điểm số
+                    {tDetail('editScoreLabel')}
                   </label>
                   <input
                     id="modal-edit-score"
@@ -1303,7 +1324,7 @@ export function TeacherExamDetailView({
                     className="text-xs font-semibold text-slate-800 dark:text-slate-200"
                     htmlFor="modal-edit-order"
                   >
-                    Thứ tự hiển thị (STT)
+                    {tDetail('editOrderLabel')}
                   </label>
                   <input
                     id="modal-edit-order"
@@ -1330,7 +1351,7 @@ export function TeacherExamDetailView({
                   onClick={() => setIsEditModalOpen(false)}
                   className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                  Hủy
+                  {tDetail('cancelBtn')}
                 </button>
                 <button
                   id="btn-save-edit-question"
@@ -1343,7 +1364,7 @@ export function TeacherExamDetailView({
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   )}
                   <span>
-                    {updateQuestionMutation.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
+                    {updateQuestionMutation.isPending ? tDetail('savingBtn') : tDetail('saveChangesBtn')}
                   </span>
                 </button>
               </div>
@@ -1362,10 +1383,10 @@ export function TeacherExamDetailView({
               </div>
               <div className="space-y-1">
                 <h3 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                  Gỡ câu hỏi này khỏi bài thi?
+                  {tDetail('removeModalTitle')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Câu hỏi vẫn được lưu giữ an toàn trong ngân hàng đề thi chung của bộ môn và có thể thêm lại bất kỳ lúc nào.
+                  {tDetail('removeModalDesc')}
                 </p>
               </div>
               <div
@@ -1380,7 +1401,7 @@ export function TeacherExamDetailView({
                   onClick={() => setIsRemoveModalOpen(false)}
                   className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                  Hủy
+                  {tDetail('cancelBtn')}
                 </button>
                 <button
                   type="button"
@@ -1392,7 +1413,7 @@ export function TeacherExamDetailView({
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   )}
                   <span>
-                    {deleteQuestionMutation.isPending ? 'Đang gỡ...' : 'Gỡ câu hỏi'}
+                    {deleteQuestionMutation.isPending ? tDetail('removingBtn') : tDetail('confirmRemoveBtn')}
                   </span>
                 </button>
               </div>
@@ -1411,11 +1432,11 @@ export function TeacherExamDetailView({
               </div>
               <div className="space-y-1.5">
                 <h3 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
-                  Thu hồi công bố bài thi
+                  {tDetail('unpublishModalTitle')}
                 </h3>
                 <p className="text-sm font-semibold text-[#0059BB]">{exam.title}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Học viên sẽ tạm thời không nhìn thấy bài thi này trong lịch thi và danh sách bài đánh giá cho đến khi bạn công bố lại.
+                  {tDetail('unpublishModalDesc')}
                 </p>
               </div>
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
@@ -1424,7 +1445,7 @@ export function TeacherExamDetailView({
                   onClick={() => setIsUnpublishModalOpen(false)}
                   className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                  Hủy
+                  {tDetail('cancelBtn')}
                 </button>
                 <button
                   type="button"
@@ -1436,7 +1457,7 @@ export function TeacherExamDetailView({
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   )}
                   <span>
-                    {unpublishMutation.isPending ? 'Đang thu hồi...' : 'Thu hồi công bố'}
+                    {unpublishMutation.isPending ? tDetail('unpublishingBtn') : tDetail('unpublishBtn')}
                   </span>
                 </button>
               </div>

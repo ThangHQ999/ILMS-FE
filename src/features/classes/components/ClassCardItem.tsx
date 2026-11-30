@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { ClassItem, ClassViewMode, WorkspaceRoleMode } from '../types';
 
 export interface ClassCardItemProps {
@@ -25,6 +26,8 @@ export const ClassCardItem = React.memo(function ClassCardItem({
   isCopied,
   onCopyCode,
 }: ClassCardItemProps) {
+  const t = useTranslations('classes');
+  const tCard = useTranslations('classes.card');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isPendingMember = item.memberStatus === 'PENDING';
 
@@ -297,11 +300,11 @@ export const ClassCardItem = React.memo(function ClassCardItem({
         : 'bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/60 dark:border-rose-900/60 dark:text-rose-300'
       : '';
 
-    const teacherName = item.instructor?.fullName || 'Chưa phân công';
+    const teacherName = item.instructor?.fullName || tCard('unassignedTeacher');
     const scheduleText =
       item.schedule?.dayOfWeek && item.schedule?.dayOfWeek !== 'Chưa xếp lịch'
-        ? `${item.schedule.dayOfWeek} (${item.schedule.timeSlot || 'Linh hoạt'}) • ${item.schedule.room || 'Phòng học'}`
-        : 'Chưa xếp lịch học';
+        ? `${item.schedule.dayOfWeek} (${item.schedule.timeSlot || tCard('flexibleTime')}) • ${item.schedule.room || tCard('roomDefault')}`
+        : tCard('unscheduled');
 
     const upcomingAssignments = item.stats?.ungradedAssignmentsCount ?? 0;
 
@@ -317,8 +320,8 @@ export const ClassCardItem = React.memo(function ClassCardItem({
           ? {
               type: 'danger',
               icon: 'alarm',
-              text: `${upcomingAssignments} bài tập cần hoàn thành`,
-              action: 'Nộp bài',
+              text: tCard('studentAssignmentsAlert', { count: upcomingAssignments }),
+              action: tCard('submitAction'),
               actionHref: `/classes/${item.id}?tab=assignments`,
               actionClass: 'bg-rose-600 hover:bg-rose-700 text-white',
               containerClass:
@@ -338,23 +341,23 @@ export const ClassCardItem = React.memo(function ClassCardItem({
     const maxStudents = item.maxStudents || 60;
     const pendingRequests = item.stats?.pendingRequestsCount ?? 0;
     const ungradedAssignments = item.stats?.ungradedAssignmentsCount ?? 0;
-    const teacherName = item.instructor?.fullName || 'Giảng viên';
+    const teacherName = item.instructor?.fullName || tCard('defaultInstructor');
 
     return {
       ploPassRate,
       teachingProgress: Math.min(100, Math.round((enrolled / maxStudents) * 100)),
-      curriculumWeek: item.semester || 'Học kỳ hiện tại',
+      curriculumWeek: item.semester || tCard('currentSemester'),
       completedLessons: null,
       instructorInfo: teacherName,
-      capacityText: `${enrolled}/${maxStudents} học viên`,
+      capacityText: tCard('capacityText', { enrolled, max: maxStudents }),
       capacityPercent: Math.round((enrolled / maxStudents) * 100),
       alert:
         pendingRequests > 0
           ? {
               type: 'warning',
               icon: 'pending_actions',
-              text: `${pendingRequests} yêu cầu tham gia lớp đang chờ giảng viên duyệt`,
-              action: 'Duyệt ngay',
+              text: tCard('pendingJoinAlert', { count: pendingRequests }),
+              action: tCard('approveNow'),
               actionHref: `/classes/${item.id}?tab=people`,
               actionClass: 'bg-amber-600 hover:bg-amber-700 text-white',
               containerClass:
@@ -364,8 +367,8 @@ export const ClassCardItem = React.memo(function ClassCardItem({
           ? {
               type: 'info',
               icon: 'assignment_turned_in',
-              text: `${ungradedAssignments} bài nộp cần chấm điểm`,
-              action: 'Chấm bài',
+              text: tCard('ungradedAlert', { count: ungradedAssignments }),
+              action: tCard('gradeNow'),
               actionHref: `/classes/${item.id}?tab=assignments`,
               actionClass: 'bg-blue-600 hover:bg-blue-700 text-white',
               containerClass:
@@ -381,9 +384,9 @@ export const ClassCardItem = React.memo(function ClassCardItem({
   // Schedule display for Faculty mode
   const getFacultySchedule = () => {
     if (item.schedule?.dayOfWeek && item.schedule.dayOfWeek !== 'Chưa xếp lịch') {
-      return `${item.schedule.dayOfWeek} (${item.schedule.timeSlot || 'Tiết 1-3'})`;
+      return `${item.schedule.dayOfWeek} (${item.schedule.timeSlot || tCard('defaultSlot')})`;
     }
-    return 'Lịch học linh hoạt';
+    return tCard('flexibleSchedule');
   };
 
   return (
@@ -422,14 +425,22 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                   : 'bg-indigo-600/90 text-white'
               }`}
             >
-              {workspaceMode === 'student' ? 'Học viên' : isOwner ? 'Chủ lớp' : 'Giảng viên'}
+              {workspaceMode === 'student'
+                ? t('roleStudentBadge')
+                : isOwner
+                ? t('roleOwnerBadge')
+                : t('roleTeacherBadge')}
             </span>
 
             {/* Status Indicator */}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900/60 backdrop-blur-md text-slate-100 text-[11px] font-medium">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>
-                {workspaceMode === 'student' ? 'Đang diễn ra' : isArchived ? 'Đã lưu trữ' : 'Hoạt động'}
+                {workspaceMode === 'student'
+                  ? t('statusOngoingBadge')
+                  : isArchived
+                  ? t('statusArchivedBadge')
+                  : t('statusActiveBadge')}
               </span>
             </span>
           </div>
@@ -438,7 +449,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
           <div className="relative">
             <button
               type="button"
-              aria-label="Tác vụ"
+              aria-label={tCard('actionsAria')}
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="w-8 h-8 rounded-lg bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors cursor-pointer"
             >
@@ -455,7 +466,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                     onClick={() => setIsMenuOpen(false)}
                   >
                     <span className="material-symbols-outlined text-[16px] text-blue-600">login</span>
-                    <span>Vào lớp học</span>
+                    <span>{t('enterClassSpace')}</span>
                   </Link>
 
                   {!isPendingMember && (
@@ -465,7 +476,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                       onClick={() => setIsMenuOpen(false)}
                     >
                       <span className="material-symbols-outlined text-[16px] text-slate-400">group</span>
-                      <span>Xem thành viên ({item.enrolledCount ?? 0})</span>
+                      <span>{tCard('viewMembersCount', { count: item.enrolledCount ?? 0 })}</span>
                     </Link>
                   )}
 
@@ -478,7 +489,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                     className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px] text-slate-400">content_copy</span>
-                    <span>Sao chép mã lớp</span>
+                    <span>{t('copyCode')}</span>
                   </button>
 
                   {isOwner && (
@@ -488,7 +499,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                       onClick={() => setIsMenuOpen(false)}
                     >
                       <span className="material-symbols-outlined text-[16px] text-slate-400">settings</span>
-                      <span>Cấu hình lớp</span>
+                      <span>{tCard('classSettings')}</span>
                     </Link>
                   )}
 
@@ -504,7 +515,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                         className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[16px]">logout</span>
-                        <span>Rời khỏi lớp học</span>
+                        <span>{tCard('leaveClass')}</span>
                       </button>
                     </>
                   )}
@@ -520,7 +531,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                         className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[16px]">archive</span>
-                        <span>Lưu trữ lớp học</span>
+                        <span>{t('menuArchive')}</span>
                       </button>
                     </>
                   )}
@@ -554,7 +565,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                   </h3>
                   <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    Chờ duyệt
+                    {tCard('pendingApproval')}
                   </span>
                 </div>
               ) : (
@@ -568,7 +579,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
               {/* Student Mode: Grade Badge - ONLY when real grade exists */}
               {workspaceMode === 'student' && studentData.grade && (
                 <div className={`flex items-center gap-1 shrink-0 px-2.5 py-0.5 rounded border text-[11px] font-semibold ${studentData.gradeColor}`}>
-                  <span className="text-[10px] font-medium opacity-70">Điểm QT:</span>
+                  <span className="text-[10px] font-medium opacity-70">{tCard('processGradeShort')}</span>
                   <strong className="font-display font-extrabold">{studentData.grade}</strong>
                   <span className="text-[10px] opacity-60">/10</span>
                 </div>
@@ -578,7 +589,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
               {workspaceMode === 'faculty' && facultyData.ploPassRate !== null && (
                 <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-0.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold shadow-2xs">
                   <span className="material-symbols-outlined text-[14px]">verified</span>
-                  <span className="text-[10px] font-medium opacity-80">Đạt chuẩn PLO:</span>
+                  <span className="text-[10px] font-medium opacity-80">{tCard('ploPassRateShort')}</span>
                   <strong className="font-display font-extrabold">{facultyData.ploPassRate}%</strong>
                 </div>
               )}
@@ -593,7 +604,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                 type="button"
                 onClick={() => onCopyCode(item.classCode || item.enrollmentKey || item.name)}
                 className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                title="Sao chép mã lớp"
+                title={t('copyCode')}
               >
                 <span className="material-symbols-outlined text-[16px]">
                   {isCopied ? 'check' : 'content_copy'}
@@ -609,7 +620,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
               <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                 <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">person</span>
                 <span className="truncate">
-                  <strong>Giảng viên:</strong> {studentData.teacher}
+                  <strong>{tCard('teacherLabel')}</strong> {studentData.teacher}
                 </span>
               </div>
 
@@ -617,10 +628,10 @@ export const ClassCardItem = React.memo(function ClassCardItem({
               <div className="space-y-1.5 pt-0.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-500 dark:text-slate-400 font-medium">
-                    Tiến độ học tập: <strong className="text-slate-800 dark:text-slate-200 font-semibold">{studentData.progressPercent}% hoàn thành</strong>
+                    {tCard('learningProgressLabel')} <strong className="text-slate-800 dark:text-slate-200 font-semibold">{tCard('completedPercent', { percent: studentData.progressPercent })}</strong>
                   </span>
                   <span className="text-slate-400 text-[11px]">
-                    Đã mở <strong className="text-blue-600 dark:text-blue-400 font-semibold">{studentData.nodesUnlocked}</strong> Node tri thức
+                    {tCard('unlockedLabel')} <strong className="text-blue-600 dark:text-blue-400 font-semibold">{studentData.nodesUnlocked}</strong> {tCard('nodesUnit')}
                   </span>
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -638,7 +649,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium min-w-0">
                   <span className="material-symbols-outlined text-[17px] text-slate-400 shrink-0">co_present</span>
                   <span className="truncate">
-                    <strong>Phụ trách:</strong> {facultyData.instructorInfo}
+                    <strong>{tCard('inChargeLabel')}</strong> {facultyData.instructorInfo}
                   </span>
                 </div>
 
@@ -646,10 +657,10 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-500 dark:text-slate-400 font-medium">
-                      Tiến độ đề cương: <strong className="text-slate-800 dark:text-slate-200 font-semibold">{facultyData.curriculumWeek} ({facultyData.teachingProgress}%)</strong>
+                      {tCard('syllabusProgressLabel')} <strong className="text-slate-800 dark:text-slate-200 font-semibold">{facultyData.curriculumWeek} ({facultyData.teachingProgress}%)</strong>
                     </span>
                     <span className="text-slate-400 text-[11px]">
-                      Sĩ số: <strong className="text-blue-600 dark:text-blue-400 font-semibold">{facultyData.capacityText}</strong>
+                      {tCard('capacityLabel')} <strong className="text-blue-600 dark:text-blue-400 font-semibold">{facultyData.capacityText}</strong>
                     </span>
                   </div>
                   <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -692,24 +703,24 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                   <div className="flex items-center gap-2 truncate min-w-0 text-amber-700 dark:text-amber-300">
                     <span className="material-symbols-outlined text-[16px]">hourglass_top</span>
                     <span className="truncate text-[11px] font-medium">
-                      Yêu cầu tham gia đang chờ giảng viên phê duyệt
+                      {tCard('pendingJoinWaiting')}
                     </span>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shrink-0">
-                    Chờ duyệt
+                    {tCard('pendingApproval')}
                   </span>
                 </>
               ) : (
                 <>
                   <div className="flex items-center gap-2 truncate min-w-0">
                     <span className="material-symbols-outlined text-[16px] text-slate-400">school</span>
-                    <span className="truncate text-[11px]">Không gian học tập &amp; bài giảng</span>
+                    <span className="truncate text-[11px]">{tCard('learningSpaceHint')}</span>
                   </div>
                   <Link
                     href={`/classes/${item.id}`}
                     className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
                   >
-                    Vào lớp →
+                    {tCard('enterClassArrow')}
                   </Link>
                 </>
               )}
@@ -738,13 +749,13 @@ export const ClassCardItem = React.memo(function ClassCardItem({
           <div className="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 text-xs flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-2 truncate min-w-0">
               <span className="material-symbols-outlined text-[16px] text-emerald-500">check_circle</span>
-              <span className="truncate text-[11px]">Lớp học đang hoạt động ổn định</span>
+              <span className="truncate text-[11px]">{tCard('classStableHint')}</span>
             </div>
             <Link
               href={`/classes/${item.id}`}
               className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
             >
-              Quản lý →
+              {tCard('manageArrow')}
             </Link>
           </div>
         )}
@@ -762,7 +773,7 @@ export const ClassCardItem = React.memo(function ClassCardItem({
             href={`/classes/${item.id}`}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold shadow-2xs shadow-blue-500/20 transition-all shrink-0 cursor-pointer"
           >
-            <span>{workspaceMode === 'student' ? 'Vào lớp' : 'Vào lớp'}</span>
+            <span>{t('enterClass')}</span>
             <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
           </Link>
         </div>

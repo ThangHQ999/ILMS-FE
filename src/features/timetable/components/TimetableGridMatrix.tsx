@@ -15,6 +15,7 @@ export function TimetableGridMatrix({
   onSelectSession,
 }: TimetableGridMatrixProps) {
   const tDays = useTranslations('timetable.days');
+  const tGrid = useTranslations('timetable.grid');
 
   // Mobile selected day state
   const initialMobileDate = days.find((d) => d.isToday)?.fullDate || days[0]?.fullDate || '';
@@ -66,7 +67,7 @@ export function TimetableGridMatrix({
                 </span>
                 {day.isToday && (
                   <span className="text-[8px] font-bold text-[#0B57D0] dark:text-[#A8C7FA] mt-0.5">
-                    Hôm nay
+                    {tDays('today')}
                   </span>
                 )}
                 {hasSessions && !day.isToday && (
@@ -83,10 +84,10 @@ export function TimetableGridMatrix({
             <div className="bg-white dark:bg-[#1E1F20] rounded-2xl p-8 text-center border-none shadow-xs flex flex-col items-center justify-center gap-2">
               <span className="material-symbols-outlined text-3xl text-[#8E918F]">event_available</span>
               <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">
-                Không có ca học nào trong {tDays(activeMobileDay.dayNameKey as any)} ({activeMobileDay.dateString})
+                {tGrid('noSessionsOnDay', { day: tDays(activeMobileDay.dayNameKey as any), date: activeMobileDay.dateString })}
               </p>
               <span className="text-[11px] text-[#747775] dark:text-[#8E918F]">
-                Lớp học được nghỉ hoặc chưa xếp ca cho ngày này.
+                {tGrid('noSessionsHint')}
               </span>
             </div>
           ) : (
@@ -102,7 +103,7 @@ export function TimetableGridMatrix({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-[11px] font-bold font-mono">
-                      Tiết {session.startShift}-{session.endShift} ({timeStr})
+                      {tGrid('periodRangeWithTime', { start: session.startShift ?? 1, end: session.endShift ?? 1, time: timeStr })}
                     </span>
                     <span className="material-symbols-outlined text-[18px] text-[#0B57D0] dark:text-[#A8C7FA]">
                       arrow_forward_ios
@@ -120,7 +121,7 @@ export function TimetableGridMatrix({
                     </div>
                     {session.status && (
                       <span className="ml-auto font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#282A2C]">
-                        {session.status === 'COMPLETED' ? '✓ Đã hoàn thành' : 'Đang lên lịch'}
+                        {session.status === 'COMPLETED' ? tGrid('statusCompleted') : tGrid('statusScheduled')}
                       </span>
                     )}
                   </div>
@@ -149,7 +150,7 @@ export function TimetableGridMatrix({
               style={{ gridColumn: 1, gridRow: 1 }}
             >
               <span className="text-[11px] font-bold text-gray-900 dark:text-[#E3E3E3] uppercase tracking-wider font-sans">
-                Tiết / Giờ
+                {tGrid('periodTimeHeader')}
               </span>
             </div>
 
@@ -207,7 +208,7 @@ export function TimetableGridMatrix({
                     style={{ gridColumn: 1, gridRow: rowNumber }}
                   >
                     <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3] font-sans">
-                      Tiết {shiftInfo.shift}
+                      {tGrid('periodNum', { shift: shiftInfo.shift })}
                     </span>
                     <span className="text-[10px] text-gray-600 dark:text-[#8E918F] font-mono mt-0.5 leading-none font-medium">
                       {shiftInfo.timeRange.replace(' - ', '-')}
@@ -259,7 +260,7 @@ export function TimetableGridMatrix({
                 >
                   <div className="flex flex-col h-full font-sans">
                     <div className="text-[11px] font-medium text-blue-900/80 dark:text-[#A8C7FA]/90 mb-1.5 flex items-center gap-1.5">
-                      <span className="font-semibold">Tiết {session.startShift}-{session.endShift}</span>
+                      <span className="font-semibold">{tGrid('periodRangeShort', { start: session.startShift, end: session.endShift })}</span>
                       <span className="w-1 h-1 rounded-full bg-current opacity-60" />
                       <span>{timeStr}</span>
                     </div>

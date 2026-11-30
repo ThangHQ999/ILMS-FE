@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { MarkdownContent } from '@/components/shared';
 import { uploadFile, type UploadedFileResult } from '@/lib/upload';
 import type { ClassItem } from '../../schemas/class.schema';
@@ -62,6 +62,9 @@ export function ClassStreamTab({
   onToast,
 }: ClassStreamTabProps) {
   const t = useTranslations('classes.detail');
+  const tStream = useTranslations('classes.detail.stream');
+  const locale = useLocale();
+  const dateLocale = locale === 'en' ? 'en-US' : 'vi-VN';
   const canViewSchedule = sessionsCount !== null;
   const showsRecentSession = upcomingSessions.length === 0 && Boolean(recentSession);
   const displayedSessions = upcomingSessions.length > 0 ? upcomingSessions : recentSession ? [recentSession] : [];
@@ -125,7 +128,7 @@ export function ClassStreamTab({
         ? classInfo.title
         : classInfo.name && !isUuid(classInfo.name)
         ? classInfo.name
-        : 'Lớp học';
+        : tStream('defaultClassName');
 
     return session.startShift && session.endShift
       ? t('upcomingClassSessionTitle', { title: classBase, start: session.startShift, end: session.endShift })
@@ -135,12 +138,15 @@ export function ClassStreamTab({
   const getDayOfWeek = (dateStr: string) => {
     try {
       const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return 'T2';
+      if (isNaN(d.getTime())) return locale === 'en' ? 'Mon' : 'T2';
+      if (locale === 'en') {
+        return new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(d);
+      }
       const day = d.getDay();
       if (day === 0) return 'CN';
       return `T${day + 1}`;
     } catch {
-      return 'T2';
+      return locale === 'en' ? 'Mon' : 'T2';
     }
   };
 
@@ -208,7 +214,7 @@ export function ClassStreamTab({
             return;
           }
           const msg =
-            err instanceof Error ? err.message : 'Tải tệp lên thất bại.';
+            err instanceof Error ? err.message : tStream('uploadFailedToast');
           setAttachedFiles((prev) =>
             prev.map((f) =>
               f.id === item.id
@@ -237,37 +243,37 @@ export function ClassStreamTab({
 
   const handlePostQuickNotice = () => {
     if (hasUploadingFiles) {
-      onToast('Vui lòng chờ tất cả tệp tải lên hoàn tất hoặc hủy tệp đang tải!');
+      onToast(tStream('waitUploadToast'));
       return;
     }
     if (hasFailedFiles) {
-      onToast('Có tệp tải lên thất bại. Vui lòng gỡ tệp lỗi trước khi đăng thông báo!');
+      onToast(tStream('removeFailedToast'));
       return;
     }
 
     const title = quickPostTitle.trim();
     const content = quickPostContent.trim();
     if (!title && !content && uploadedFiles.length === 0) {
-      onToast('Vui lòng nhập nội dung, tiêu đề hoặc đính kèm tệp!');
+      onToast(tStream('contentRequiredToast'));
       return;
     }
 
     const attachmentLines =
       uploadedFiles.length > 0
-        ? `\n\n**Tệp đính kèm:**\n${uploadedFiles
+        ? `\n\n**${tStream('attachmentsHeading')}**\n${uploadedFiles
             .map((f) => `- [${f.fileName}](${f.url})`)
             .join('\n')}`
         : '';
 
-    const finalContent = `${content || title || 'Tài liệu đính kèm lớp học'}${attachmentLines}`;
+    const finalContent = `${content || title || tStream('defaultAttachmentTitle')}${attachmentLines}`;
 
     if (onPostAnnouncement) {
       onPostAnnouncement({
-        title: title || 'Thông báo lớp học',
+        title: title || tStream('defaultAnnouncementTitle'),
         content: finalContent,
       });
     } else {
-      onToast(`Đã đăng thông báo nhanh tới toàn thể sinh viên lớp ${classInfo.name}!`);
+      onToast(tStream('quickPostedToast', { name: classInfo.name }));
     }
     setQuickPostTitle('');
     setQuickPostContent('');
@@ -276,16 +282,8 @@ export function ClassStreamTab({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* =========================================================================
-          ROLE-SPECIFIC HEADER SECTION (STUDENT vs TEACHER)
-          Zero borders, flat MD3 tonal colors
-          ========================================================================= */}
-
-      {/* [STUDENT VIEW] Stream Header Alerts & Metrics */}
-      {/* [TEACHER VIEW] Quick Actions & Instructor Radar */}
       {canPostAnnouncements && (
         <div className="flex flex-col gap-5">
-          {/* 4. SIMPLIFY THE QUICK POST INPUT (Single, flat, elevated card) */}
           <div className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none border-none">
             <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
               <div className="flex items-center gap-3">
@@ -293,7 +291,7 @@ export function ClassStreamTab({
                   <span className="material-symbols-outlined text-[18px]">edit_note</span>
                 </div>
                 <h2 className="font-semibold text-base text-gray-900 dark:text-[#E3E3E3]">
-                  Đăng bảng tin nhanh cho lớp {classInfo.name}
+                  {tStream('quickComposerHeading', { name: classInfo.name })}
                 </h2>
               </div>
               {onOpenCreateAnnouncement && (
@@ -303,7 +301,7 @@ export function ClassStreamTab({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] text-xs font-medium transition-colors cursor-pointer border-none"
                 >
                   <span className="material-symbols-outlined text-[16px]">campaign</span>
-                  <span>Soạn thông báo đầy đủ</span>
+                  <span>{tStream('composeFullBtn')}</span>
                 </button>
               )}
             </div>
@@ -314,13 +312,13 @@ export function ClassStreamTab({
                 type="text"
                 value={quickPostTitle}
                 onChange={(e) => setQuickPostTitle(e.target.value)}
-                placeholder="Tiêu đề thông báo hoặc dặn dò cho sinh viên..."
+                placeholder={tStream('titlePlaceholder')}
                 className="w-full bg-transparent font-semibold text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] outline-none border-none"
               />
               <textarea
                 value={quickPostContent}
                 onChange={(e) => setQuickPostContent(e.target.value)}
-                placeholder="Nội dung chi tiết, yêu cầu chuẩn bị hoặc hướng dẫn bổ sung..."
+                placeholder={tStream('contentPlaceholder')}
                 rows={2}
                 className="w-full bg-transparent text-xs sm:text-sm text-gray-800 dark:text-[#C4C7C5] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] outline-none border-none resize-none leading-relaxed"
               />
@@ -353,17 +351,17 @@ export function ClassStreamTab({
                       </span>
                       {file.status === 'uploading' && (
                         <span className="text-[10px] text-blue-600 dark:text-[#A8C7FA] font-medium">
-                          Đang tải...
+                          {tStream('uploadingLabel')}
                         </span>
                       )}
                       {file.status === 'error' && (
-                        <span className="text-[10px] font-medium">Lỗi</span>
+                        <span className="text-[10px] font-medium">{tStream('errorLabel')}</span>
                       )}
                       <button
                         type="button"
                         onClick={() => handleRemoveAttachedFile(file.id)}
                         className="text-gray-400 hover:text-rose-500 cursor-pointer border-none bg-transparent flex items-center"
-                        title={file.status === 'uploading' ? 'Hủy tải lên' : 'Gỡ tệp'}
+                        title={file.status === 'uploading' ? tStream('cancelUploadTitle') : tStream('removeFileTitle')}
                       >
                         <span className="material-symbols-outlined text-[14px]">close</span>
                       </button>
@@ -387,23 +385,23 @@ export function ClassStreamTab({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none inline-flex items-center gap-1"
-                  title="Đính kèm một hoặc nhiều tệp tin"
+                  title={tStream('attachFilesTitle')}
                 >
                   <span className="material-symbols-outlined text-[20px]">attach_file</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onToast('Thêm liên kết phòng học trực tuyến Zoom/Meet')}
+                  onClick={() => onToast(tStream('meetToast'))}
                   className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none"
-                  title="Đính kèm link bài giảng Zoom/Meet"
+                  title={tStream('meetTitle')}
                 >
                   <span className="material-symbols-outlined text-[20px]">video_camera_front</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onToast('Khởi tạo cuộc thăm dò nhanh (Poll) cho lớp')}
+                  onClick={() => onToast(tStream('pollToast'))}
                   className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none"
-                  title="Thêm khảo sát poll nhanh"
+                  title={tStream('pollTitle')}
                 >
                   <span className="material-symbols-outlined text-[20px]">poll</span>
                 </button>
@@ -411,7 +409,7 @@ export function ClassStreamTab({
 
               <div className="flex items-center gap-3">
                 <span className="text-xs text-gray-500 dark:text-[#8E918F]">
-                  Gửi tới: <strong className="text-gray-800 dark:text-[#E3E3E3]">Tất cả sinh viên ({classInfo.enrolledCount ?? 0})</strong>
+                  {tStream('sendToPrefix')} <strong className="text-gray-800 dark:text-[#E3E3E3]">{tStream('allStudentsCount', { count: classInfo.enrolledCount ?? 0 })}</strong>
                 </span>
                 <button
                   type="button"
@@ -419,24 +417,24 @@ export function ClassStreamTab({
                   disabled={isPostingAnnouncement || hasUploadingFiles || hasFailedFiles}
                   title={
                     hasUploadingFiles
-                      ? 'Vui lòng chờ tệp tải lên hoàn tất'
+                      ? tStream('waitUploadBtnTitle')
                       : hasFailedFiles
-                        ? 'Vui lòng gỡ tệp tải lỗi trước khi đăng'
+                        ? tStream('removeFailedBtnTitle')
                         : undefined
                   }
                   className="px-5 py-2 rounded-full bg-blue-100 dark:bg-[#A8C7FA] text-blue-900 dark:text-[#062E6F] hover:opacity-90 font-semibold text-xs transition-opacity cursor-pointer border-none shadow-none disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isPostingAnnouncement
-                    ? 'Đang đăng...'
+                    ? tStream('postingBtn')
                     : hasUploadingFiles
-                      ? 'Đang tải tệp...'
-                      : 'Đăng thông báo'}
+                      ? tStream('uploadingBtn')
+                      : tStream('postBtn')}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* 5. REAL METRIC CARDS (Only shown when real data > 0) */}
+          {/* 5. REAL METRIC CARDS */}
           {(() => {
             const ungradedCount = classInfo.stats?.ungradedAssignmentsCount ?? 0;
             const pendingRequestsCount = classInfo.stats?.pendingRequestsCount ?? 0;
@@ -455,17 +453,17 @@ export function ClassStreamTab({
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="text-lg font-bold">
-                        {ungradedCount} bài nộp
+                        {tStream('ungradedCount', { count: ungradedCount })}
                       </span>
                       <p className="text-xs mt-0.5 opacity-90">
-                        Đang chờ giảng viên chấm điểm
+                        {tStream('ungradedDesc')}
                       </p>
                       <button
                         type="button"
                         onClick={() => onNavigateTab('assignments')}
                         className="mt-2 text-xs font-semibold hover:underline flex items-center gap-1 cursor-pointer border-none bg-transparent"
                       >
-                        Chấm bài ngay &rarr;
+                        {tStream('gradeNowLink')}
                       </button>
                     </div>
                   </div>
@@ -478,17 +476,17 @@ export function ClassStreamTab({
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="text-lg font-bold">
-                        {pendingRequestsCount} yêu cầu
+                        {tStream('pendingRequestsCount', { count: pendingRequestsCount })}
                       </span>
                       <p className="text-xs mt-0.5 opacity-90">
-                        Học viên đang chờ phê duyệt vào lớp
+                        {tStream('pendingRequestsDesc')}
                       </p>
                       <button
                         type="button"
                         onClick={() => onNavigateTab('people')}
                         className="mt-2 text-xs font-semibold hover:underline flex items-center gap-1 cursor-pointer border-none bg-transparent"
                       >
-                        Xem danh sách &rarr;
+                        {tStream('viewListLink')}
                       </button>
                     </div>
                   </div>
@@ -501,10 +499,10 @@ export function ClassStreamTab({
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="text-lg font-bold">
-                        Nhắc nhở
+                        {tStream('reminderBadge')}
                       </span>
                       <p className="text-xs mt-0.5 opacity-90">
-                        Có {pendingAssignmentsCount} bài tập / hạn nộp đang mở
+                        {tStream('pendingAssignmentsDesc', { count: pendingAssignmentsCount })}
                       </p>
                       <button
                         type="button"
@@ -515,7 +513,7 @@ export function ClassStreamTab({
                         }
                         className="mt-2 text-xs font-semibold hover:underline flex items-center gap-1 cursor-pointer border-none bg-transparent"
                       >
-                        Soạn thông báo nhắc &rarr;
+                        {tStream('composeReminderLink')}
                       </button>
                     </div>
                   </div>
@@ -526,20 +524,17 @@ export function ClassStreamTab({
         </div>
       )}
 
-      {/* =========================================================================
-          SHARED STREAM FEED & SIDEBAR (2 COLS & 1 COL)
-          Clean white/charcoal borderless cards (rounded-3xl)
-          ========================================================================= */}
+      {/* SHARED STREAM FEED & SIDEBAR */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Feed (2 cols) */}
         <div className="lg:col-span-2 flex flex-col gap-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3]">
-              Bảng tin &amp; Thông báo môn học
+              {tStream('feedTitle')}
             </h2>
             <div className="flex items-center gap-1 text-gray-500 dark:text-[#8E918F] text-xs font-medium">
               <span className="material-symbols-outlined text-[16px]">filter_list</span>
-              <span>Lọc theo: Mới nhất</span>
+              <span>{tStream('sortNewest')}</span>
             </div>
           </div>
 
@@ -562,12 +557,12 @@ export function ClassStreamTab({
                 <span className="material-symbols-outlined text-[24px]">campaign</span>
               </div>
               <h3 className="text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                Chưa có thông báo nào trong lớp học
+                {tStream('emptyTitle')}
               </h3>
               <p className="text-xs text-gray-500 dark:text-[#8E918F] max-w-sm mx-auto">
                 {currentRole === 'student'
-                  ? 'Các thông báo, lịch học và tài liệu từ giảng viên sẽ hiển thị tại đây.'
-                  : 'Hãy đăng thông báo đầu tiên để cập nhật lịch học hoặc nhắc nhở sinh viên.'}
+                  ? tStream('emptyDescStudent')
+                  : tStream('emptyDescTeacher')}
               </p>
               {currentRole !== 'student' && onOpenCreateAnnouncement && (
                 <button
@@ -575,7 +570,7 @@ export function ClassStreamTab({
                   onClick={onOpenCreateAnnouncement}
                   className="px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] text-xs font-semibold hover:brightness-95 transition-all cursor-pointer border-none"
                 >
-                  Tạo thông báo mới
+                  {tStream('createAnnouncementBtn')}
                 </button>
               )}
             </div>
@@ -583,7 +578,7 @@ export function ClassStreamTab({
             sortedAnnouncements.map((ann) => {
               const formattedDate =
                 ann.createdAt && !Number.isNaN(new Date(ann.createdAt).getTime())
-                  ? new Date(ann.createdAt).toLocaleString('vi-VN', {
+                  ? new Date(ann.createdAt).toLocaleString(dateLocale, {
                       day: '2-digit',
                       month: '2-digit',
                       year: 'numeric',
@@ -613,7 +608,7 @@ export function ClassStreamTab({
                         </div>
                         <span className="text-xs text-gray-400 dark:text-[#8E918F]">
                           {formattedDate}
-                          {ann.isPinned ? ' • Đã ghim' : ''}
+                          {ann.isPinned ? tStream('pinnedSuffix') : ''}
                         </span>
                       </div>
                     </div>
@@ -621,14 +616,14 @@ export function ClassStreamTab({
                     <div className="flex items-center gap-1.5">
                       {ann.isPinned && (
                         <span className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-[#FDD663] text-xs font-semibold border-none">
-                          Ghim
+                          {t('badgePinned')}
                         </span>
                       )}
                       {currentRole !== 'student' && onPinAnnouncement && (
                         <button
                           type="button"
                           onClick={() => onPinAnnouncement(ann.id, !ann.isPinned)}
-                          title={ann.isPinned ? 'Bỏ ghim thông báo' : 'Ghim thông báo'}
+                          title={ann.isPinned ? tStream('unpinTitle') : tStream('pinTitle')}
                           className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#282A2C] text-gray-500 dark:text-[#8E918F] cursor-pointer border-none bg-transparent transition-colors"
                         >
                           <span className="material-symbols-outlined text-[18px]">
@@ -640,7 +635,7 @@ export function ClassStreamTab({
                         <button
                           type="button"
                           onClick={() => onDeleteAnnouncement(ann.id)}
-                          title="Xóa thông báo"
+                          title={tStream('deleteTitle')}
                           className="p-1.5 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-gray-500 hover:text-rose-600 dark:text-[#8E918F] dark:hover:text-rose-400 cursor-pointer border-none bg-transparent transition-colors"
                         >
                           <span className="material-symbols-outlined text-[18px]">delete</span>
@@ -685,10 +680,10 @@ export function ClassStreamTab({
                     type="button"
                     onClick={onOpenCreateSession}
                     className="text-xs font-semibold text-blue-600 dark:text-[#A8C7FA] hover:underline bg-transparent border-none cursor-pointer flex items-center gap-0.5"
-                    title="Lên lịch ca học mới"
+                    title={tStream('scheduleSessionTitle')}
                   >
                     <span className="material-symbols-outlined text-[15px]">add</span>
-                    <span>Thêm ca</span>
+                    <span>{tStream('addSessionBtn')}</span>
                   </button>
                 )}
               </div>
@@ -742,7 +737,7 @@ export function ClassStreamTab({
                       className="mt-2 text-xs text-blue-600 dark:text-[#A8C7FA] hover:underline cursor-pointer border-none bg-transparent font-semibold inline-flex items-center gap-1"
                     >
                       <span className="material-symbols-outlined text-[15px]">calendar_add_on</span>
-                      <span>+ Xếp lịch ca học ngay</span>
+                      <span>{tStream('scheduleSessionNowBtn')}</span>
                     </button>
                   )}
                 </div>
@@ -754,7 +749,7 @@ export function ClassStreamTab({
           <div ref={materialsPreviewRef} className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none border-none flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-sm text-gray-900 dark:text-[#E3E3E3]">
-                Kho tài liệu chuẩn
+                {tStream('materialsTitle')}
               </h3>
               {materials.length > 0 && (
                 <button
@@ -782,7 +777,7 @@ export function ClassStreamTab({
                       if (typeof link === 'string' && link.startsWith('http')) {
                         window.open(link, '_blank', 'noopener,noreferrer');
                       } else {
-                        onToast(`Đang mở tài liệu: ${mat.title}`);
+                        onToast(tStream('openingMaterialToast', { title: mat.title }));
                       }
                     }}
                     className="p-3.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] hover:opacity-80 border-none flex items-center justify-between text-gray-800 dark:text-[#C4C7C5] transition-opacity text-left cursor-pointer"
@@ -802,14 +797,14 @@ export function ClassStreamTab({
                 <div className="p-6 text-center rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] space-y-1">
                   <span className="material-symbols-outlined text-gray-400 text-2xl">folder_off</span>
                   <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                    Chưa có tài liệu tải lên cho lớp
+                    {tStream('emptyMaterials')}
                   </p>
                   <button
                     type="button"
                     onClick={() => onNavigateTab('materials')}
                     className="mt-2 text-xs text-blue-600 dark:text-[#A8C7FA] hover:underline cursor-pointer border-none bg-transparent font-semibold"
                   >
-                    Đến tab Học liệu →
+                    {tStream('goToMaterialsLink')}
                   </button>
                 </div>
               )}

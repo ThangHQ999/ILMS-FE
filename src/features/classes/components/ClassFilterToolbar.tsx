@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import type { ClassFilters, ClassViewMode } from '../types';
 
@@ -37,6 +38,8 @@ export function ClassFilterToolbar({
   activeKpi,
   onClearKpi,
 }: ClassFilterToolbarProps) {
+  const t = useTranslations('classes');
+  const tToolbar = useTranslations('classes.toolbar');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -68,10 +71,10 @@ export function ClassFilterToolbar({
   );
 
   const tabs: Array<{ id: ClassRoleTab; label: string; count: number; visible: boolean }> = [
-    { id: 'TEACHING', label: 'Đang giảng dạy', count: teachingCount, visible: showTeachingTab },
-    { id: 'ENROLLED', label: 'Đang theo học', count: enrolledCount, visible: true },
-    { id: 'PENDING', label: 'Chờ duyệt', count: pendingCount, visible: true },
-    { id: 'ARCHIVED', label: 'Đã lưu trữ', count: archivedCount, visible: true },
+    { id: 'TEACHING', label: tToolbar('tabTeaching'), count: teachingCount, visible: showTeachingTab },
+    { id: 'ENROLLED', label: tToolbar('tabEnrolled'), count: enrolledCount, visible: true },
+    { id: 'PENDING', label: tToolbar('tabPending'), count: pendingCount, visible: true },
+    { id: 'ARCHIVED', label: tToolbar('tabArchived'), count: archivedCount, visible: true },
   ];
 
   return (
@@ -115,7 +118,7 @@ export function ClassFilterToolbar({
         <div className="flex items-center gap-1 p-1 bg-[#E1E5EA] dark:bg-[#282A2C] rounded-full">
           <button
             type="button"
-            aria-label="Xem dạng danh sách"
+            aria-label={tToolbar('viewListAria')}
             onClick={() => onViewModeChange('list')}
             className={`p-1.5 rounded-full transition-all cursor-pointer border-none ${
               viewMode === 'list'
@@ -127,7 +130,7 @@ export function ClassFilterToolbar({
           </button>
           <button
             type="button"
-            aria-label="Xem dạng lưới"
+            aria-label={tToolbar('viewGridAria')}
             onClick={() => onViewModeChange('grid')}
             className={`p-1.5 rounded-full transition-all cursor-pointer border-none ${
               viewMode === 'grid'
@@ -151,7 +154,7 @@ export function ClassFilterToolbar({
             type="text"
             value={filters.search || ''}
             onChange={(e) => onFilterChange({ search: e.target.value, page: 0 })}
-            placeholder="Tìm kiếm theo tên hoặc mã lớp..."
+            placeholder={tToolbar('searchPlaceholder')}
             className="w-full pl-10 pr-12 py-2 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] placeholder-gray-500 dark:placeholder-[#8E918F] text-xs sm:text-sm border-none outline-none transition-colors"
           />
           {filters.search && (
@@ -165,7 +168,7 @@ export function ClassFilterToolbar({
           )}
         </div>
 
-        {/* Role Filter Select: ONLY shown on Đang giảng dạy tab */}
+        {/* Role Filter Select: ONLY shown on Teaching tab */}
         {activeTab === 'TEACHING' && (
           <CustomSelect<string>
             variant="pill"
@@ -177,9 +180,9 @@ export function ClassFilterToolbar({
               })
             }
             options={[
-              { value: 'ALL', label: 'Tất cả vai trò' },
-              { value: 'PRIMARY_INSTRUCTOR', label: 'Chủ lớp' },
-              { value: 'TA', label: 'Giảng viên' },
+              { value: 'ALL', label: t('filterRoleAll') },
+              { value: 'PRIMARY_INSTRUCTOR', label: tToolbar('roleOwner') },
+              { value: 'TA', label: tToolbar('roleTeacher') },
             ]}
             className="shrink-0 min-w-[150px]"
           />
@@ -191,9 +194,9 @@ export function ClassFilterToolbar({
           value={filters.sort || 'updated_desc'}
           onChange={(val) => onFilterChange({ sort: val, page: 0 })}
           options={[
-            { value: 'updated_desc', label: 'Mới cập nhật' },
-            { value: 'name_asc', label: 'Tên lớp A–Z' },
-            { value: 'students_desc', label: 'Sĩ số giảm dần' },
+            { value: 'updated_desc', label: tToolbar('sortUpdated') },
+            { value: 'name_asc', label: tToolbar('sortNameAsc') },
+            { value: 'students_desc', label: tToolbar('sortStudentsDesc') },
           ]}
           className="shrink-0 min-w-[155px]"
         />
@@ -204,7 +207,7 @@ export function ClassFilterToolbar({
             onClick={handleClearAll}
             className="text-xs text-[#0B57D0] dark:text-[#A8C7FA] hover:underline font-medium cursor-pointer border-none bg-transparent whitespace-nowrap"
           >
-            Xóa bộ lọc
+            {t('clearFilters')}
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/sonner';
 import type { ClassCourse } from '../../schemas/class-detail.schema';
 
@@ -17,6 +18,7 @@ export function RemoveSubjectModal({
   onClose,
   onConfirm,
 }: RemoveSubjectModalProps) {
+  const t = useTranslations('classes.detail.modals');
   if (!isOpen || !course) return null;
 
   return (
@@ -28,23 +30,23 @@ export function RemoveSubjectModal({
 
         <div className="text-center space-y-1.5">
           <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            Gỡ môn học khỏi lớp?
+            {t('removeSubjectTitle')}
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            Bạn có chắc chắn muốn gỡ môn{' '}
+            {t('removeSubjectDescPrefix')}{' '}
             <strong className="text-slate-900 dark:text-slate-100 font-bold">
               {course.name} ({course.code})
             </strong>{' '}
-            khỏi lớp này?
+            {t('removeSubjectDescSuffix')}
           </p>
         </div>
 
         <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 space-y-1">
           <p className="font-bold flex items-center gap-1">
-            <span className="material-symbols-outlined text-[15px]">info</span> Phạm vi ảnh hưởng:
+            <span className="material-symbols-outlined text-[15px]">info</span> {t('removeSubjectImpactTitle')}
           </p>
           <p className="leading-relaxed">
-            Môn học sẽ không còn xuất hiện trong lớp này, nhưng dữ liệu bài giảng và cây đồ thị tri thức gốc trong kho học liệu vẫn được bảo lưu nguyên vẹn.
+            {t('removeSubjectImpactDesc')}
           </p>
         </div>
 
@@ -54,14 +56,14 @@ export function RemoveSubjectModal({
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            Hủy bỏ
+            {t('cancelFullBtn')}
           </button>
           <button
             type="button"
             onClick={() => onConfirm(course)}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
           >
-            Xác nhận gỡ môn
+            {t('removeSubjectConfirmBtn')}
           </button>
         </div>
       </div>
@@ -82,6 +84,7 @@ export function ArchiveModal({
   onClose,
   onConfirm,
 }: ArchiveModalProps) {
+  const t = useTranslations('classes.detail.modals');
   if (!isOpen) return null;
 
   return (
@@ -92,10 +95,10 @@ export function ArchiveModal({
         </div>
         <div className="text-center space-y-1">
           <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            Xác nhận lưu trữ lớp học?
+            {t('archiveTitle')}
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-300">
-            Lớp &quot;{classNameTitle}&quot; sẽ chuyển sang trạng thái lưu trữ (chỉ đọc). Bạn có thể mở lại lớp bất kỳ lúc nào từ tab Đã lưu trữ.
+            {t('archiveDesc', { name: classNameTitle })}
           </p>
         </div>
         <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -104,14 +107,14 @@ export function ArchiveModal({
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            Hủy
+            {t('cancelBtn')}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
           >
-            Lưu trữ lớp
+            {t('archiveConfirmBtn')}
           </button>
         </div>
       </div>
@@ -132,6 +135,7 @@ export function AddSubjectModal({
   onConfirm,
   availableCourses = [],
 }: AddSubjectModalProps) {
+  const t = useTranslations('classes.detail.modals');
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
 
   if (!isOpen) return null;
@@ -148,7 +152,7 @@ export function AddSubjectModal({
         <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <span className="material-symbols-outlined text-blue-600">library_add</span>
-            Thêm môn học có sẵn vào lớp
+            {t('addSubjectTitle')}
           </h3>
           <button
             type="button"
@@ -160,13 +164,13 @@ export function AddSubjectModal({
         </div>
 
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Chọn các môn học đã có trong chương trình đào tạo để kích hoạt không gian giảng dạy và cây đồ thị tri thức cho lớp.
+          {t('addSubjectDesc')}
         </p>
 
         <div className="space-y-2 max-h-60 overflow-y-auto">
 {availableCourses.length === 0 ? (
             <div className="p-6 text-center rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs text-gray-500 dark:text-[#8E918F]">
-              Không có môn học khả dụng nào để gán thêm vào lớp này.
+              {t('addSubjectEmpty')}
             </div>
           ) : (
             availableCourses.map((sub) => {
@@ -193,7 +197,7 @@ export function AddSubjectModal({
                         {sub.name}
                       </div>
                       <div className="text-xs font-mono text-gray-500 dark:text-[#8E918F]">
-                        {sub.code} • {sub.credits} tín chỉ
+                        {sub.code} • {t('creditsCount', { count: sub.credits })}
                       </div>
 
                     </div>
@@ -210,7 +214,7 @@ export function AddSubjectModal({
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            Hủy
+            {t('cancelBtn')}
           </button>
           <button
             type="button"
@@ -218,7 +222,7 @@ export function AddSubjectModal({
             onClick={() => onConfirm(selectedCodes)}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs disabled:opacity-50"
           >
-            Thêm {selectedCodes.length} môn học
+            {t('addSubjectConfirmBtn', { count: selectedCodes.length })}
           </button>
         </div>
       </div>

@@ -249,8 +249,8 @@ export function ClassworkPanel({
           {hasFilters ? (
             <EmptyState
               icon="filter_alt_off"
-              title="Không tìm thấy nội dung phù hợp"
-              description="Thử thay đổi từ khóa tìm kiếm hoặc chọn lại loại nội dung."
+              title={t('emptySearchTitle', { defaultValue: 'No matching content found' })}
+              description={t('emptySearchDesc', { defaultValue: 'Try changing your search keyword or selecting another content type.' })}
               action={
                 <button
                   type="button"
@@ -260,7 +260,7 @@ export function ClassworkPanel({
                   }}
                   className="rounded-full bg-[#D3E3FD] dark:bg-[#004A77] px-5 py-2 text-sm font-medium text-[#041E49] dark:text-[#C2E7FF]"
                 >
-                  Đặt lại bộ lọc
+                  {t('resetFiltersBtn', { defaultValue: 'Reset filters' })}
                 </button>
               }
             />
@@ -270,8 +270,8 @@ export function ClassworkPanel({
               title={t('emptyWork')}
               description={
                 canManage
-                  ? 'Bắt đầu giao lời nhắn, bài tập tự luận, quiz hoặc bài kiểm tra cho lớp học.'
-                  : 'Giảng viên chưa giao bài tập hay bài kiểm tra nào cho môn học này.'
+                  ? t('teacherEmptyHint', { defaultValue: 'Start assigning announcements, essays, quizzes, or exams to this class.' })
+                  : t('studentEmptyHint', { defaultValue: 'The instructor has not assigned any assignments or exams for this course yet.' })
               }
               action={
                 canManage ? (
@@ -280,7 +280,7 @@ export function ClassworkPanel({
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] px-5 py-2.5 text-sm font-medium text-white dark:text-[#062E6F]"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
-                    Giao bài tập đầu tiên
+                    {t('createFirstAssignmentBtn', { defaultValue: 'Assign first item' })}
                   </Link>
                 ) : undefined
               }

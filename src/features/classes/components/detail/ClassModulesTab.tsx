@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { useUserRole } from '@/hooks/useUserRole';
 import { StudioCommandBar } from './modules/StudioCommandBar';
 import { ActiveWeekBanner } from './modules/ActiveWeekBanner';
@@ -196,6 +197,7 @@ export function ClassModulesTab({
   onViewSubjects,
   subjectsCount,
 }: ClassModulesTabProps) {
+  const t = useTranslations('classes.detail.modulesTab.toasts');
   const { activeRole } = useUserRole();
   const isStudent = currentRole === 'student' || activeRole === 'STUDENT';
   const [isTeacherPreview, setIsTeacherPreview] = useState(false);
@@ -299,7 +301,7 @@ export function ClassModulesTab({
         ),
       }))
     );
-    onToast('Đã xuất bản bài học thành công cho sinh viên xem!');
+    onToast(t('publishedLesson'));
   };
 
   const handleOpenEarly = (moduleId: string) => {
@@ -311,7 +313,7 @@ export function ClassModulesTab({
       )
     );
     setExpandedModules((prev) => ({ ...prev, [moduleId]: true }));
-    onToast('Đã mở khóa chương sớm thành công cho sinh viên!');
+    onToast(t('openedEarly'));
   };
 
   const handleCreateChapter = (title: string, weeks: string) => {
@@ -326,7 +328,7 @@ export function ClassModulesTab({
     };
     setModules((prev) => [...prev, newMod]);
     setExpandedModules((prev) => ({ ...prev, [newMod.id]: true }));
-    onToast(`Đã thêm thành công: Chương ${newMod.order}: ${title}`);
+    onToast(t('createdChapter', { order: newMod.order, title }));
   };
 
   const handleCreateLesson = (title: string, type: string, duration: string) => {
@@ -347,7 +349,7 @@ export function ClassModulesTab({
         return m;
       })
     );
-    onToast(`Đã thêm bài học "${title}" vào Chương!`);
+    onToast(t('createdLesson', { title }));
   };
 
   return (
@@ -359,8 +361,8 @@ export function ClassModulesTab({
           setIsEditMode(!isEditMode);
           onToast(
             !isEditMode
-              ? 'Đã BẬT Chế độ Chỉnh sửa Giáo trình'
-              : 'Đã TẮT Chế độ Chỉnh sửa (Góc nhìn Học viên)'
+              ? t('editModeOn')
+              : t('editModeOff')
           );
         }}
         searchQuery={searchQuery}
@@ -370,7 +372,7 @@ export function ClassModulesTab({
         counts={counts}
         onStudentViewClick={() => {
           setIsTeacherPreview(true);
-          onToast('Đang chuyển sang Góc nhìn Học viên xem trước...');
+          onToast(t('switchingStudentView'));
         }}
         onBatchUploadClick={() => setIsBatchUploadOpen(true)}
         onAddLessonClick={() => {
@@ -398,21 +400,21 @@ export function ClassModulesTab({
                 setIsAddLessonOpen(true);
               }}
               onEditModuleClick={(mId) =>
-                onToast(`Mở cấu hình chỉnh sửa Chương ${mId}`)
+                onToast(t('editingModule', { id: mId }))
               }
               onPublishLesson={handlePublishLesson}
               onGradeLesson={(lId) =>
-                onToast(`Đang chuyển tới trang Chấm điểm cho bài ${lId}...`)
+                onToast(t('gradingLesson', { id: lId }))
               }
               onLessonStatsClick={(lId) =>
-                onToast(`Mở phân tích thống kê học viên chi tiết bài ${lId}`)
+                onToast(t('statsLesson', { id: lId }))
               }
               onQuickAdd={(mId, type) => {
                 setTargetModuleId(mId);
                 handleCreateLesson(
-                  `Bài học bổ sung ${type.toUpperCase()}`,
+                  t('extraLessonPrefix', { type: type.toUpperCase() }),
                   type,
-                  '30 phút'
+                  t('duration30m')
                 );
               }}
               onOpenEarlyClick={handleOpenEarly}
@@ -424,22 +426,20 @@ export function ClassModulesTab({
         <div className="xl:col-span-4 flex flex-col gap-5">
           <AdaptiveLearningFlowCard
             onSendAutoReminder={() =>
-              onToast(
-                'Đã tự động gửi email nhắc nhở & tin nhắn chatbot AI tới 6 học viên cần hỗ trợ!'
-              )
+              onToast(t('reminderSent'))
             }
           />
 
           <AiSyllabusCopilotCard
             onExtractPdfClick={() => setIsBatchUploadOpen(true)}
             onViewKnowledgeGraphClick={() =>
-              onToast('Đang kết nối Đồ thị tri thức môn học CS-202 (34 Nodes)...')
+              onToast(t('openingGraph'))
             }
           />
 
           <SyllabusAuditChecklistCard
             onExportReportClick={() =>
-              onToast('Đang tạo và tải xuống Báo cáo Giáo trình PDF (94/100)...')
+              onToast(t('exportingReport'))
             }
           />
         </div>
@@ -464,7 +464,7 @@ export function ClassModulesTab({
         onClose={() => setIsBatchUploadOpen(false)}
         onUpload={(cnt) => {
           setIsBatchUploadOpen(false);
-          onToast(`Đã tiếp nhận ${cnt} tệp học liệu vào Hàng đợi AI Ingestion!`);
+          onToast(t('batchAccepted', { count: cnt.length }));
         }}
       />
     </div>

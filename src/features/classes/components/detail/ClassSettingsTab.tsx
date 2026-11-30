@@ -69,6 +69,7 @@ export function ClassSettingsTab({
   const router = useRouter();
   const tClasses = useTranslations('classes');
   const tEdit = useTranslations('classes.editPage');
+  const tSettings = useTranslations('classes.detail.settings');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -139,26 +140,26 @@ export function ClassSettingsTab({
   ]);
 
   const semesterOptions = useMemo(() => {
-    const list = [
-      '2026-2027',
-      'Học kỳ I • 2026 - 2027',
-      'Học kỳ II • 2026 - 2027',
-      'Học kỳ Hè • 2026 - 2027',
-      'Học kỳ I • 2025 - 2026',
-      'Học kỳ II • 2025 - 2026',
-      'Học kỳ I • 2024 - 2025',
-      'Học kỳ II • 2024 - 2025',
+    const list: { value: string; label: string }[] = [
+      { value: '2026-2027', label: '2026-2027' },
+      { value: 'Học kỳ I • 2026 - 2027', label: tSettings('semesters.s1_2627') },
+      { value: 'Học kỳ II • 2026 - 2027', label: tSettings('semesters.s2_2627') },
+      { value: 'Học kỳ Hè • 2026 - 2027', label: tSettings('semesters.summer_2627') },
+      { value: 'Học kỳ I • 2025 - 2026', label: tSettings('semesters.s1_2526') },
+      { value: 'Học kỳ II • 2025 - 2026', label: tSettings('semesters.s2_2526') },
+      { value: 'Học kỳ I • 2024 - 2025', label: tSettings('semesters.s1_2425') },
+      { value: 'Học kỳ II • 2024 - 2025', label: tSettings('semesters.s2_2425') },
     ];
-    if (classInfo.semester && !list.includes(classInfo.semester)) {
-      list.unshift(classInfo.semester);
+    if (classInfo.semester && !list.some((item) => item.value === classInfo.semester)) {
+      list.unshift({ value: classInfo.semester, label: classInfo.semester });
     }
-    return list.map((val) => ({ value: val, label: val }));
-  }, [classInfo.semester]);
+    return list;
+  }, [classInfo.semester, tSettings]);
 
   // Form states: Section 3 (Phân quyền GV từ API members)
   const ownerMember = members.find((m) => m.role === 'OWNER');
   const ownerName =
-    ownerMember?.name || classInfo.instructor?.fullName || 'Chủ nhiệm lớp';
+    ownerMember?.name || classInfo.instructor?.fullName || tSettings('ownerDefaultName');
   const ownerEmail =
     ownerMember?.email || classInfo.instructor?.email || '';
   const ownerInitials =
@@ -183,11 +184,18 @@ export function ClassSettingsTab({
 
   // Interactive Toast
   const showToast = useCallback((msg: string) => {
+    const lower = msg.toLowerCase();
     const isError =
-      msg.toLowerCase().includes('lỗi') ||
-      msg.toLowerCase().includes('không thể') ||
-      msg.toLowerCase().includes('vui lòng') ||
-      msg.toLowerCase().includes('thất bại');
+      lower.includes('lỗi') ||
+      lower.includes('không thể') ||
+      lower.includes('vui lòng') ||
+      lower.includes('thất bại') ||
+      lower.includes('error') ||
+      lower.includes('unable') ||
+      lower.includes('please') ||
+      lower.includes('failed') ||
+      lower.includes('cannot') ||
+      lower.includes('invalid');
     if (isError) {
       toast.error(msg);
     } else {
@@ -252,7 +260,7 @@ export function ClassSettingsTab({
   // 3. COPY ENROLLMENT CODE
   const handleCopyCode = () => {
     navigator.clipboard.writeText(enrollmentKey).catch(() => {});
-    showToast(`Đã sao chép mã ghi danh "${enrollmentKey}" vào bộ nhớ tạm!`);
+    showToast(tSettings('toasts.copiedCode', { code: enrollmentKey }));
   };
 
   // 4. COPY DIRECT ENROLLMENT LINK
@@ -260,7 +268,7 @@ export function ClassSettingsTab({
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ilms.edu.vn';
     const link = `${origin}/classes/join?code=${encodeURIComponent(enrollmentKey)}`;
     navigator.clipboard.writeText(link).catch(() => {});
-    showToast('Đã sao chép liên kết ghi danh trực tiếp!');
+    showToast(tSettings('toasts.copiedLink'));
   };
 
   // 5. REGENERATE SECRET KEY
@@ -272,26 +280,26 @@ export function ClassSettingsTab({
     }
     setEnrollmentKey(newCode);
     onRegenerateCode();
-    showToast(`Đã tạo mã lớp ngẫu nhiên mới: ${newCode}`);
+    showToast(tSettings('toasts.regeneratedCode', { code: newCode }));
   };
 
   // 6. INVITE CO-TEACHER BY EMAIL
   const handleAddAssistant = () => {
     const email = newTaEmail.trim();
     if (!email) {
-      showToast('Vui lòng nhập địa chỉ email giảng viên!');
+      showToast(tSettings('toasts.enterTeacherEmail'));
       return;
     }
 
     if (!email.includes('@')) {
-      showToast('Email không đúng định dạng!');
+      showToast(tSettings('toasts.invalidEmail'));
       return;
     }
 
     if (onInviteTeacher) {
       onInviteTeacher(email);
     } else {
-      showToast(`Đã gửi lời mời giảng viên đến ${email}!`);
+      showToast(tSettings('toasts.invitedTeacher', { email }));
     }
     setNewTaEmail('');
   };
@@ -301,7 +309,7 @@ export function ClassSettingsTab({
     if (onRemoveMember) {
       onRemoveMember(id, name);
     } else {
-      showToast(`Đã gỡ quyền giảng viên của ${name}!`);
+      showToast(tSettings('toasts.removedTeacher', { name }));
     }
   };
 
@@ -315,10 +323,10 @@ export function ClassSettingsTab({
     try {
       const uploaded = await uploadImage(file, 'ilms/classes');
       setBackgroundUrl(uploaded.url);
-      showToast('Đã tải ảnh nền mới! Bấm "Lưu thay đổi" để áp dụng.');
+      showToast(tSettings('toasts.bgUploaded'));
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : 'Không thể tải ảnh nền lên lúc này.';
+        err instanceof Error ? err.message : tSettings('toasts.bgUploadError');
       setBackgroundUploadError(msg);
     } finally {
       setIsUploadingBackground(false);
@@ -329,7 +337,7 @@ export function ClassSettingsTab({
   const handleSaveAll = (e: React.FormEvent) => {
     e.preventDefault();
     if (isUploadingBackground) {
-      showToast('Vui lòng chờ ảnh nền tải lên hoàn tất.');
+      showToast(tSettings('toasts.waitBgUpload'));
       return;
     }
 
@@ -407,7 +415,7 @@ export function ClassSettingsTab({
           >
             <div className="px-2 py-1 mb-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#8E918F]">
-                Danh mục thiết lập
+                {tSettings('nav.title')}
               </span>
             </div>
 
@@ -425,7 +433,7 @@ export function ClassSettingsTab({
             >
               <span className="material-symbols-outlined text-[20px]">info</span>
               <div className="flex-1 truncate">
-                <span>1. Thông tin chung &amp; Nhận diện</span>
+                <span>{tSettings('nav.general')}</span>
               </div>
               <span className="material-symbols-outlined text-[16px] opacity-80">
                 chevron_right
@@ -446,7 +454,7 @@ export function ClassSettingsTab({
             >
               <span className="material-symbols-outlined text-[20px]">vpn_key</span>
               <div className="flex-1 truncate">
-                <span>2. Mã lớp &amp; Cơ chế Ghi danh</span>
+                <span>{tSettings('nav.enrollment')}</span>
               </div>
               <span
                 className={`font-mono text-[11px] px-2 py-0.5 rounded-full font-semibold ${
@@ -473,7 +481,7 @@ export function ClassSettingsTab({
             >
               <span className="material-symbols-outlined text-[20px]">manage_accounts</span>
               <div className="flex-1 truncate">
-                <span>3. Phân quyền GV &amp; Trợ giảng (TA)</span>
+                <span>{tSettings('nav.roles')}</span>
               </div>
               <span
                 className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
@@ -500,7 +508,7 @@ export function ClassSettingsTab({
             >
               <span className="material-symbols-outlined text-[20px]">psychology</span>
               <div className="flex-1 truncate">
-                <span>4. Cấu hình AI Tutor &amp; Tri thức</span>
+                <span>{tSettings('nav.aiTutor')}</span>
               </div>
               <span
                 className={`w-2 h-2 rounded-full ${
@@ -523,7 +531,7 @@ export function ClassSettingsTab({
             >
               <span className="material-symbols-outlined text-[20px]">sync_alt</span>
               <div className="flex-1 truncate">
-                <span>5. Tích hợp &amp; Xuất dữ liệu LMS</span>
+                <span>{tSettings('nav.integration')}</span>
               </div>
               <span
                 className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
@@ -551,7 +559,7 @@ export function ClassSettingsTab({
               >
                 <span className="material-symbols-outlined text-[20px]">warning</span>
                 <div className="flex-1 truncate">
-                  <span>6. Vùng nguy hiểm (Lưu trữ / Xóa)</span>
+                  <span>{tSettings('nav.dangerZone')}</span>
                 </div>
               </button>
             </div>
@@ -577,10 +585,10 @@ export function ClassSettingsTab({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Phần 1: Thông tin chung &amp; Nhận diện lớp
+                      {tSettings('general.title')}
                     </h2>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                      Cập nhật thông số pháp quy của lớp học trên hệ thống đào tạo
+                      {tSettings('general.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -602,7 +610,7 @@ export function ClassSettingsTab({
                 {/* Tên ngắn / Tên lớp */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5] flex items-center gap-1">
-                    Tên lớp học
+                    {tSettings('general.nameLabel')}
                     <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -621,14 +629,14 @@ export function ClassSettingsTab({
                     </span>
                   )}
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Tên viết tắt hoặc tên định danh lớp (ví dụ: {classInfo.name || 'soketi'}).
+                    {tSettings('general.nameHint', { example: classInfo.name || 'soketi' })}
                   </span>
                 </div>
 
                 {/* Tiêu đề lớp học chính thức */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5] flex items-center gap-1">
-                    Tiêu đề lớp học chính thức
+                    {tSettings('general.officialTitleLabel')}
                     <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -647,14 +655,14 @@ export function ClassSettingsTab({
                     </span>
                   )}
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Tiêu đề hiển thị trong bảng điểm sinh viên và chứng chỉ đồ thị tri thức.
+                    {tSettings('general.officialTitleHint')}
                   </span>
                 </div>
 
                 {/* Mã định danh lớp */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5] flex items-center gap-1">
-                    Mã định danh lớp (System Code)
+                    {tSettings('general.systemCodeLabel')}
                     <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -669,14 +677,14 @@ export function ClassSettingsTab({
                     </span>
                   </div>
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Mã hệ thống tự sinh từ Phòng Đào tạo ({classInfo.classCode || systemCode}).
+                    {tSettings('general.systemCodeHint', { code: classInfo.classCode || systemCode })}
                   </span>
                 </div>
 
                 {/* Chuyên ngành */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                    Chuyên ngành đào tạo
+                    {tSettings('general.majorLabel')}
                   </label>
                   <input
                     type="text"
@@ -685,14 +693,14 @@ export function ClassSettingsTab({
                     className="w-full bg-[#F0F4F8] dark:bg-[#131314] px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium text-gray-900 dark:text-[#E3E3E3] border-none outline-none transition-all"
                   />
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Khoa / Bộ môn phụ trách quản lý chuyên môn lớp.
+                    {tSettings('general.majorHint')}
                   </span>
                 </div>
 
                 {/* Khóa học / Niên khóa */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                    Niên khóa • Học kỳ
+                    {tSettings('general.semesterLabel')}
                   </label>
                   <CustomSelect<string>
                     value={semester}
@@ -701,14 +709,14 @@ export function ClassSettingsTab({
                     triggerClassName="bg-[#F0F4F8] dark:bg-[#131314] border-none rounded-2xl h-11"
                   />
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Thời gian tính hạn nộp đồ án và quyền truy cập phòng lab.
+                    {tSettings('general.semesterHint')}
                   </span>
                 </div>
 
                 {/* Sĩ số tối đa */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                    Sĩ số tối đa (Giới hạn ghi danh)
+                    {tSettings('general.maxStudentsLabel')}
                   </label>
                   <div className="flex items-center gap-2">
                     <input
@@ -724,7 +732,7 @@ export function ClassSettingsTab({
                       }}
                       className="w-full bg-[#F0F4F8] dark:bg-[#131314] px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] border-none outline-none transition-all"
                     />
-                    <span className="text-xs text-gray-500 whitespace-nowrap">sinh viên</span>
+                    <span className="text-xs text-gray-500 whitespace-nowrap">{tSettings('general.studentsUnit')}</span>
                   </div>
                   {fieldErrors.maxCapacity && (
                     <span className="text-[11px] text-[#B3261E] dark:text-[#FFB4AB]">
@@ -732,30 +740,30 @@ export function ClassSettingsTab({
                     </span>
                   )}
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Hiện có <strong className="text-gray-900 dark:text-[#E3E3E3]">{enrolledCount}</strong> sinh viên đã ghi danh.
+                    {tSettings('general.enrolledPrefix')} <strong className="text-gray-900 dark:text-[#E3E3E3]">{enrolledCount}</strong> {tSettings('general.enrolledSuffix')}
                   </span>
                 </div>
 
                 {/* Trạng thái lớp học */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                    Trạng thái vận hành
+                    {tSettings('general.statusLabel')}
                   </label>
                   <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                     <span className="text-xs font-medium text-gray-800 dark:text-[#C4C7C5]">
-                      Đang giảng dạy tích cực
+                      {tSettings('general.statusActive')}
                     </span>
                   </div>
                   <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                    Sinh viên nộp bài và tương tác AI Tutor bình thường.
+                    {tSettings('general.statusActiveHint')}
                   </span>
                 </div>
 
                 {/* Mô tả lớp học */}
                 <div className="flex flex-col gap-1.5 md:col-span-2">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                    Mô tả lớp học &amp; Đề cương mục tiêu
+                    {tSettings('general.descriptionLabel')}
                   </label>
                   <textarea
                     rows={3}
@@ -769,7 +777,7 @@ export function ClassSettingsTab({
                 <div className="flex flex-col gap-2 md:col-span-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                      Ảnh nền lớp học (Background)
+                      {tSettings('general.backgroundLabel')}
                     </label>
                     {backgroundUrl && (
                       <button
@@ -777,7 +785,7 @@ export function ClassSettingsTab({
                         onClick={() => setBackgroundUrl('')}
                         className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline bg-transparent border-none cursor-pointer"
                       >
-                        Xóa ảnh nền
+                        {tSettings('general.removeBg')}
                       </button>
                     )}
                   </div>
@@ -799,7 +807,7 @@ export function ClassSettingsTab({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex items-end justify-between p-4">
                         <span className="text-xs text-white/90 font-medium truncate pr-4">
-                          Ảnh bìa hiện tại của lớp học
+                          {tSettings('general.currentCoverAlt')}
                         </span>
                         <button
                           type="button"
@@ -807,7 +815,7 @@ export function ClassSettingsTab({
                           onClick={() => bgFileInputRef.current?.click()}
                           className="px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-white text-gray-900 text-xs font-semibold cursor-pointer border-none transition-colors shrink-0 disabled:opacity-60"
                         >
-                          {isUploadingBackground ? 'Đang tải...' : 'Đổi ảnh nền'}
+                          {isUploadingBackground ? tSettings('general.uploading') : tSettings('general.changeBg')}
                         </button>
                       </div>
                     </div>
@@ -822,7 +830,7 @@ export function ClassSettingsTab({
                         <>
                           <span className="w-5 h-5 border-2 border-[#0B57D0] dark:border-[#A8C7FA] border-t-transparent rounded-full animate-spin" />
                           <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">
-                            Đang tải ảnh nền lên...
+                            {tSettings('general.uploadingBgText')}
                           </span>
                         </>
                       ) : (
@@ -831,7 +839,7 @@ export function ClassSettingsTab({
                             add_photo_alternate
                           </span>
                           <span className="text-xs font-semibold text-gray-800 dark:text-[#E3E3E3]">
-                            Tải lên ảnh nền lớp học (PNG, JPG, WEBP)
+                            {tSettings('general.uploadBgHint')}
                           </span>
                         </>
                       )}
@@ -861,10 +869,10 @@ export function ClassSettingsTab({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Phần 2: Mã lớp &amp; Cơ chế ghi danh (Enrollment)
+                      {tSettings('enrollment.title')}
                     </h2>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                      Kiểm soát điều kiện và phương thức sinh viên đăng ký vào không gian lớp
+                      {tSettings('enrollment.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -878,7 +886,7 @@ export function ClassSettingsTab({
                 <div className="p-5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
                     <span className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-[#8E918F] font-semibold">
-                      Mã Ghi Danh Bí Mật (Enrollment Secret Key)
+                      {tSettings('enrollment.secretKeyLabel')}
                     </span>
                     <div className="flex items-center gap-2">
                       <span
@@ -888,11 +896,11 @@ export function ClassSettingsTab({
                         {enrollmentKey}
                       </span>
                       <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] font-medium border-none">
-                        Hoạt động
+                        {tSettings('enrollment.activeBadge')}
                       </span>
                     </div>
                     <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                      Sinh viên cần nhập mã này khi lần đầu truy cập lớp từ dashboard chính.
+                      {tSettings('enrollment.secretKeyHint')}
                     </span>
                   </div>
 
@@ -904,12 +912,12 @@ export function ClassSettingsTab({
                         className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] text-xs font-semibold border-none transition-colors cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[18px]">content_copy</span>
-                        <span>Sao chép mã</span>
+                        <span>{tSettings('enrollment.copyCode')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleRegenerateRandomCode}
-                        title="Tạo mã ngẫu nhiên mới"
+                        title={tSettings('enrollment.regenerateTitle')}
                         className="p-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-600 dark:text-[#C4C7C5] border-none transition-colors shrink-0 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[20px]">autorenew</span>
@@ -921,7 +929,7 @@ export function ClassSettingsTab({
                       className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold shadow-xs transition-all cursor-pointer border-none"
                     >
                       <span className="material-symbols-outlined text-[18px]">share</span>
-                      <span>Copy Link mời trực tiếp</span>
+                      <span>{tSettings('enrollment.copyDirectLink')}</span>
                     </button>
                   </div>
                 </div>
@@ -932,10 +940,10 @@ export function ClassSettingsTab({
                   <label className="flex items-start justify-between gap-4 p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                        Cho phép học viên tự đăng ký qua link mời
+                        {tSettings('enrollment.allowSelfEnrollTitle')}
                       </span>
                       <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                        Người dùng có tài khoản trường khi nhấp vào link kèm mã sẽ được tự động đưa vào danh sách lớp.
+                        {tSettings('enrollment.allowSelfEnrollDesc')}
                       </span>
                     </div>
                     <div className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
@@ -953,10 +961,10 @@ export function ClassSettingsTab({
                   <label className="flex items-start justify-between gap-4 p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                        Yêu cầu Giảng viên / TA phê duyệt trước khi sinh viên vào lớp
+                        {tSettings('enrollment.requireApprovalTitle')}
                       </span>
                       <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                        Sinh viên nhập đúng mã sẽ chuyển vào hàng đợi phê duyệt, tránh tài khoản ngoài danh sách chính thức.
+                        {tSettings('enrollment.requireApprovalDesc')}
                       </span>
                     </div>
                     <div className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
@@ -975,14 +983,14 @@ export function ClassSettingsTab({
                     <div className="flex flex-col gap-0.5">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                          Chỉ cho phép tài khoản Email trường Đại học (@edu.vn)
+                          {tSettings('enrollment.eduEmailOnlyTitle')}
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#282A2C] text-[10px] font-medium text-slate-600 dark:text-[#8E918F]">
-                          Sắp ra mắt
+                          {tSettings('enrollment.comingSoon')}
                         </span>
                       </div>
                       <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                        Chức năng giới hạn tên miền email đang chờ Backend hỗ trợ đồng bộ.
+                        {tSettings('enrollment.eduEmailOnlyDesc')}
                       </span>
                     </div>
                     <div className="relative inline-flex items-center shrink-0 mt-0.5">
@@ -1014,10 +1022,10 @@ export function ClassSettingsTab({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Phần 3: Phân quyền Giảng viên &amp; Trợ giảng (TA)
+                      {tSettings('roles.title')}
                     </h2>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                      Quản lý đội ngũ giảng dạy, trợ giảng hỗ trợ chấm bài và duyệt quyền hạn
+                      {tSettings('roles.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -1049,23 +1057,23 @@ export function ClassSettingsTab({
                             {ownerName}
                           </span>
                           <span className="px-2.5 py-0.5 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[10px] font-semibold">
-                            Chủ nhiệm lớp
+                            {tSettings('roles.homeroomRole')}
                           </span>
                         </div>
                         <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                          {ownerEmail ? `${ownerEmail} • ` : ''}Toàn quyền quản trị
+                          {ownerEmail ? `${ownerEmail} • ` : ''}{tSettings('roles.fullAdminRights')}
                         </span>
                       </div>
                     </div>
                     <span className="font-mono text-[11px] text-gray-600 dark:text-[#C4C7C5] px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] self-start sm:self-auto font-semibold border-none">
-                      Owner (Mặc định)
+                      {tSettings('roles.ownerDefault')}
                     </span>
                   </div>
 
                   {/* Giảng viên đồng giảng (TEACHER) từ API */}
                   {teacherMembers.length === 0 ? (
                     <div className="px-4 py-3 text-[11px] text-gray-500 dark:text-[#8E918F]">
-                      Chưa có giảng viên đồng giảng nào được thêm vào lớp.
+                      {tSettings('roles.noCoTeachers')}
                     </div>
                   ) : (
                     teacherMembers.map((teacher) => (
@@ -1083,7 +1091,7 @@ export function ClassSettingsTab({
                                 {teacher.name}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-[#162B4D] text-blue-700 dark:text-[#A8C7FA] text-[10px] font-medium border-none">
-                                Giảng viên
+                                {tSettings('roles.teacherLabel')}
                               </span>
                             </div>
                             <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
@@ -1102,8 +1110,8 @@ export function ClassSettingsTab({
                               }
                             }}
                             options={[
-                              { value: 'TEACHER', label: 'Giảng viên (TEACHER)' },
-                              { value: 'STUDENT', label: 'Chuyển thành Học viên' },
+                              { value: 'TEACHER', label: tSettings('roles.roleTeacherOption') },
+                              { value: 'STUDENT', label: tSettings('roles.roleStudentOption') },
                             ]}
                             className="min-w-[180px]"
                           />
@@ -1111,7 +1119,7 @@ export function ClassSettingsTab({
                             type="button"
                             onClick={() => handleRemoveAssistant(teacher.id, teacher.name)}
                             className="p-1.5 rounded-full text-gray-400 hover:text-red-600 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-                            title="Xóa khỏi lớp"
+                            title={tSettings('roles.removeFromClassTitle')}
                           >
                             <span className="material-symbols-outlined text-[18px]">delete</span>
                           </button>
@@ -1131,7 +1139,7 @@ export function ClassSettingsTab({
                       type="email"
                       value={newTaEmail}
                       onChange={(e) => setNewTaEmail(e.target.value)}
-                      placeholder="Nhập email giảng viên hoặc trợ giảng mới (@edu.vn)..."
+                      placeholder={tSettings('roles.invitePlaceholder')}
                       className="w-full bg-[#F0F4F8] dark:bg-[#131314] pl-10 pr-4 py-2.5 rounded-full text-xs font-medium text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] outline-none border-none"
                     />
                   </div>
@@ -1141,7 +1149,7 @@ export function ClassSettingsTab({
                     className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border-none shadow-xs"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
-                    <span>Thêm phân quyền</span>
+                    <span>{tSettings('roles.addRoleBtn')}</span>
                   </button>
                 </div>
               </div>
@@ -1161,10 +1169,10 @@ export function ClassSettingsTab({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Phần 4: Cấu hình Trợ giảng AI Tutor &amp; Tri thức
+                      {tSettings('aiTutor.title')}
                     </h2>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                      Kiểm soát trí tuệ nhân tạo giải đáp, phương pháp sư phạm gợi mở và giới hạn token
+                      {tSettings('aiTutor.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -1182,10 +1190,10 @@ export function ClassSettingsTab({
                     </div>
                     <div className="flex flex-col">
                       <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                        Kích hoạt AI Tutor 24/7 cho sinh viên
+                        {tSettings('aiTutor.enableTitle')}
                       </span>
                       <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                        AI hỗ trợ sinh viên gỡ lỗi code bài tập thực hành và diễn giải thuật toán đồ thị
+                        {tSettings('aiTutor.enableDesc')}
                       </span>
                     </div>
                   </div>
@@ -1203,7 +1211,7 @@ export function ClassSettingsTab({
                 {/* Chế độ sư phạm Socratic (Radio Selectors) */}
                 <div className="flex flex-col gap-2">
                   <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                    Phương pháp phản hồi sư phạm (Pedagogical Stance)
+                    {tSettings('aiTutor.stanceLabel')}
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {/* Socratic Card (Selected) */}
@@ -1225,7 +1233,7 @@ export function ClassSettingsTab({
                           <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[18px]">
                             psychology_alt
                           </span>
-                          <span>Gợi ý tư duy Socratic (Khuyên dùng)</span>
+                          <span>{tSettings('aiTutor.socraticTitle')}</span>
                         </span>
                         <span
                           className={`w-4 h-4 rounded-full flex items-center justify-center ${
@@ -1240,7 +1248,7 @@ export function ClassSettingsTab({
                         </span>
                       </div>
                       <p className="text-[11px] text-gray-500 dark:text-[#8E918F] leading-relaxed">
-                        AI không đưa code giải đáp trực tiếp. Thay vào đó, đặt các câu hỏi dẫn dắt để sinh viên tự tìm ra lỗ hổng tư duy.
+                        {tSettings('aiTutor.socraticDesc')}
                       </p>
                     </div>
 
@@ -1263,7 +1271,7 @@ export function ClassSettingsTab({
                           <span className="material-symbols-outlined text-gray-500 text-[18px]">
                             terminal
                           </span>
-                          <span>Hỗ trợ sửa lỗi trực diện (Direct Fix)</span>
+                          <span>{tSettings('aiTutor.directTitle')}</span>
                         </span>
                         <span
                           className={`w-4 h-4 rounded-full flex items-center justify-center ${
@@ -1278,7 +1286,7 @@ export function ClassSettingsTab({
                         </span>
                       </div>
                       <p className="text-[11px] text-gray-500 dark:text-[#8E918F] leading-relaxed">
-                        AI chỉ rõ dòng lỗi cú pháp và gợi ý đoạn snippet giải quyết ngay. Phù hợp cho giai đoạn ôn tập cuối kỳ.
+                        {tSettings('aiTutor.directDesc')}
                       </p>
                     </div>
                   </div>
@@ -1288,27 +1296,27 @@ export function ClassSettingsTab({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                      Giới hạn lượt hỏi AI mỗi ngày / Sinh viên
+                      {tSettings('aiTutor.dailyLimitLabel')}
                     </label>
                     <CustomSelect<string>
                       value={dailyQuestionLimit}
                       onChange={setDailyQuestionLimit}
                       options={[
-                        { value: '20 lượt hỏi / ngày (Tiêu chuẩn)', label: '20 lượt hỏi / ngày (Tiêu chuẩn)' },
-                        { value: '35 lượt hỏi / ngày (Khuyến nghị ngành CNTT)', label: '35 lượt hỏi / ngày (Khuyến nghị ngành CNTT)' },
-                        { value: '50 lượt hỏi / ngày (Mở rộng cho kỳ Đồ án)', label: '50 lượt hỏi / ngày (Mở rộng cho kỳ Đồ án)' },
-                        { value: 'Không giới hạn (Theo quota trường cấp)', label: 'Không giới hạn (Theo quota trường cấp)' },
+                        { value: '20 lượt hỏi / ngày (Tiêu chuẩn)', label: tSettings('aiLimits.limit20') },
+                        { value: '35 lượt hỏi / ngày (Khuyến nghị ngành CNTT)', label: tSettings('aiLimits.limit35') },
+                        { value: '50 lượt hỏi / ngày (Mở rộng cho kỳ Đồ án)', label: tSettings('aiLimits.limit50') },
+                        { value: 'Không giới hạn (Theo quota trường cấp)', label: tSettings('aiLimits.unlimited') },
                       ]}
                       triggerClassName="bg-[#F0F4F8] dark:bg-[#131314] border-none rounded-2xl h-11"
                     />
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      Giúp sinh viên tập trung tự nghiên cứu thay vì phụ thuộc quá mức vào AI.
+                      {tSettings('aiTutor.dailyLimitHint')}
                     </span>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                      Nguồn tri thức tham chiếu (Grounding)
+                      {tSettings('aiTutor.groundingLabel')}
                     </label>
                     <CustomSelect<string>
                       value={groundingSource}
@@ -1316,21 +1324,21 @@ export function ClassSettingsTab({
                       options={[
                         {
                           value: `Chỉ Giáo trình & Slide bài giảng ${systemCode}`,
-                          label: `Chỉ Giáo trình & Slide bài giảng ${systemCode}`,
+                          label: tSettings('grounding.syllabusOnly', { code: systemCode }),
                         },
                         {
                           value: 'Giáo trình lớp + Kho tài liệu mở IEEE / ACM',
-                          label: 'Giáo trình lớp + Kho tài liệu mở IEEE / ACM',
+                          label: tSettings('grounding.syllabusAndIeee'),
                         },
                         {
                           value: 'Toàn bộ kiến thức kỹ thuật trên Internet',
-                          label: 'Toàn bộ kiến thức kỹ thuật trên Internet',
+                          label: tSettings('grounding.internet'),
                         },
                       ]}
                       triggerClassName="bg-[#F0F4F8] dark:bg-[#131314] border-none rounded-2xl h-11"
                     />
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      Đảm bảo câu trả lời luôn bám sát chuẩn đầu ra của học phần.
+                      {tSettings('aiTutor.groundingHint')}
                     </span>
                   </div>
                 </div>
@@ -1351,10 +1359,10 @@ export function ClassSettingsTab({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Phần 5: Tích hợp &amp; Xuất dữ liệu LMS
+                      {tSettings('integration.title')}
                     </h2>
                     <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                      Liên kết chuẩn LTI Advantage, đồng bộ Canvas/Moodle và xuất báo cáo chuẩn PLO
+                      {tSettings('integration.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -1375,26 +1383,26 @@ export function ClassSettingsTab({
                         </div>
                         <div className="flex flex-col">
                           <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                            Moodle LMS Trường ĐH
+                            {tSettings('integration.moodleTitle')}
                           </span>
                           <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                            Đồng bộ tự động danh sách &amp; điểm
+                            {tSettings('integration.moodleDesc')}
                           </span>
                         </div>
                       </div>
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] text-[11px] font-medium border-none">
-                        Đã kết nối
+                        {tSettings('integration.connected')}
                       </span>
                     </div>
                     <div className="pt-2 border-none flex items-center justify-between text-xs text-gray-500 dark:text-[#8E918F]">
-                      <span>Lần sync cuối: 10 phút trước</span>
+                      <span>{tSettings('integration.lastSync')}</span>
                       <button
                         type="button"
-                        onClick={() => showToast('Đang tiến hành đồng bộ hai chiều với Moodle LMS...')}
+                        onClick={() => showToast(tSettings('toasts.moodleSyncing'))}
                         className="text-blue-600 dark:text-[#A8C7FA] hover:underline text-xs font-semibold flex items-center gap-1 cursor-pointer border-none bg-transparent"
                       >
                         <span className="material-symbols-outlined text-[16px]">sync</span>
-                        <span>Đồng bộ ngay</span>
+                        <span>{tSettings('integration.syncNow')}</span>
                       </button>
                     </div>
                   </div>
@@ -1416,18 +1424,18 @@ export function ClassSettingsTab({
                         </div>
                       </div>
                       <span className="px-2.5 py-0.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-600 dark:text-[#C4C7C5] text-[11px] border-none">
-                        Chưa bật
+                        {tSettings('integration.notEnabled')}
                       </span>
                     </div>
                     <div className="pt-2 border-none flex items-center justify-between text-xs text-gray-500 dark:text-[#8E918F]">
-                      <span>Cần LTI Client ID &amp; Secret</span>
+                      <span>{tSettings('integration.needLtiCredentials')}</span>
                       <button
                         type="button"
-                        onClick={() => showToast('Mở khung thiết lập LTI 1.3 Client Credentials')}
+                        onClick={() => showToast(tSettings('toasts.ltiSetup'))}
                         className="text-blue-600 dark:text-[#A8C7FA] hover:underline text-xs font-semibold flex items-center gap-1 cursor-pointer border-none bg-transparent"
                       >
                         <span className="material-symbols-outlined text-[16px]">link</span>
-                        <span>Thiết lập LTI</span>
+                        <span>{tSettings('integration.setupLti')}</span>
                       </button>
                     </div>
                   </div>
@@ -1440,16 +1448,16 @@ export function ClassSettingsTab({
                       <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[20px]">
                         download
                       </span>
-                      <span>Xuất trọn gói dữ liệu học tập (Full Audit Package)</span>
+                      <span>{tSettings('integration.exportTitle')}</span>
                     </span>
                     <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                      Bao gồm bảng điểm chi tiết, log đồ thị tri thức, và báo cáo PLO theo định dạng CSV / Excel / JSON.
+                      {tSettings('integration.exportDesc')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
                     <button
                       type="button"
-                      onClick={() => showToast(`Đang trích xuất dữ liệu lớp ${systemCode} định dạng Excel (.xlsx)...`)}
+                      onClick={() => showToast(tSettings('toasts.exportExcel', { code: systemCode }))}
                       className="px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold border-none transition-colors flex items-center gap-1.5 cursor-pointer bg-transparent"
                     >
                       <span className="material-symbols-outlined text-[18px] text-emerald-600">
@@ -1459,7 +1467,7 @@ export function ClassSettingsTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() => showToast('Đang xuất JSON đồ thị tri thức & điểm PLO...')}
+                      onClick={() => showToast(tSettings('toasts.exportJson'))}
                       className="px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold border-none transition-colors flex items-center gap-1.5 cursor-pointer bg-transparent"
                     >
                       <span className="material-symbols-outlined text-[18px] text-amber-600">
@@ -1485,10 +1493,10 @@ export function ClassSettingsTab({
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-red-700 dark:text-[#F28B82]">
-                    Phần 6: Vùng nguy hiểm (Danger Zone)
+                    {tSettings('dangerZone.title')}
                   </h2>
                   <p className="text-xs text-red-700/80 dark:text-[#F28B82]/80">
-                    Các hành động ảnh hưởng nghiêm trọng đến dữ liệu học tập và hồ sơ sinh viên
+                    {tSettings('dangerZone.subtitle')}
                   </p>
                 </div>
               </div>
@@ -1498,10 +1506,10 @@ export function ClassSettingsTab({
                 <div className="p-5 rounded-2xl bg-white dark:bg-[#1E1F20] shadow-sm dark:shadow-none border-none flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Lưu trữ lớp học này vào kho lưu trữ (Archive)
+                      {tSettings('dangerZone.archiveTitle')}
                     </span>
                     <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                      Lớp chuyển sang chế độ Chỉ đọc (Read-only). Sinh viên vẫn xem được tài liệu và điểm nhưng không thể nộp bài hoặc chat AI.
+                      {tSettings('dangerZone.archiveDesc')}
                     </span>
                   </div>
                   <button
@@ -1509,7 +1517,7 @@ export function ClassSettingsTab({
                     onClick={onOpenArchiveModal}
                     className="px-5 py-2.5 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold whitespace-nowrap transition-colors self-start sm:self-auto shrink-0 border-none cursor-pointer bg-transparent"
                   >
-                    Lưu trữ lớp học
+                    {tSettings('dangerZone.archiveBtn')}
                   </button>
                 </div>
 
@@ -1518,10 +1526,10 @@ export function ClassSettingsTab({
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-red-700 dark:text-[#F28B82] flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[18px]">delete_forever</span>
-                      <span>Xóa vĩnh viễn lớp học {systemCode}</span>
+                      <span>{tSettings('dangerZone.deleteTitle', { code: systemCode })}</span>
                     </span>
                     <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                      Toàn bộ đồ thị tri thức, bài nộp, điểm số và phiên tương tác AI sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.
+                      {tSettings('dangerZone.deleteDesc')}
                     </span>
                   </div>
                   <button
@@ -1530,7 +1538,7 @@ export function ClassSettingsTab({
                     className="px-5 py-2.5 rounded-full bg-red-100 dark:bg-[#F2B8B5] text-red-900 dark:text-[#601410] hover:brightness-95 text-xs font-semibold whitespace-nowrap transition-colors self-start sm:self-auto shrink-0 cursor-pointer shadow-sm flex items-center gap-1.5 border-none"
                   >
                     <span className="material-symbols-outlined text-[16px]">delete_forever</span>
-                    <span>Xóa vĩnh viễn lớp</span>
+                    <span>{tSettings('dangerZone.deleteBtn')}</span>
                   </button>
                 </div>
               </div>
@@ -1545,7 +1553,7 @@ export function ClassSettingsTab({
               onClose={() => setIsDeleteModalOpen(false)}
               onSuccess={() => {
                 setIsDeleteModalOpen(false);
-                showToast('Lớp học đã được xóa vĩnh viễn thành công!');
+                showToast(tSettings('toasts.classDeleted'));
                 if (onDeleteSuccess) {
                   onDeleteSuccess();
                 } else {
@@ -1563,7 +1571,7 @@ export function ClassSettingsTab({
                   check_circle
                 </span>
                 <span className="hidden sm:inline">
-                  Thay đổi chưa lưu sẽ tự động ghi nhớ dạng nháp trên máy này
+                  {tSettings('footer.draftNote')}
                 </span>
               </div>
               <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto justify-end">
@@ -1572,14 +1580,14 @@ export function ClassSettingsTab({
                   onClick={() => window.history.back()}
                   className="px-5 py-2.5 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold transition-colors cursor-pointer border-none bg-transparent"
                 >
-                  Hủy thay đổi
+                  {tSettings('footer.discardBtn')}
                 </button>
                 <button
                   type="submit"
                   className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs shadow-sm transition-all cursor-pointer border-none"
                 >
                   <span className="material-symbols-outlined text-[20px]">save</span>
-                  <span>Lưu cấu hình lớp học</span>
+                  <span>{tSettings('footer.saveBtn')}</span>
                 </button>
               </div>
             </div>

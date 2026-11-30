@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { uploadFile } from '@/lib/upload';
 
 export interface AttachedFile {
@@ -58,6 +59,7 @@ export function CreateAnnouncementModal({
   onSaveDraft,
   onToast,
 }: CreateAnnouncementModalProps) {
+  const t = useTranslations('classes.detail.createAnnouncement');
   // Target classes selection
   const defaultClassOption: TargetClassOption = {
     id: classId,
@@ -98,7 +100,7 @@ export function CreateAnnouncementModal({
 
   // AI polishing state
   const [isAiPolishing, setIsAiPolishing] = useState(false);
-  const [lastAutoSavedTime, setLastAutoSavedTime] = useState('Vừa xong');
+  const [lastAutoSavedTime, setLastAutoSavedTime] = useState(() => t('justNow'));
 
   // Drag and drop state
   const [isDragging, setIsDragging] = useState(false);
@@ -171,7 +173,7 @@ export function CreateAnnouncementModal({
   const handleToggleClass = (cls: TargetClassOption) => {
     if (selectedClasses.some((c) => c.id === cls.id)) {
       if (selectedClasses.length === 1) {
-        notify('Cần ít nhất một lớp học nhận thông báo!');
+        notify(t('needOneClassError'));
         return;
       }
       setSelectedClasses(selectedClasses.filter((c) => c.id !== cls.id));
@@ -189,7 +191,7 @@ export function CreateAnnouncementModal({
     const text = textarea.value;
     const selected = text.substring(start, end);
 
-    const replacement = prefix + (selected || 'nội dung') + suffix;
+    const replacement = prefix + (selected || t('defaultSelectedText')) + suffix;
     const nextContent =
       text.substring(0, start) + replacement + text.substring(end);
     setContent(nextContent);
@@ -198,7 +200,7 @@ export function CreateAnnouncementModal({
       textarea.focus();
       textarea.setSelectionRange(
         start + prefix.length,
-        start + prefix.length + (selected ? selected.length : 8)
+        start + prefix.length + (selected ? selected.length : t('defaultSelectedText').length)
       );
     }, 50);
   };
@@ -206,20 +208,22 @@ export function CreateAnnouncementModal({
   // AI polishing action
   const handleAiPolish = () => {
     setIsAiPolishing(true);
-    notify('ILMS AI Engine v3 đang phân tích và chuẩn hóa văn phong thông báo...');
+    notify(t('aiAnalyzingToast'));
 
     setTimeout(() => {
       setIsAiPolishing(false);
+      const tag = t('aiAcademicTag');
       setTitle((prev) =>
-        prev.includes('[THÔNG BÁO HỌC VỤ]')
+        prev.includes(tag)
           ? prev
-          : `[THÔNG BÁO HỌC VỤ] ${prev}`
+          : `${tag} ${prev}`
       );
       setContent((prev) => {
-        if (prev.includes('Trân trọng thông báo')) return prev;
-        return `${prev}\n\n---\n📌 Ghi chú học vụ: Sinh viên vui lòng hoàn thành trước thời hạn đã ấn định. Mọi thắc mắc kỹ thuật phản hồi qua diễn đàn môn học.`;
+        const note = t('aiFooterNote');
+        if (prev.includes(note)) return prev;
+        return `${prev}\n\n---\n${note}`;
       });
-      notify('ILMS AI đã tối ưu hóa văn phong học thuật và làm nổi bật các mốc thời hạn!');
+      notify(t('aiPolishedToast'));
     }, 600);
   };
 
@@ -245,7 +249,7 @@ export function CreateAnnouncementModal({
         id: `att-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         name: file.name,
         size: `${sizeMb} MB`,
-        status: 'Đang tải lên...',
+        status: t('uploadingStatus'),
         type,
         rawFile: file,
         abortController: controller,
@@ -266,7 +270,7 @@ export function CreateAnnouncementModal({
                 ? {
                     ...att,
                     url: res.url,
-                    status: 'Đã tải lên',
+                    status: t('uploadedStatus'),
                     uploadState: 'uploaded',
                     abortController: undefined,
                   }
@@ -276,13 +280,13 @@ export function CreateAnnouncementModal({
         })
         .catch((err) => {
           if (controller.signal.aborted) return;
-          const msg = err instanceof Error ? err.message : 'Lỗi tải lên';
+          const msg = err instanceof Error ? err.message : t('uploadErrorGeneric');
           setAttachments((prev) =>
             prev.map((att) =>
               att.id === item.id
                 ? {
                     ...att,
-                    status: `Lỗi: ${msg}`,
+                    status: t('uploadErrorStatus', { msg }),
                     uploadState: 'error',
                     abortController: undefined,
                   }
@@ -325,26 +329,26 @@ export function CreateAnnouncementModal({
     const hasUploading = attachments.some((att) => att.uploadState === 'uploading');
     const hasFailed = attachments.some((att) => att.uploadState === 'error');
     if (hasUploading) {
-      notify('Vui lòng chờ tất cả tệp tải lên hoàn tất hoặc hủy tệp đang tải.');
+      notify(t('waitUploadToast'));
       return;
     }
     if (hasFailed) {
-      notify('Có tệp tải lên thất bại. Vui lòng gỡ tệp lỗi trước khi đăng.');
+      notify(t('removeFailedFileToast'));
       return;
     }
     if (!title.trim()) {
-      notify('Vui lòng nhập tiêu đề thông báo.');
+      notify(t('titleRequiredToast'));
       return;
     }
     if (!content.trim()) {
-      notify('Vui lòng nhập nội dung chi tiết thông báo.');
+      notify(t('contentRequiredToast'));
       return;
     }
 
     const uploadedAttachments = attachments.filter((att) => Boolean(att.url));
     const attachmentMarkdown =
       uploadedAttachments.length > 0
-        ? `\n\n**Tệp đính kèm:**\n${uploadedAttachments
+        ? `\n\n**${t('attachmentsHeading')}**\n${uploadedAttachments
             .map((att) => `- [${att.name}](${att.url})`)
             .join('\n')}`
         : '';
@@ -366,8 +370,8 @@ export function CreateAnnouncementModal({
     setAttachments([]);
     notify(
       isScheduling && scheduledDateTime
-        ? `Đã lên lịch phát thông báo vào ${scheduledDateTime} tới ${totalAudienceCount} sinh viên!`
-        : `Đã đăng thông báo mới tới toàn thể ${totalAudienceCount} sinh viên thành công!`
+        ? t('scheduledSuccessToast', { time: scheduledDateTime, count: totalAudienceCount })
+        : t('publishedSuccessToast', { count: totalAudienceCount })
     );
     onClose();
   };
@@ -377,7 +381,7 @@ export function CreateAnnouncementModal({
     const uploadedAttachments = attachments.filter((att) => Boolean(att.url));
     const attachmentMarkdown =
       uploadedAttachments.length > 0
-        ? `\n\n**Tệp đính kèm:**\n${uploadedAttachments
+        ? `\n\n**${t('attachmentsHeading')}**\n${uploadedAttachments
             .map((att) => `- [${att.name}](${att.url})`)
             .join('\n')}`
         : '';
@@ -400,7 +404,7 @@ export function CreateAnnouncementModal({
     } catch {
       // ignore
     }
-    notify('Đã lưu bản nháp thông báo vào hệ thống!');
+    notify(t('draftSavedToast'));
     onClose();
   };
 
@@ -432,14 +436,14 @@ export function CreateAnnouncementModal({
                   id="announcement-modal-title"
                   className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight"
                 >
-                  Soạn thông báo lớp học mới
+                  {t('modalTitle')}
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 font-bold text-xs uppercase tracking-wide border border-blue-200/60 dark:border-blue-900">
-                  Toàn thể lớp
+                  {t('allClassBadge')}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Nội dung sẽ lập tức hiển thị trên Bảng tin sinh viên và lưu trữ vào sổ học vụ.
+                {t('modalSubtitle')}
               </p>
             </div>
           </div>
@@ -447,8 +451,8 @@ export function CreateAnnouncementModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng cửa sổ"
-            title="Đóng cửa sổ (Esc)"
+            aria-label={t('closeAria')}
+            title={t('closeTitle')}
             className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[22px]">close</span>
@@ -464,10 +468,10 @@ export function CreateAnnouncementModal({
                 <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[18px]">
                   groups
                 </span>
-                <span>Lớp học nhận thông báo</span>
+                <span>{t('targetClassesLabel')}</span>
               </label>
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Đã chọn {selectedClasses.length} lớp ({totalAudienceCount} sinh viên)
+                {t('selectedSummary', { classesCount: selectedClasses.length, studentCount: totalAudienceCount })}
               </span>
             </div>
 
@@ -484,13 +488,13 @@ export function CreateAnnouncementModal({
                       {cls.code}:
                     </span>
                     <span>
-                      {cls.name} ({cls.studentCount} học viên)
+                      {t('classChipMeta', { name: cls.name, count: cls.studentCount })}
                     </span>
                     {selectedClasses.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleToggleClass(cls)}
-                        aria-label={`Xóa lớp ${cls.code}`}
+                        aria-label={t('removeClassAria', { code: cls.code })}
                         className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 ml-1 transition-colors flex items-center cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[16px]">cancel</span>
@@ -499,7 +503,6 @@ export function CreateAnnouncementModal({
                   </span>
                 ))}
 
-{/* Add More Classes Selector Dropdown Trigger (only when additional classes exist) */}
                 {otherClassesPool.length > 0 && (
                   <button
                     type="button"
@@ -507,7 +510,7 @@ export function CreateAnnouncementModal({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-blue-600 dark:text-[#A8C7FA] hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold transition-colors cursor-pointer border-none bg-transparent"
                   >
                     <span className="material-symbols-outlined text-[18px]">add_circle</span>
-                    <span>Thêm lớp khác</span>
+                    <span>{t('addAnotherClassBtn')}</span>
                   </button>
                 )}
 
@@ -517,7 +520,7 @@ export function CreateAnnouncementModal({
               {isClassDropdownOpen && (
                 <div className="absolute top-full left-0 mt-1.5 w-full sm:w-96 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-2 z-20 animate-in fade-in zoom-in-95 duration-150">
                   <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
-                    Chọn thêm lớp nhận thông báo:
+                    {t('chooseMoreClassesLabel')}
                   </p>
                   <div className="space-y-1 mt-1 max-h-48 overflow-y-auto">
                     {otherClassesPool.map((item) => {
@@ -567,7 +570,7 @@ export function CreateAnnouncementModal({
                   title
                 </span>
                 <span>
-                  Tiêu đề thông báo <span className="text-rose-500 font-bold">*</span>
+                  {t('titleLabel')} <span className="text-rose-500 font-bold">*</span>
                 </span>
               </span>
               <span
@@ -577,7 +580,7 @@ export function CreateAnnouncementModal({
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                {title.length}/120 ký tự
+                {t('titleCharCount', { count: title.length })}
               </span>
             </label>
             <div className="relative">
@@ -587,7 +590,7 @@ export function CreateAnnouncementModal({
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Nhập tiêu đề cô đọng, rõ ràng..."
+                placeholder={t('titlePlaceholder')}
                 className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-blue-500/20 border border-slate-200/80 dark:border-slate-800 transition-all shadow-inner"
               />
             </div>
@@ -604,14 +607,14 @@ export function CreateAnnouncementModal({
                   edit_note
                 </span>
                 <span>
-                  Nội dung thông báo chi tiết{' '}
+                  {t('contentLabel')}{' '}
                   <span className="text-rose-500 font-bold">*</span>
                 </span>
               </label>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Tự động sao lưu bản nháp ({lastAutoSavedTime})
+                  {t('autoSavedHint', { time: lastAutoSavedTime })}
                 </span>
               </div>
             </div>
@@ -625,7 +628,7 @@ export function CreateAnnouncementModal({
                     type="button"
                     onClick={() => insertFormatting('**', '**')}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 font-bold transition-colors cursor-pointer"
-                    title="In đậm (Ctrl+B)"
+                    title={t('boldTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">format_bold</span>
                   </button>
@@ -633,7 +636,7 @@ export function CreateAnnouncementModal({
                     type="button"
                     onClick={() => insertFormatting('*', '*')}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="In nghiêng (Ctrl+I)"
+                    title={t('italicTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">
                       format_italic
@@ -643,7 +646,7 @@ export function CreateAnnouncementModal({
                     type="button"
                     onClick={() => insertFormatting('<u>', '</u>')}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Gạch chân (Ctrl+U)"
+                    title={t('underlineTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">
                       format_underlined
@@ -656,7 +659,7 @@ export function CreateAnnouncementModal({
                     type="button"
                     onClick={() => insertFormatting('• ')}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Danh sách không thứ tự"
+                    title={t('bulletListTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">
                       format_list_bulleted
@@ -666,7 +669,7 @@ export function CreateAnnouncementModal({
                     type="button"
                     onClick={() => insertFormatting('1. ')}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Danh sách đánh số"
+                    title={t('numberedListTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">
                       format_list_numbered
@@ -677,17 +680,17 @@ export function CreateAnnouncementModal({
 
                   <button
                     type="button"
-                    onClick={() => insertFormatting('[Liên kết](', ')') }
+                    onClick={() => insertFormatting(t('insertLinkText'), ')') }
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Chèn liên kết"
+                    title={t('insertLinkTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">link</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => insertFormatting('![Ảnh](', ')') }
+                    onClick={() => insertFormatting(t('insertImageText'), ')') }
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Chèn ảnh minh họa"
+                    title={t('insertImageTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">image</span>
                   </button>
@@ -695,7 +698,7 @@ export function CreateAnnouncementModal({
                     type="button"
                     onClick={() => insertFormatting('```bash\n', '\n```')}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Khung mã nguồn / Code snippet"
+                    title={t('codeSnippetTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">
                       code_blocks
@@ -704,12 +707,10 @@ export function CreateAnnouncementModal({
                   <button
                     type="button"
                     onClick={() =>
-                      insertFormatting(
-                        '\n| Mục | Hạn chót | Ghi chú |\n|---|---|---|\n| Lab 03 | 07/05/2026 | Nhóm 4 SV |\n'
-                      )
+                      insertFormatting(t('tableTemplate'))
                     }
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="Bảng biểu"
+                    title={t('tableTitle')}
                   >
                     <span className="material-symbols-outlined text-[19px]">table_chart</span>
                   </button>
@@ -729,7 +730,7 @@ export function CreateAnnouncementModal({
                   >
                     {isAiPolishing ? 'sync' : 'smart_toy'}
                   </span>
-                  <span>{isAiPolishing ? 'Đang phân tích...' : 'AI trau chuốt giọng văn'}</span>
+                  <span>{isAiPolishing ? t('aiPolishingBtn') : t('aiPolishBtn')}</span>
                 </button>
               </div>
 
@@ -741,7 +742,7 @@ export function CreateAnnouncementModal({
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   rows={8}
-                  placeholder="Nhập nội dung thông báo đầy đủ gửi tới sinh viên (hỗ trợ Markdown)..."
+                  placeholder={t('contentPlaceholder')}
                   className="w-full bg-transparent font-normal text-xs sm:text-sm text-slate-900 dark:text-slate-100 leading-relaxed outline-none resize-y min-h-[160px] custom-scrollbar placeholder:text-slate-400"
                 />
               </div>
@@ -755,10 +756,10 @@ export function CreateAnnouncementModal({
                 <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[18px]">
                   attachment
                 </span>
-                <span>Đính kèm tệp tài liệu &amp; công văn</span>
+                <span>{t('attachmentsLabel')}</span>
               </label>
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                PDF, DOCX, ZIP hoặc PNG (Tối đa 25MB/tệp)
+                {t('attachmentsHint')}
               </span>
             </div>
 
@@ -787,13 +788,13 @@ export function CreateAnnouncementModal({
                 <span className="material-symbols-outlined text-[22px]">cloud_upload</span>
               </div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Kéo thả tệp tin vào đây, hoặc{' '}
+                {t('dropzoneText')}{' '}
                 <span className="text-blue-600 dark:text-blue-400 underline underline-offset-2">
-                  Duyệt tệp từ máy tính
+                  {t('browseFilesBtn')}
                 </span>
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Hỗ trợ tải lên cùng lúc nhiều tài liệu giáo trình và thông tri
+                {t('dropzoneSubtext')}
               </p>
             </div>
 
@@ -830,7 +831,7 @@ export function CreateAnnouncementModal({
                       type="button"
                       onClick={() => handleRemoveAttachment(file.id)}
                       className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
-                      title="Gỡ bỏ tệp"
+                      title={t('removeFileTitle')}
                     >
                       <span className="material-symbols-outlined text-[18px]">close</span>
                     </button>
@@ -843,7 +844,7 @@ export function CreateAnnouncementModal({
           {/* 5. Advanced Notification Options */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-3 shadow-inner border border-slate-200/80 dark:border-slate-800">
             <span className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold block">
-              Tùy chọn phân phối nâng cao
+              {t('deliveryOptionsLabel')}
             </span>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {/* Option 1: Pin to Top */}
@@ -860,11 +861,11 @@ export function CreateAnnouncementModal({
                       push_pin
                     </span>
                     <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      Ghim đầu trang
+                      {t('pinTitle')}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                    Giữ thông báo luôn nằm vị trí đầu tiên của bảng tin lớp.
+                    {t('pinDesc')}
                   </p>
                 </div>
               </label>
@@ -883,11 +884,11 @@ export function CreateAnnouncementModal({
                       mail
                     </span>
                     <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      Gửi email khẩn
+                      {t('urgentEmailTitle')}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                    Gửi bản sao trực tiếp đến {totalAudienceCount} hộp thư sinh viên @hcmut.edu.vn.
+                    {t('urgentEmailDesc', { count: totalAudienceCount })}
                   </p>
                 </div>
               </label>
@@ -906,11 +907,11 @@ export function CreateAnnouncementModal({
                       notifications_active
                     </span>
                     <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      Push di động
+                      {t('mobilePushTitle')}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                    Phát thông báo tức thời qua app EduTech ILMS trên iOS / Android.
+                    {t('mobilePushDesc')}
                   </p>
                 </div>
               </label>
@@ -923,14 +924,14 @@ export function CreateAnnouncementModal({
           {/* Left: Schedule Trigger */}
           <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
             <span className="material-symbols-outlined text-[18px]">schedule</span>
-            <span>Có thể lên lịch đăng tự động</span>
+            <span>{t('scheduleAvailableHint')}</span>
             {!isScheduling ? (
               <button
                 type="button"
                 onClick={() => setIsScheduling(true)}
                 className="text-blue-600 dark:text-blue-400 font-semibold hover:underline ml-1 cursor-pointer"
               >
-                Đặt giờ
+                {t('scheduleBtn')}
               </button>
             ) : (
               <div className="flex items-center gap-1.5 ml-1">
@@ -943,7 +944,7 @@ export function CreateAnnouncementModal({
                 <button
                   type="button"
                   onClick={() => setIsScheduling(false)}
-                  title="Hủy đặt giờ"
+                  title={t('cancelScheduleTitle')}
                   className="text-slate-400 hover:text-slate-600"
                 >
                   <span className="material-symbols-outlined text-[15px]">close</span>
@@ -960,7 +961,7 @@ export function CreateAnnouncementModal({
               onClick={handleSaveDraft}
               className="px-4 sm:px-5 py-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-all active:scale-95 shadow-xs border border-slate-200 dark:border-slate-700 cursor-pointer"
             >
-              Lưu bản nháp
+              {t('saveDraftBtn')}
             </button>
 
             {/* Publish Button */}
@@ -969,7 +970,7 @@ export function CreateAnnouncementModal({
               onClick={handlePublish}
               className="px-5 sm:px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold transition-all duration-200 shadow-md flex items-center gap-2 cursor-pointer"
             >
-              <span>{isScheduling && scheduledDateTime ? 'Lên lịch đăng' : 'Đăng thông báo ngay'}</span>
+              <span>{isScheduling && scheduledDateTime ? t('schedulePublishBtn') : t('publishNowBtn')}</span>
               <span className="material-symbols-outlined text-[19px]">send</span>
             </button>
           </div>

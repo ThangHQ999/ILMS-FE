@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { ClassItem } from '../../schemas/class.schema';
 
 interface ClassAnalyticsSettingsTabProps {
@@ -12,6 +13,7 @@ export function ClassAnalyticsSettingsTab({
   classInfo,
   onToast,
 }: ClassAnalyticsSettingsTabProps) {
+  const t = useTranslations('classes.detail.analyticsSettings');
   const [enrollmentKey, setEnrollmentKey] = useState(
     classInfo.enrollmentKey || 'CS202-NET-AUTUMN24'
   );
@@ -26,11 +28,11 @@ export function ClassAnalyticsSettingsTab({
       code += chars.charAt(Math.floor(Math.random() * chars.length));
     }
     setEnrollmentKey(code);
-    onToast(`Đã tạo mã tự ghi danh mới: ${code}`);
+    onToast(t('newCodeToast', { code }));
   };
 
   const handleSaveSettings = () => {
-    onToast('Đã lưu cấu hình học phần & phân quyền sinh viên thành công!');
+    onToast(t('savedToast'));
   };
 
   return (
@@ -39,10 +41,10 @@ export function ClassAnalyticsSettingsTab({
       <div className="flex items-center justify-between p-6 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-sm dark:shadow-none flex-wrap gap-4">
         <div>
           <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3]">
-            Cài đặt học phần &amp; Bảng tổng kết dữ liệu học tập
+            {t('heading')}
           </h2>
           <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5">
-            Dành riêng cho Ban giảng huấn môn {classInfo.name} ({classInfo.title}).
+            {t('subtitle', { name: classInfo.name, title: classInfo.title || '' })}
           </p>
         </div>
         <button
@@ -50,7 +52,7 @@ export function ClassAnalyticsSettingsTab({
           onClick={handleSaveSettings}
           className="px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs shadow-xs transition-all cursor-pointer border-none"
         >
-          Lưu thay đổi
+          {t('saveChangesBtn')}
         </button>
       </div>
 
@@ -58,50 +60,50 @@ export function ClassAnalyticsSettingsTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-3">
           <div className="text-xs font-semibold text-gray-500 dark:text-[#8E918F] uppercase tracking-wider">
-            Tỷ lệ hoàn thành môn
+            {t('completionRateLabel')}
           </div>
           <div className="text-3xl font-extrabold text-blue-600 dark:text-[#A8C7FA]">
             84.2%
           </div>
           <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
             <span className="material-symbols-outlined text-[16px]">trending_up</span>
-            <span>+5.4% so với kỳ trước</span>
+            <span>{t('completionTrend')}</span>
           </div>
         </div>
 
         <div className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-3">
           <div className="text-xs font-semibold text-gray-500 dark:text-[#8E918F] uppercase tracking-wider">
-            Điểm TB Lớp học
+            {t('classAvgLabel')}
           </div>
           <div className="text-3xl font-extrabold text-gray-900 dark:text-[#E3E3E3]">
             8.12<span className="text-xs font-normal text-gray-400 dark:text-[#8E918F]">/10</span>
           </div>
           <div className="text-xs text-gray-500 dark:text-[#8E918F]">
-            Chuẩn đầu ra loại Giỏi/Khá
+            {t('classAvgSub')}
           </div>
         </div>
 
         <div className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-3">
           <div className="text-xs font-semibold text-gray-500 dark:text-[#8E918F] uppercase tracking-wider">
-            Lượt hỏi AI Tutor
+            {t('aiQueriesLabel')}
           </div>
           <div className="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">
             1,420
           </div>
           <div className="text-xs text-gray-500 dark:text-[#8E918F]">
-            Chủ đề: Subnetting &amp; OSPF
+            {t('aiQueriesSub')}
           </div>
         </div>
 
         <div className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-3">
           <div className="text-xs font-semibold text-red-700 dark:text-[#F28B82] uppercase tracking-wider">
-            Sinh viên cần hỗ trợ
+            {t('needSupportLabel')}
           </div>
           <div className="text-3xl font-extrabold text-red-700 dark:text-[#F28B82]">
-            3 SV
+            {t('needSupportCount')}
           </div>
           <div className="text-xs text-red-600/80 dark:text-[#F28B82]/80">
-            Chưa nộp bài &lt;50% tiến độ
+            {t('needSupportSub')}
           </div>
         </div>
       </div>
@@ -113,12 +115,12 @@ export function ClassAnalyticsSettingsTab({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-semibold text-base text-gray-900 dark:text-[#E3E3E3]">
-                Phổ điểm phân phối môn học (Gaussian)
+                {t('gaussianTitle')}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-[#8E918F]">Phân bố điểm quá trình &amp; thi giữa kỳ</p>
+              <p className="text-xs text-gray-500 dark:text-[#8E918F]">{t('gaussianDesc')}</p>
             </div>
             <span className="px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] font-semibold text-xs">
-              N=48 SV
+              {t('sampleSizeBadge')}
             </span>
           </div>
 
@@ -161,26 +163,26 @@ export function ClassAnalyticsSettingsTab({
               <circle cx="240" cy="20" fill="#0059bb" r="5" />
             </svg>
             <div className="absolute top-2 left-[58%] text-[11px] font-semibold text-blue-700 dark:text-[#A8C7FA] bg-[#D3E3FD]/60 dark:bg-[#1A2E4D] px-2.5 py-0.5 rounded-full border-none">
-              Đỉnh: 8.5 Điểm
+              {t('peakScore')}
             </div>
           </div>
 
           <div className="grid grid-cols-4 gap-2 pt-2 text-center text-xs">
             <div className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none">
-              <span className="font-semibold text-red-700 dark:text-[#F28B82] block">Điểm F (&lt;5):</span>
-              <span className="font-medium text-gray-500 dark:text-[#8E918F]">2 SV (4%)</span>
+              <span className="font-semibold text-red-700 dark:text-[#F28B82] block">{t('gradeFLabel')}</span>
+              <span className="font-medium text-gray-500 dark:text-[#8E918F]">{t('gradeFValue')}</span>
             </div>
             <div className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none">
-              <span className="font-semibold text-amber-700 dark:text-[#FFB784] block">Điểm C (5-6.9):</span>
-              <span className="font-medium text-gray-500 dark:text-[#8E918F]">7 SV (15%)</span>
+              <span className="font-semibold text-amber-700 dark:text-[#FFB784] block">{t('gradeCLabel')}</span>
+              <span className="font-medium text-gray-500 dark:text-[#8E918F]">{t('gradeCValue')}</span>
             </div>
             <div className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none">
-              <span className="font-semibold text-blue-600 dark:text-[#A8C7FA] block">Điểm B (7-8.4):</span>
-              <span className="font-medium text-gray-500 dark:text-[#8E918F]">25 SV (52%)</span>
+              <span className="font-semibold text-blue-600 dark:text-[#A8C7FA] block">{t('gradeBLabel')}</span>
+              <span className="font-medium text-gray-500 dark:text-[#8E918F]">{t('gradeBValue')}</span>
             </div>
             <div className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none">
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400 block">Điểm A (&ge;8.5):</span>
-              <span className="font-medium text-gray-500 dark:text-[#8E918F]">14 SV (29%)</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 block">{t('gradeALabel')}</span>
+              <span className="font-medium text-gray-500 dark:text-[#8E918F]">{t('gradeAValue')}</span>
             </div>
           </div>
         </div>
@@ -188,13 +190,13 @@ export function ClassAnalyticsSettingsTab({
         {/* Class Settings Configuration */}
         <div className="p-6 rounded-3xl bg-white dark:bg-[#1E1F20] border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-5">
           <h3 className="font-semibold text-base text-gray-900 dark:text-[#E3E3E3]">
-            Cấu hình &amp; Phân quyền sinh viên
+            {t('permissionsTitle')}
           </h3>
 
           <div className="flex flex-col gap-4 text-xs">
             <div>
               <label className="block font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-                Mã tự ghi danh (Enrollment Code)
+                {t('enrollmentCodeLabel')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -208,7 +210,7 @@ export function ClassAnalyticsSettingsTab({
                   onClick={handleGenerateNewKey}
                   className="px-4 py-2 rounded-full text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] transition-colors cursor-pointer border-none bg-transparent"
                 >
-                  Tạo mã mới
+                  {t('generateNewCodeBtn')}
                 </button>
               </div>
             </div>
@@ -222,7 +224,7 @@ export function ClassAnalyticsSettingsTab({
                   className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
                 />
                 <span className="text-gray-800 dark:text-[#C4C7C5] font-medium">
-                  Cho phép sinh viên đăng bài và thảo luận tự do trên Bảng tin
+                  {t('allowStudentPostsLabel')}
                 </span>
               </label>
 
@@ -234,7 +236,7 @@ export function ClassAnalyticsSettingsTab({
                   className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
                 />
                 <span className="text-gray-800 dark:text-[#C4C7C5] font-medium">
-                  Kích hoạt trợ lý Socratic AI Tutor tự động giải thích thuật toán
+                  {t('enableSocraticAiLabel')}
                 </span>
               </label>
 
@@ -246,7 +248,7 @@ export function ClassAnalyticsSettingsTab({
                   className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
                 />
                 <span className="text-gray-800 dark:text-[#C4C7C5] font-medium">
-                  Cho phép sinh viên xem điểm trung bình và biểu đồ phổ điểm lớp
+                  {t('allowViewGpaStatsLabel')}
                 </span>
               </label>
             </div>
@@ -258,7 +260,7 @@ export function ClassAnalyticsSettingsTab({
               onClick={handleSaveSettings}
               className="w-full py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs shadow-xs transition-all cursor-pointer border-none"
             >
-              Lưu cấu hình lớp học
+              {t('saveClassSettingsBtn')}
             </button>
           </div>
         </div>

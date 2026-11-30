@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { ClassMember } from '../../schemas/class-detail.schema';
 
 interface StudentDetailDrawerProps {
@@ -24,6 +25,7 @@ export function StudentDetailDrawer({
   onSaveNote,
   onToast,
 }: StudentDetailDrawerProps) {
+  const t = useTranslations('classes.detail.studentDrawer');
   const [instructorNote, setInstructorNote] = useState('');
   const [isNoteSaved, setIsNoteSaved] = useState(false);
   const [showUnenrollConfirm, setShowUnenrollConfirm] = useState(false);
@@ -35,7 +37,7 @@ export function StudentDetailDrawer({
       onSaveNote(student.id, instructorNote);
     }
     setIsNoteSaved(true);
-    if (onToast) onToast('Đã lưu ghi chú học vụ cho sinh viên!');
+    if (onToast) onToast(t('noteSavedToast'));
     setTimeout(() => setIsNoteSaved(false), 2000);
   };
 
@@ -56,23 +58,23 @@ export function StudentDetailDrawer({
   const gpa = student.gpa ?? 8.5;
   const gradeClassification =
     gpa >= 9.0
-      ? 'Xuất sắc (A+)'
+      ? t('gradeExcellent')
       : gpa >= 8.0
-        ? 'Giỏi (A)'
+        ? t('gradeGood')
         : gpa >= 7.0
-          ? 'Khá (B)'
+          ? t('gradeFair')
           : gpa >= 5.5
-            ? 'Trung bình (C)'
-            : 'Cảnh báo học vụ (D/F)';
+            ? t('gradeAverage')
+            : t('gradeWarning');
 
   const rankLabel =
     student.learningStatus === 'EXCELLENT'
-      ? 'Top 5% sinh viên tiêu biểu'
+      ? t('rankExcellent')
       : student.learningStatus === 'ACTIVE'
-        ? 'Tiến độ đồng đều, chuyên cần cao'
+        ? t('rankActive')
         : student.learningStatus === 'NEED_HELP'
-          ? 'Cần hỗ trợ kiến thức thuật toán'
-          : 'Nguy cơ trượt môn (Thiếu bài tập)';
+          ? t('rankNeedHelp')
+          : t('rankAtRisk');
 
   const firstName = student.name.trim().split(' ').pop() || student.name;
 
@@ -112,7 +114,7 @@ export function StudentDetailDrawer({
                 )}
                 <span
                   className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1E1F20]"
-                  title="Đang trực tuyến"
+                  title={t('onlineTitle')}
                 />
               </div>
 
@@ -126,7 +128,7 @@ export function StudentDetailDrawer({
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-[#162B4D] text-blue-700 dark:text-[#A8C7FA] text-xs flex items-center gap-1 font-semibold border-none">
                     <span className="material-symbols-outlined text-[14px]">verified</span>
-                    Chính thức
+                    {t('officialBadge')}
                   </span>
                 </div>
 
@@ -134,7 +136,7 @@ export function StudentDetailDrawer({
                   <span className="font-mono text-xs text-gray-600 dark:text-[#C4C7C5] bg-[#E1E5EA] dark:bg-[#282A2C] px-2.5 py-0.5 rounded-full font-medium">
                     MSSV: {student.studentCode || 'B21DCCN512'}
                   </span>
-                  <span className="text-gray-500 dark:text-[#8E918F] text-xs">• Khóa D21</span>
+                  <span className="text-gray-500 dark:text-[#8E918F] text-xs">{t('cohortTag')}</span>
                 </div>
               </div>
             </div>
@@ -143,7 +145,7 @@ export function StudentDetailDrawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng hồ sơ học viên"
+              aria-label={t('closeAria')}
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-500 dark:text-[#8E918F] hover:text-gray-900 dark:hover:text-[#E3E3E3] hover:bg-slate-300 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer border-none"
               id="close-drawer-btn"
             >
@@ -158,7 +160,7 @@ export function StudentDetailDrawer({
             <div className="bg-[#F0F4F8] dark:bg-[#131314] p-4 rounded-3xl border-none flex flex-col gap-3">
               <div className="flex items-center justify-between pb-1 border-none">
                 <span className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-[#8E918F] font-bold">
-                  Thông tin liên hệ &amp; Phân công
+                  {t('contactHeading')}
                 </span>
               </div>
 
@@ -178,7 +180,7 @@ export function StudentDetailDrawer({
 
                 <div className="flex flex-col">
                   <span className="text-gray-400 dark:text-[#8E918F] text-[11px] font-medium uppercase">
-                    Số điện thoại
+                    {t('phoneLabel')}
                   </span>
                   <span className="text-gray-900 dark:text-[#E3E3E3] font-medium flex items-center gap-1 mt-0.5">
                     <span className="material-symbols-outlined text-[16px] text-gray-400">call</span>
@@ -188,11 +190,11 @@ export function StudentDetailDrawer({
 
                 <div className="flex flex-col">
                   <span className="text-gray-400 dark:text-[#8E918F] text-[11px] font-medium uppercase">
-                    Ngày ghi danh
+                    {t('enrolledDateLabel')}
                   </span>
                   <span className="text-gray-900 dark:text-[#E3E3E3] font-medium flex items-center gap-1 mt-0.5">
                     <span className="material-symbols-outlined text-[16px] text-gray-400">calendar_today</span>
-                    {student.joinedAt || '15/08/2024 (Tuần 1)'}
+                    {student.joinedAt || t('defaultJoinedAt')}
                   </span>
                 </div>
               </div>
@@ -202,7 +204,7 @@ export function StudentDetailDrawer({
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  Tiến độ môn học {classCode}
+                  {t('progressHeading', { code: classCode })}
                 </span>
                 <span className="text-xs text-blue-600 dark:text-[#A8C7FA] font-semibold">
                   {rankLabel}
@@ -213,37 +215,37 @@ export function StudentDetailDrawer({
               <div className="grid grid-cols-3 gap-3">
                 {/* Lesson Progress */}
                 <div className="bg-[#F0F4F8] dark:bg-[#131314] p-3.5 rounded-2xl border-none flex flex-col justify-between">
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">Lý thuyết</span>
+                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">{t('theoryLabel')}</span>
                   <div className="my-1.5">
                     <span className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">18</span>
-                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">/24 bài</span>
+                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">{t('lessonsUnit')}</span>
                   </div>
                   <div className="w-full bg-gray-200 dark:bg-[#282A2C] h-1.5 rounded-full overflow-hidden">
                     <div className="bg-[#007BFF] dark:bg-[#A8C7FA] h-full rounded-full" style={{ width: '75%' }} />
                   </div>
                   <span className="text-xs text-blue-600 dark:text-[#A8C7FA] font-medium mt-1">
-                    75% hoàn thành
+                    {t('theoryCompleted')}
                   </span>
                 </div>
 
                 {/* Lab Submissions */}
                 <div className="bg-[#F0F4F8] dark:bg-[#131314] p-3.5 rounded-2xl border-none flex flex-col justify-between">
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">Bài tập Lab</span>
+                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">{t('labLabel')}</span>
                   <div className="my-1.5">
                     <span className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">5</span>
-                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">/6 bài</span>
+                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">{t('labsUnit')}</span>
                   </div>
                   <div className="w-full bg-gray-200 dark:bg-[#282A2C] h-1.5 rounded-full overflow-hidden">
                     <div className="bg-[#007BFF] dark:bg-[#A8C7FA] h-full rounded-full" style={{ width: '83%' }} />
                   </div>
                   <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium mt-1">
-                    Còn thiếu Lab 06
+                    {t('missingLabNote')}
                   </span>
                 </div>
 
                 {/* GPA Score */}
                 <div className="bg-[#F0F4F8] dark:bg-[#131314] p-3.5 rounded-2xl border-none flex flex-col justify-between">
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">ĐTB Quá trình</span>
+                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">{t('processAvgLabel')}</span>
                   <div className="my-1.5 flex items-baseline gap-1">
                     <span className="text-xl font-bold font-mono text-blue-600 dark:text-[#A8C7FA]">
                       {gpa.toFixed(1)}
@@ -252,7 +254,7 @@ export function StudentDetailDrawer({
                   </div>
                   <div className="flex items-center gap-1 text-blue-600 dark:text-[#A8C7FA] text-xs font-semibold">
                     <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
-                    <span>+0.4 so với GK</span>
+                    <span>{t('midtermDelta')}</span>
                   </div>
                   <span className="text-xs text-gray-500 dark:text-[#8E918F] mt-1">
                     {gradeClassification}
@@ -264,10 +266,10 @@ export function StudentDetailDrawer({
               <div className="bg-[#F0F4F8] dark:bg-[#131314] p-4 rounded-2xl border-none flex items-center justify-between">
                 <div className="flex flex-col">
                   <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                    Tương tác hệ thống đánh giá tự động (Judge)
+                    {t('judgeHeading')}
                   </span>
                   <span className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5">
-                    38 lượt nộp code • 34 Accepted • 4 Time Limit
+                    {t('judgeSummary')}
                   </span>
                 </div>
 
@@ -299,10 +301,10 @@ export function StudentDetailDrawer({
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  Lịch sử tương tác học tập gần đây
+                  {t('recentHistoryHeading')}
                 </span>
                 <span className="text-xs text-gray-400 dark:text-[#8E918F]">
-                  Cập nhật tức thời
+                  {t('realtimeBadge')}
                 </span>
               </div>
 
@@ -312,18 +314,18 @@ export function StudentDetailDrawer({
                   <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA] ring-4 ring-white dark:ring-[#1E1F20]" />
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Hoàn thành bài: &apos;Segment Tree - Cây phân đoạn&apos;
+                      {t('activity1Title')}
                     </span>
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      2 giờ trước
+                      {t('activity1Time')}
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-                    Vượt qua 10/10 test cases của bài toán Range Minimum Query (RMQ) với độ phức tạp O(log N).
+                    {t('activity1Desc')}
                   </p>
                   <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
                     <span className="material-symbols-outlined text-[15px]">check_circle</span>
-                    Điểm quiz: 100/100
+                    {t('activity1Score')}
                   </span>
                 </div>
 
@@ -332,21 +334,21 @@ export function StudentDetailDrawer({
                   <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-indigo-500 ring-4 ring-white dark:ring-[#1E1F20]" />
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      Nộp lại bài: &apos;Lab 01 - Cấu trúc dữ liệu Tự cân bằng&apos;
+                      {t('activity2Title')}
                     </span>
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      Hôm qua, 21:40
+                      {t('activity2Time')}
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-                    Đã tối ưu hóa hàm xoay trái/xoay phải trên AVL Tree để khắc phục lỗi tràn bộ nhớ đệm.
+                    {t('activity2Desc')}
                   </p>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="font-mono text-[11px] text-gray-600 dark:text-[#C4C7C5] bg-[#E1E5EA] dark:bg-[#282A2C] px-2.5 py-0.5 rounded-full">
                       commit #f48a1c9
                     </span>
                     <span className="text-xs text-gray-700 dark:text-[#E3E3E3] font-semibold">
-                      Điểm chấm: 9.5
+                      {t('activity2Score')}
                     </span>
                   </div>
                 </div>
@@ -356,14 +358,14 @@ export function StudentDetailDrawer({
                   <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-gray-400 ring-4 ring-white dark:ring-[#1E1F20]" />
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-gray-800 dark:text-[#E3E3E3]">
-                      Tham gia thảo luận diễn đàn lớp
+                      {t('activity3Title')}
                     </span>
                     <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      3 ngày trước
+                      {t('activity3Time')}
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-                    Đã trả lời câu hỏi của bạn Phạm Quỳnh Anh về thuật toán Tarjan tìm thành phần liên thông mạnh.
+                    {t('activity3Desc')}
                   </p>
                 </div>
               </div>
@@ -379,10 +381,10 @@ export function StudentDetailDrawer({
                   <span className="material-symbols-outlined text-[18px] text-blue-600 dark:text-[#A8C7FA]">
                     lock
                   </span>
-                  Ghi chú nội bộ của Giảng viên (Riêng tư)
+                  {t('noteHeading')}
                 </label>
                 <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                  Chỉ ban giảng dạy thấy
+                  {t('notePrivateHint')}
                 </span>
               </div>
 
@@ -391,7 +393,7 @@ export function StudentDetailDrawer({
                 value={instructorNote}
                 onChange={(e) => setInstructorNote(e.target.value)}
                 className="w-full p-3.5 bg-white dark:bg-[#1E1F20] rounded-2xl text-xs text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none resize-none leading-relaxed"
-                placeholder="Nhập nhận xét, điểm mạnh, cần lưu ý khi chấm đồ án cuối kỳ..."
+                placeholder={t('notePlaceholder')}
                 rows={3}
               />
 
@@ -405,7 +407,7 @@ export function StudentDetailDrawer({
                     }`}
                   id="save-note-btn"
                 >
-                  {isNoteSaved ? 'Đã lưu ✓' : 'Lưu ghi chú'}
+                  {isNoteSaved ? t('noteSavedBtn') : t('saveNoteBtn')}
                 </button>
               </div>
             </div>
@@ -420,7 +422,7 @@ export function StudentDetailDrawer({
               className="w-full py-3 px-4 bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold rounded-full flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-[18px]">chat</span>
-              Gửi tin nhắn riêng cho {firstName}
+              {t('sendMessageBtn', { name: firstName })}
             </button>
 
             {/* Danger Zone: Expel / Unenroll with Confirmation Layer */}
@@ -434,7 +436,7 @@ export function StudentDetailDrawer({
                 <span className="material-symbols-outlined text-[18px]">
                   person_remove
                 </span>
-                Hủy ghi danh / Mời ra khỏi lớp {classCode}
+                {t('unenrollBtn', { code: classCode })}
               </button>
 
               {/* Inline Popover Confirmation */}
@@ -449,10 +451,10 @@ export function StudentDetailDrawer({
                     </div>
                     <div>
                       <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3] block">
-                        Xác nhận hủy ghi danh?
+                        {t('unenrollConfirmTitle')}
                       </span>
                       <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-1 leading-relaxed">
-                        Sinh viên <strong className="text-gray-900 dark:text-[#E3E3E3]">{student.name}</strong> sẽ bị xóa quyền truy cập tài liệu bài giảng, hệ thống nộp bài Lab và đồ án nhóm của {classCode}.
+                        {t('unenrollConfirmDescPrefix')} <strong className="text-gray-900 dark:text-[#E3E3E3]">{student.name}</strong> {t('unenrollConfirmDescSuffix', { code: classCode })}
                       </p>
                     </div>
                   </div>
@@ -464,7 +466,7 @@ export function StudentDetailDrawer({
                       className="px-4 py-2 text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold rounded-full transition-colors cursor-pointer border-none bg-transparent"
                       id="cancel-unenroll-btn"
                     >
-                      Hủy bỏ
+                      {t('cancelBtn')}
                     </button>
                     <button
                       type="button"
@@ -472,7 +474,7 @@ export function StudentDetailDrawer({
                       className="px-4 py-2 bg-red-100 dark:bg-[#F2B8B5] text-red-900 dark:text-[#601410] hover:brightness-95 text-xs font-semibold rounded-full shadow-sm transition-all cursor-pointer border-none"
                       id="confirm-unenroll-btn"
                     >
-                      Đồng ý rút khỏi lớp
+                      {t('confirmUnenrollBtn')}
                     </button>
                   </div>
                 </div>

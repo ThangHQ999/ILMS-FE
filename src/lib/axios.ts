@@ -15,6 +15,11 @@ export const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
+    if (typeof window !== 'undefined' && !config.headers['Accept-Language']) {
+      const cookieMatch = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=(vi|en)/);
+      const locale = cookieMatch?.[1] || localStorage.getItem('ilms_language') || 'vi';
+      config.headers['Accept-Language'] = locale === 'en' ? 'en' : 'vi';
+    }
     return config;
   },
   (error) => {

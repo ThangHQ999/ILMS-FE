@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { deleteClass } from '../../services/class.service';
 import { classKeys } from '../../constants';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,6 +23,7 @@ export function PermanentDeleteClassModal({
   onClose,
   onSuccess,
 }: PermanentDeleteClassModalProps) {
+  const t = useTranslations('classes.detail.deleteModal');
   const queryClient = useQueryClient();
   const [inputCode, setInputCode] = useState('');
   const [password, setPassword] = useState('');
@@ -77,7 +79,7 @@ export function PermanentDeleteClassModal({
       setErrorMessage(
         errorObj?.response?.data?.message ||
           errorObj?.message ||
-          'Không thể xóa lớp học khỏi máy chủ. Vui lòng kiểm tra quyền hạn tài khoản hoặc thử lại sau.'
+          t('errorDefault')
       );
       setIsLoading(false);
     }
@@ -104,12 +106,12 @@ export function PermanentDeleteClassModal({
                   id="delete-modal-title"
                   className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3] leading-tight"
                 >
-                  Xác nhận xóa vĩnh viễn lớp học?
+                  {t('title')}
                 </h3>
               </div>
               <div className="mt-1 flex items-center gap-2">
                 <span className="text-[10px] font-bold text-red-700 dark:text-[#F28B82] bg-red-50 dark:bg-[#3C1919] px-2.5 py-0.5 rounded-full border-none">
-                  Hành động nguy hiểm cấp cao
+                  {t('highRiskBadge')}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">
                   ID: {classId}
@@ -122,7 +124,7 @@ export function PermanentDeleteClassModal({
             onClick={onClose}
             disabled={isLoading}
             className="w-8 h-8 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-500 dark:text-[#8E918F] hover:text-gray-900 dark:hover:text-[#E3E3E3] flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer border-none"
-            aria-label="Đóng modal"
+            aria-label={t('closeAria')}
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
@@ -134,12 +136,12 @@ export function PermanentDeleteClassModal({
           <div className="p-4 rounded-2xl bg-red-50 dark:bg-[#3C1919]/40 border-none text-xs text-red-800 dark:text-[#F28B82] space-y-1.5">
             <div className="flex items-center gap-2 font-bold text-red-700 dark:text-[#F28B82]">
               <span className="material-symbols-outlined text-[18px]">error</span>
-              <span>Hành động này mang tính hủy diệt và KHÔNG THỂ HOÀN TÁC.</span>
+              <span>{t('warningTitle')}</span>
             </div>
             <p className="leading-relaxed text-gray-600 dark:text-[#C4C7C5]">
-              Toàn bộ đồ thị tri thức, kho học liệu, bảng điểm sinh viên, bài nộp và dữ liệu AI thuộc lớp{' '}
+              {t('warningDescPrefix')}{' '}
               <strong className="text-gray-900 dark:text-[#E3E3E3] font-bold">{classNameTitle}</strong>{' '}
-              sẽ bị xóa sạch hoàn toàn khỏi máy chủ đào tạo.
+              {t('warningDescSuffix')}
             </p>
           </div>
 
@@ -154,21 +156,21 @@ export function PermanentDeleteClassModal({
           {/* Step 1: Confirm Code */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-gray-700 dark:text-[#C4C7C5]">
-              Bước 1: Nhập chính xác mã lớp học để xác thực
+              {t('step1Label')}
             </label>
             <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-              Vui lòng nhập{' '}
+              {t('step1HintPrefix')}{' '}
               <span className="font-mono font-bold text-red-600 dark:text-[#F28B82] bg-red-100 dark:bg-[#3C1919] px-2 py-0.5 rounded-full border-none">
                 {targetCode}
               </span>{' '}
-              vào ô bên dưới:
+              {t('step1HintSuffix')}
             </p>
             <div className="relative mt-1">
               <input
                 type="text"
                 value={inputCode}
                 onChange={(e) => setInputCode(e.target.value)}
-                placeholder={`Nhập ${targetCode}`}
+                placeholder={t('step1Placeholder', { code: targetCode })}
                 disabled={isLoading}
                 autoComplete="off"
                 className="w-full px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-mono tracking-wider bg-[#F0F4F8] dark:bg-[#131314] text-gray-900 dark:text-[#E3E3E3] border-none transition-all outline-none"
@@ -182,7 +184,7 @@ export function PermanentDeleteClassModal({
             {isCodeMatch && (
               <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                 <span className="material-symbols-outlined text-[14px]">done_all</span>
-                Mã lớp khớp chính xác
+                {t('step1Matched')}
               </p>
             )}
           </div>
@@ -190,14 +192,14 @@ export function PermanentDeleteClassModal({
           {/* Step 2: Confirm Password */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-gray-700 dark:text-[#C4C7C5]">
-              Bước 2: Xác nhận mật khẩu quản trị hoặc tài khoản giảng viên
+              {t('step2Label')}
             </label>
             <div className="relative mt-1">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu tài khoản của bạn..."
+                placeholder={t('step2Placeholder')}
                 disabled={isLoading}
                 className="w-full pl-4 pr-11 py-2.5 rounded-2xl text-xs sm:text-sm bg-[#F0F4F8] dark:bg-[#131314] text-gray-900 dark:text-[#E3E3E3] border-none transition-all outline-none"
               />
@@ -206,7 +208,7 @@ export function PermanentDeleteClassModal({
                 onClick={() => setShowPassword((prev) => !prev)}
                 tabIndex={-1}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-[#E3E3E3] p-1 border-none bg-transparent cursor-pointer"
-                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                title={showPassword ? t('hidePasswordTitle') : t('showPasswordTitle')}
               >
                 <span className="material-symbols-outlined text-[18px]">
                   {showPassword ? 'visibility_off' : 'visibility'}
@@ -225,7 +227,7 @@ export function PermanentDeleteClassModal({
               className="mt-0.5 w-4 h-4 rounded text-red-600 accent-red-600 cursor-pointer"
             />
             <span className="text-xs text-gray-700 dark:text-[#C4C7C5] leading-relaxed font-medium">
-              Tôi hiểu rõ rủi ro và xác nhận xóa toàn bộ dữ liệu lớp học vĩnh viễn khỏi hệ thống đào tạo.
+              {t('riskCheckboxLabel')}
             </span>
           </label>
 
@@ -235,7 +237,7 @@ export function PermanentDeleteClassModal({
               <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">
                 verified_user
               </span>
-              <span>Xác nhận kép chống xóa nhầm</span>
+              <span>{t('doubleConfirmNote')}</span>
             </div>
 
             <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
@@ -245,7 +247,7 @@ export function PermanentDeleteClassModal({
                 disabled={isLoading}
                 className="px-4 py-2.5 rounded-full text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] transition-colors disabled:opacity-50 cursor-pointer border-none bg-transparent"
               >
-                Hủy bỏ (Esc)
+                {t('cancelEscBtn')}
               </button>
               <button
                 type="submit"
@@ -255,12 +257,12 @@ export function PermanentDeleteClassModal({
                 {isLoading ? (
                   <>
                     <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    <span>Đang xóa vĩnh viễn...</span>
+                    <span>{t('deletingBtn')}</span>
                   </>
                 ) : (
                   <>
                     <span className="material-symbols-outlined text-[18px]">delete_forever</span>
-                    <span>Xóa vĩnh viễn lớp học</span>
+                    <span>{t('confirmDeleteBtn')}</span>
                   </>
                 )}
               </button>

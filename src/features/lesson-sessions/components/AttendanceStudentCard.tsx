@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { AttendanceStatus, Student } from '../types';
 
 interface AttendanceStudentCardProps {
@@ -20,6 +21,7 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
   onStatusChange,
   onNoteChange,
 }) => {
+  const t = useTranslations('lessonSessions.studentCard');
   const initials = student.studentName
     .split(' ')
     .slice(-2)
@@ -32,31 +34,31 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
       case 'PRESENT':
         return (
           <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C4EED0] text-[#0D652D] dark:bg-[#142E20] dark:text-[#81C995]">
-            ✓ Có mặt
+            {t('statusPresent')}
           </span>
         );
       case 'LATE':
         return (
           <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FCEBA4] text-[#725200] dark:bg-[#3C2A1E] dark:text-[#FFB784]">
-            ⏱ Đi muộn
+            {t('statusLate')}
           </span>
         );
       case 'ABSENT':
         return (
           <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAD2CF] text-[#B3261E] dark:bg-[#3C1919] dark:text-[#F28B82]">
-            ✗ Vắng mặt
+            {t('statusAbsent')}
           </span>
         );
       case 'EXCUSED':
         return (
           <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA]">
-            ✉ Có phép
+            {t('statusExcused')}
           </span>
         );
       default:
         return (
           <span className="font-mono text-[10px] text-[#747775] dark:text-[#8E918F] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#282A2C]">
-            Chưa điểm danh
+            {t('statusUnmarked')}
           </span>
         );
     }
@@ -96,7 +98,7 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
               : 'text-[#747775] dark:text-[#8E918F] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C]'
           }`}
         >
-          <span>Có mặt</span>
+          <span>{t('btnPresent')}</span>
         </button>
         <button
           type="button"
@@ -107,7 +109,7 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
               : 'text-[#747775] dark:text-[#8E918F] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C]'
           }`}
         >
-          <span>Đi muộn</span>
+          <span>{t('btnLate')}</span>
         </button>
         <button
           type="button"
@@ -118,7 +120,7 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
               : 'text-[#747775] dark:text-[#8E918F] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C]'
           }`}
         >
-          <span>Vắng</span>
+          <span>{t('btnAbsent')}</span>
         </button>
         <button
           type="button"
@@ -129,7 +131,7 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
               : 'text-[#747775] dark:text-[#8E918F] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C]'
           }`}
         >
-          <span>Phép</span>
+          <span>{t('btnExcused')}</span>
         </button>
       </div>
 
@@ -139,7 +141,7 @@ export const AttendanceStudentCard: React.FC<AttendanceStudentCardProps> = ({
           type="text"
           value={note}
           onChange={(e) => onNoteChange(student.studentId, e.target.value)}
-          placeholder="Thêm ghi chú cá nhân cho SV..."
+          placeholder={t('notePlaceholder')}
           className="w-full bg-white dark:bg-[#1E1F20] px-3.5 py-2 rounded-xl text-xs text-[#1F1F1F] dark:text-[#E3E3E3] placeholder-[#8E918F] outline-none border border-black/5 dark:border-white/5 transition-all"
         />
       </div>

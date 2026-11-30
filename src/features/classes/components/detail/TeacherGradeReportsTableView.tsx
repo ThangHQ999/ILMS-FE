@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import {
   useClassGradeReports,
@@ -76,30 +77,30 @@ function formatUpdatedAt(isoString?: string | null): string {
   return `${parts.time} – ${parts.date}`;
 }
 
-function validateScoreInput(str: string): { valid: boolean; parsed: number | null; error: string | null } {
+function validateScoreInput(str: string): { valid: boolean; parsed: number | null; error: 'errNotNumber' | 'errInvalid' | 'errRange' | 'errDecimals' | null } {
   if (!str || str.trim() === '') {
     return { valid: true, parsed: null, error: null };
   }
   const raw = str.trim().replace(',', '.');
 
   if (!/^-?\d+(\.\d+)?$/.test(raw)) {
-    return { valid: false, parsed: null, error: 'Điểm phải là số hợp lệ từ 0 đến 10' };
+    return { valid: false, parsed: null, error: 'errNotNumber' };
   }
 
   const num = parseFloat(raw);
   if (isNaN(num)) {
-    return { valid: false, parsed: null, error: 'Điểm không hợp lệ' };
+    return { valid: false, parsed: null, error: 'errInvalid' };
   }
 
   if (num < 0 || num > 10) {
-    return { valid: false, parsed: null, error: 'Điểm phải nằm trong thang từ 0 đến 10' };
+    return { valid: false, parsed: null, error: 'errRange' };
   }
 
   const parts = raw.split('.');
   if (parts.length > 1) {
     const decimals = parts[1].replace(/0+$/, '');
     if (decimals.length > 2) {
-      return { valid: false, parsed: null, error: 'Tối đa 2 chữ số thập phân có nghĩa' };
+      return { valid: false, parsed: null, error: 'errDecimals' };
     }
   }
 
@@ -118,6 +119,7 @@ export function TeacherGradeReportsTableView({
   classId,
   onToast,
 }: TeacherGradeReportsTableViewProps) {
+  const t = useTranslations('classes.detail.teacherGradeReports');
   // Query parameters state
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState<'newest' | 'oldest'>('newest');
@@ -223,13 +225,13 @@ export function TeacherGradeReportsTableView({
         finalScore: valCreateFin.parsed,
       });
       setIsCreateOpen(false);
-      onToast?.('Đã tạo bảng điểm thành công cho học viên!');
+      onToast?.(t('createdToast'));
       refetch();
     } catch (err: unknown) {
       const msg =
         (err as { message?: string })?.message ||
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Đã có lỗi xảy ra khi tạo bảng điểm.';
+        t('createError');
       setCreateApiError(msg);
     }
   };
@@ -279,13 +281,13 @@ export function TeacherGradeReportsTableView({
         dirtyPayload,
       });
       setIsEditOpen(false);
-      onToast?.('Đã cập nhật điểm thành công!');
+      onToast?.(t('updatedToast'));
       refetch();
     } catch (err: unknown) {
       const msg =
         (err as { message?: string })?.message ||
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Đã có lỗi xảy ra khi cập nhật điểm.';
+        t('updateError');
       setEditApiError(msg);
     }
   };
@@ -300,10 +302,10 @@ export function TeacherGradeReportsTableView({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Bảng điểm lớp
+            {t('title')}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Quản lý điểm thành phần • Thang điểm 10
+            {t('subtitle')}
           </p>
         </div>
         <button
@@ -313,7 +315,7 @@ export function TeacherGradeReportsTableView({
           className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm shadow-sm transition-all cursor-pointer shrink-0 active:scale-98"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
-          <span>Tạo bảng điểm</span>
+          <span>{t('createBtn')}</span>
         </button>
       </div>
 
@@ -329,7 +331,7 @@ export function TeacherGradeReportsTableView({
             type="text"
             value={searchTerm}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Tìm theo tên học viên…"
+            placeholder={t('searchPlaceholder')}
             className="w-full h-9 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-lg pl-9 pr-8 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 transition-all shadow-2xs"
           />
           {searchTerm && (
@@ -337,7 +339,7 @@ export function TeacherGradeReportsTableView({
               type="button"
               onClick={() => handleSearchChange('')}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              title="Xóa tìm kiếm"
+              title={t('clearSearchTitle')}
             >
               <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
@@ -347,14 +349,14 @@ export function TeacherGradeReportsTableView({
         {/* Sort Select */}
         <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-            Sắp xếp:
+            {t('sortLabel')}
           </span>
           <CustomSelect<'newest' | 'oldest'>
             value={sortOption}
             onChange={(val) => handleSortChange(val)}
             options={[
-              { value: 'newest', label: 'Cập nhật mới nhất', icon: 'schedule' },
-              { value: 'oldest', label: 'Cập nhật cũ nhất', icon: 'history' },
+              { value: 'newest', label: t('sortNewest'), icon: 'schedule' },
+              { value: 'oldest', label: t('sortOldest'), icon: 'history' },
             ]}
             variant="pill"
             className="w-48"
@@ -376,14 +378,14 @@ export function TeacherGradeReportsTableView({
         <div className="p-10 text-center space-y-3">
           <span className="material-symbols-outlined text-3xl text-rose-500">error_outline</span>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Không thể tải danh sách bảng điểm lớp.
+            {t('loadError')}
           </p>
           <button
             type="button"
             onClick={() => refetch()}
             className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer"
           >
-            Thử lại
+            {t('retryBtn')}
           </button>
         </div>
       ) : reportsList.length === 0 ? (
@@ -392,12 +394,12 @@ export function TeacherGradeReportsTableView({
             <span className="material-symbols-outlined text-2xl">search_off</span>
           </div>
           <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {searchTerm ? 'Không tìm thấy bảng điểm phù hợp' : 'Chưa có bảng điểm'}
+            {searchTerm ? t('emptySearchTitle') : t('emptyTitle')}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
             {searchTerm
-              ? 'Vui lòng thử tìm kiếm bằng từ khóa hoặc tên học viên khác.'
-              : 'Bấm nút "+ Tạo bảng điểm" để thêm điểm cho học viên đầu tiên.'}
+              ? t('emptySearchDesc')
+              : t('emptyDesc')}
           </p>
           {searchTerm && (
             <button
@@ -405,7 +407,7 @@ export function TeacherGradeReportsTableView({
               onClick={() => handleSearchChange('')}
               className="mt-4 px-4 py-2 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-xl transition-colors cursor-pointer"
             >
-              Xóa tìm kiếm
+              {t('clearSearchTitle')}
             </button>
           )}
         </div>
@@ -420,28 +422,28 @@ export function TeacherGradeReportsTableView({
                     scope="col"
                     className="py-2.5 px-3 text-left bg-slate-50/90 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 align-middle"
                   >
-                    HỌC VIÊN
+                    {t('colStudent')}
                   </th>
                   <th
                     colSpan={3}
                     scope="colgroup"
                     className="py-1.5 px-2 text-center bg-blue-50/70 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-b border-blue-200/60 dark:border-blue-900/60 font-bold text-xs tracking-wider"
                   >
-                    Điểm thành phần · Thang 10
+                    {t('colGroupScores')}
                   </th>
                   <th
                     rowSpan={2}
                     scope="col"
                     className="py-2.5 px-2.5 text-center sm:text-left whitespace-nowrap w-[130px] sm:w-[140px] bg-slate-50/90 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 align-middle"
                   >
-                    CẬP NHẬT
+                    {t('colUpdated')}
                   </th>
                   <th
                     rowSpan={2}
                     scope="col"
                     className="py-2.5 pr-3 pl-1 text-right whitespace-nowrap w-[115px] sm:w-[125px] bg-slate-50/90 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 align-middle"
                   >
-                    THAO TÁC
+                    {t('colActions')}
                   </th>
                 </tr>
                 <tr className="text-xs font-semibold border-b border-slate-200/80 dark:border-slate-800">
@@ -449,19 +451,19 @@ export function TeacherGradeReportsTableView({
                     scope="col"
                     className="py-1.5 px-2 text-center whitespace-nowrap w-[110px] sm:w-[120px] bg-blue-50/40 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300/90"
                   >
-                    CHUYÊN CẦN
+                    {t('colAttendance')}
                   </th>
                   <th
                     scope="col"
                     className="py-1.5 px-2 text-center whitespace-nowrap w-[110px] sm:w-[120px] bg-blue-50/40 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300/90"
                   >
-                    GIỮA KỲ
+                    {t('colMidterm')}
                   </th>
                   <th
                     scope="col"
                     className="py-1.5 px-2 text-center whitespace-nowrap w-[110px] sm:w-[120px] bg-blue-50/40 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300/90"
                   >
-                    CUỐI KỲ
+                    {t('colFinal')}
                   </th>
                 </tr>
               </thead>
@@ -526,7 +528,7 @@ export function TeacherGradeReportsTableView({
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white border border-blue-200/80 dark:border-blue-800/80 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <span className="material-symbols-outlined text-[15px] shrink-0">edit</span>
-                          <span>Sửa điểm</span>
+                          <span>{t('editScoreBtn')}</span>
                         </button>
                       </td>
                     </tr>
@@ -541,15 +543,15 @@ export function TeacherGradeReportsTableView({
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-3 sm:mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 <div id="paginationText">
-                  Hiển thị{' '}
+                  {t('showingPrefix')}{' '}
                   <span className="font-medium text-slate-800 dark:text-slate-200">
                     {currentPage * pageSize + 1}–{Math.min((currentPage + 1) * pageSize, totalElements)}
                   </span>{' '}
-                  trên tổng số{' '}
+                  {t('showingMid')}{' '}
                   <span className="font-medium text-slate-800 dark:text-slate-200">
                     {totalElements}
                   </span>{' '}
-                  bảng điểm
+                  {t('showingSuffix')}
                 </div>
 
                 <div className="hidden sm:block w-px h-3.5 bg-slate-200 dark:bg-slate-700" />
@@ -557,7 +559,7 @@ export function TeacherGradeReportsTableView({
                 {/* Chú giải điểm null */}
                 <div className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <span className="font-bold text-slate-400 dark:text-slate-500 select-none text-sm">—</span>
-                  <span>Chưa có điểm</span>
+                  <span>{t('noScoreLegend')}</span>
                 </div>
               </div>
 
@@ -568,7 +570,7 @@ export function TeacherGradeReportsTableView({
                   onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
                   className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition text-xs font-medium"
                 >
-                  Trước
+                  {t('prevBtn')}
                 </button>
 
                 {Array.from({ length: totalPages }).map((_, i) => (
@@ -592,7 +594,7 @@ export function TeacherGradeReportsTableView({
                   onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
                   className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition text-xs font-medium"
                 >
-                  Sau
+                  {t('nextBtn')}
                 </button>
               </div>
             </div>
@@ -612,10 +614,10 @@ export function TeacherGradeReportsTableView({
                 </div>
                 <div>
                   <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100">
-                    Tạo bảng điểm
+                    {t('createModalTitle')}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Thêm bản ghi điểm thành phần cho học viên
+                    {t('createModalSubtitle')}
                   </p>
                 </div>
               </div>
@@ -633,18 +635,18 @@ export function TeacherGradeReportsTableView({
               {/* Chọn học viên */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Học viên <span className="text-rose-500">*</span>
+                  {t('studentLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <CustomSelect<string>
                   value={createStudentId}
                   onChange={setCreateStudentId}
-                  placeholder="-- Chọn học viên thuộc lớp --"
+                  placeholder={t('studentPlaceholder')}
                   options={studentMembers.map((st) => {
                     const stId = st.userId || st.studentId || st.id || '';
                     const isAlreadyGraded = existingStudentIds.has(stId);
                     return {
                       value: stId,
-                      label: `${st.fullName || st.name} (${stId})${isAlreadyGraded ? ' — Đã có bảng điểm' : ''}`,
+                      label: `${st.fullName || st.name} (${stId})${isAlreadyGraded ? t('alreadyGradedSuffix') : ''}`,
                       disabled: isAlreadyGraded,
                       icon: isAlreadyGraded ? 'check_circle' : 'person',
                     };
@@ -658,7 +660,7 @@ export function TeacherGradeReportsTableView({
               {/* Thông báo chú thích */}
               <div className="p-2.5 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 rounded-lg text-xs text-blue-600 dark:text-blue-300 flex items-center gap-2">
                 <span className="material-symbols-outlined text-[16px] shrink-0">info</span>
-                <span>Có thể tạo bảng điểm khi chưa có điểm thành phần (để trống cả 3 ô).</span>
+                <span>{t('createHint')}</span>
               </div>
 
               {/* 3 Ô nhập điểm */}
@@ -666,18 +668,18 @@ export function TeacherGradeReportsTableView({
                 {/* Chuyên cần */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Chuyên cần <span className="text-slate-400 font-normal">/ 10</span>
+                    {t('attendanceLabel')} <span className="text-slate-400 font-normal">/ 10</span>
                   </label>
                   <input
                     type="text"
                     value={createScoreAtt}
                     onChange={(e) => setCreateScoreAtt(e.target.value)}
-                    placeholder="-- (trống)"
+                    placeholder={t('emptyPlaceholder')}
                     className="w-full bg-[#F6FAFE] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-center transition-all"
                   />
-                  {!valCreateAtt.valid && (
+                  {valCreateAtt.error && (
                     <div className="text-[10px] text-rose-600 mt-1 leading-tight">
-                      {valCreateAtt.error}
+                      {t(valCreateAtt.error)}
                     </div>
                   )}
                 </div>
@@ -685,18 +687,18 @@ export function TeacherGradeReportsTableView({
                 {/* Giữa kỳ */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Giữa kỳ <span className="text-slate-400 font-normal">/ 10</span>
+                    {t('midtermLabel')} <span className="text-slate-400 font-normal">/ 10</span>
                   </label>
                   <input
                     type="text"
                     value={createScoreMid}
                     onChange={(e) => setCreateScoreMid(e.target.value)}
-                    placeholder="-- (trống)"
+                    placeholder={t('emptyPlaceholder')}
                     className="w-full bg-[#F6FAFE] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-center transition-all"
                   />
-                  {!valCreateMid.valid && (
+                  {valCreateMid.error && (
                     <div className="text-[10px] text-rose-600 mt-1 leading-tight">
-                      {valCreateMid.error}
+                      {t(valCreateMid.error)}
                     </div>
                   )}
                 </div>
@@ -704,18 +706,18 @@ export function TeacherGradeReportsTableView({
                 {/* Cuối kỳ */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Cuối kỳ <span className="text-slate-400 font-normal">/ 10</span>
+                    {t('finalLabel')} <span className="text-slate-400 font-normal">/ 10</span>
                   </label>
                   <input
                     type="text"
                     value={createScoreFin}
                     onChange={(e) => setCreateScoreFin(e.target.value)}
-                    placeholder="-- (trống)"
+                    placeholder={t('emptyPlaceholder')}
                     className="w-full bg-[#F6FAFE] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-center transition-all"
                   />
-                  {!valCreateFin.valid && (
+                  {valCreateFin.error && (
                     <div className="text-[10px] text-rose-600 mt-1 leading-tight">
-                      {valCreateFin.error}
+                      {t(valCreateFin.error)}
                     </div>
                   )}
                 </div>
@@ -735,7 +737,7 @@ export function TeacherGradeReportsTableView({
                   onClick={() => setIsCreateOpen(false)}
                   className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Hủy
+                  {t('cancelBtn')}
                 </button>
                 <button
                   type="submit"
@@ -746,7 +748,7 @@ export function TeacherGradeReportsTableView({
                       : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                   }`}
                 >
-                  {createMutation.isPending ? 'Đang tạo...' : 'Tạo bảng điểm'}
+                  {createMutation.isPending ? t('creatingBtn') : t('createBtn')}
                 </button>
               </div>
             </form>
@@ -766,10 +768,10 @@ export function TeacherGradeReportsTableView({
                 </div>
                 <div>
                   <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100">
-                    Sửa điểm
+                    {t('editModalTitle')}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Điều chỉnh điểm thành phần trên thang 10
+                    {t('editModalSubtitle')}
                   </p>
                 </div>
               </div>
@@ -786,7 +788,7 @@ export function TeacherGradeReportsTableView({
             <form onSubmit={handleSubmitEdit} className="p-5 space-y-4">
               {/* Thông tin học viên (chỉ đọc) */}
               <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700">
-                <div className="text-xs text-slate-400 font-medium">Học viên</div>
+                <div className="text-xs text-slate-400 font-medium">{t('studentCardLabel')}</div>
                 <div className="text-sm font-heading font-bold text-slate-900 dark:text-slate-100">
                   {editingItem.studentName}
                 </div>
@@ -797,7 +799,7 @@ export function TeacherGradeReportsTableView({
 
               {/* Hướng dẫn */}
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Để trống một thành phần để đưa điểm đó về trạng thái <strong>Chưa có điểm</strong>.
+                {t('editHintBefore')} <strong>{t('editHintBold')}</strong>.
               </p>
 
               {/* 3 Ô nhập điểm */}
@@ -805,18 +807,18 @@ export function TeacherGradeReportsTableView({
                 {/* Chuyên cần */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Chuyên cần <span className="text-slate-400 font-normal">/ 10</span>
+                    {t('attendanceLabel')} <span className="text-slate-400 font-normal">/ 10</span>
                   </label>
                   <input
                     type="text"
                     value={editScoreAtt}
                     onChange={(e) => setEditScoreAtt(e.target.value)}
-                    placeholder="Chưa có điểm"
+                    placeholder={t('noScorePlaceholder')}
                     className="w-full bg-[#F6FAFE] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-center transition-all"
                   />
-                  {!valEditAtt.valid && (
+                  {valEditAtt.error && (
                     <div className="text-[10px] text-rose-600 mt-1 leading-tight">
-                      {valEditAtt.error}
+                      {t(valEditAtt.error)}
                     </div>
                   )}
                 </div>
@@ -824,18 +826,18 @@ export function TeacherGradeReportsTableView({
                 {/* Giữa kỳ */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Giữa kỳ <span className="text-slate-400 font-normal">/ 10</span>
+                    {t('midtermLabel')} <span className="text-slate-400 font-normal">/ 10</span>
                   </label>
                   <input
                     type="text"
                     value={editScoreMid}
                     onChange={(e) => setEditScoreMid(e.target.value)}
-                    placeholder="Chưa có điểm"
+                    placeholder={t('noScorePlaceholder')}
                     className="w-full bg-[#F6FAFE] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-center transition-all"
                   />
-                  {!valEditMid.valid && (
+                  {valEditMid.error && (
                     <div className="text-[10px] text-rose-600 mt-1 leading-tight">
-                      {valEditMid.error}
+                      {t(valEditMid.error)}
                     </div>
                   )}
                 </div>
@@ -843,18 +845,18 @@ export function TeacherGradeReportsTableView({
                 {/* Cuối kỳ */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Cuối kỳ <span className="text-slate-400 font-normal">/ 10</span>
+                    {t('finalLabel')} <span className="text-slate-400 font-normal">/ 10</span>
                   </label>
                   <input
                     type="text"
                     value={editScoreFin}
                     onChange={(e) => setEditScoreFin(e.target.value)}
-                    placeholder="Chưa có điểm"
+                    placeholder={t('noScorePlaceholder')}
                     className="w-full bg-[#F6FAFE] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white dark:focus:bg-slate-900 text-center transition-all"
                   />
-                  {!valEditFin.valid && (
+                  {valEditFin.error && (
                     <div className="text-[10px] text-rose-600 mt-1 leading-tight">
-                      {valEditFin.error}
+                      {t(valEditFin.error)}
                     </div>
                   )}
                 </div>
@@ -874,7 +876,7 @@ export function TeacherGradeReportsTableView({
                   onClick={() => setIsEditOpen(false)}
                   className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium transition-colors cursor-pointer"
                 >
-                  Hủy
+                  {t('cancelBtn')}
                 </button>
                 <button
                   type="submit"
@@ -885,7 +887,7 @@ export function TeacherGradeReportsTableView({
                       : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                   }`}
                 >
-                  {updateMutation.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
+                  {updateMutation.isPending ? t('savingBtn') : t('saveChangesBtn')}
                 </button>
               </div>
             </form>

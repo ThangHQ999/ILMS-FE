@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   useClassOutcomeAttainment,
   useRecalculateOutcomeAttainment,
@@ -15,44 +16,39 @@ interface OutcomeAttainmentDashboardProps {
   isTeacher?: boolean;
 }
 
-const BLOOM_COLORS: Record<BloomLevel, { bg: string; text: string; label: string }> = {
-  REMEMBER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-700 dark:text-slate-300', label: 'Nhớ (L1)' },
-  UNDERSTAND: { bg: 'bg-blue-50 dark:bg-blue-950/60', text: 'text-blue-700 dark:text-blue-300', label: 'Hiểu (L2)' },
-  APPLY: { bg: 'bg-emerald-50 dark:bg-emerald-950/60', text: 'text-emerald-700 dark:text-emerald-300', label: 'Vận dụng (L3)' },
-  ANALYZE: { bg: 'bg-amber-50 dark:bg-amber-950/60', text: 'text-amber-700 dark:text-amber-300', label: 'Phân tích (L4)' },
-  EVALUATE: { bg: 'bg-purple-50 dark:bg-purple-950/60', text: 'text-purple-700 dark:text-purple-300', label: 'Đánh giá (L5)' },
-  CREATE: { bg: 'bg-rose-50 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300', label: 'Sáng tạo (L6)' },
+const BLOOM_COLORS: Record<BloomLevel, { bg: string; text: string }> = {
+  REMEMBER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-700 dark:text-slate-300' },
+  UNDERSTAND: { bg: 'bg-blue-50 dark:bg-blue-950/60', text: 'text-blue-700 dark:text-blue-300' },
+  APPLY: { bg: 'bg-emerald-50 dark:bg-emerald-950/60', text: 'text-emerald-700 dark:text-emerald-300' },
+  ANALYZE: { bg: 'bg-amber-50 dark:bg-amber-950/60', text: 'text-amber-700 dark:text-amber-300' },
+  EVALUATE: { bg: 'bg-purple-50 dark:bg-purple-950/60', text: 'text-purple-700 dark:text-purple-300' },
+  CREATE: { bg: 'bg-rose-50 dark:bg-rose-950/60', text: 'text-rose-700 dark:text-rose-300' },
 };
 
-const STATUS_CONFIG: Record<AttainmentStatus, { bg: string; text: string; label: string; icon: string }> = {
+const STATUS_CONFIG: Record<AttainmentStatus, { bg: string; text: string; icon: string }> = {
   EXCEEDED: {
     bg: 'bg-purple-50 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800',
     text: 'text-purple-700 dark:text-purple-300',
-    label: 'Vượt chuẩn',
     icon: 'stars',
   },
   MET: {
     bg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800',
     text: 'text-emerald-700 dark:text-emerald-300',
-    label: 'Đạt chuẩn',
     icon: 'check_circle',
   },
   APPROACHING: {
     bg: 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800',
     text: 'text-amber-700 dark:text-amber-300',
-    label: 'Tiệm cận',
     icon: 'trending_up',
   },
   BELOW: {
     bg: 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800',
     text: 'text-rose-700 dark:text-rose-300',
-    label: 'Chưa đạt',
     icon: 'warning',
   },
   NOT_ASSESSED: {
     bg: 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700',
     text: 'text-slate-600 dark:text-slate-400',
-    label: 'Chưa đánh giá',
     icon: 'schedule',
   },
 };
@@ -62,6 +58,7 @@ export function OutcomeAttainmentDashboard({
   courseId,
   isTeacher = true,
 }: OutcomeAttainmentDashboardProps) {
+  const t = useTranslations('outcomes.dashboard');
   const { data, isLoading, isError, error, refetch, isFetching } = useClassOutcomeAttainment(
     classId,
     courseId
@@ -96,10 +93,10 @@ export function OutcomeAttainmentDashboard({
         </div>
         <div>
           <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
-            Không thể tải dữ liệu đạt chuẩn đầu ra
+            {t('errorTitle')}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-md mx-auto">
-            {(error as Error)?.message || 'Vui lòng kiểm tra kết nối mạng hoặc thử lại.'}
+            {(error as Error)?.message || t('errorFallback')}
           </p>
         </div>
         <button
@@ -107,7 +104,7 @@ export function OutcomeAttainmentDashboard({
           onClick={() => refetch()}
           className="px-5 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
         >
-          Thử lại
+          {t('retryBtn')}
         </button>
       </div>
     );
@@ -141,12 +138,12 @@ export function OutcomeAttainmentDashboard({
             )}
           </div>
           <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1">
-            Báo cáo Đạt Chuẩn Đầu Ra (CLO &amp; PLO)
+            {t('title')}
           </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Lớp: <strong className="text-gray-800 dark:text-gray-200">{data.className || classId}</strong>
+            {t('classLabel')} <strong className="text-gray-800 dark:text-gray-200">{data.className || classId}</strong>
             {data.courseName && (
-              <span> &bull; Môn học: <strong className="text-gray-800 dark:text-gray-200">{data.courseName}</strong></span>
+              <span> &bull; {t('courseLabel')} <strong className="text-gray-800 dark:text-gray-200">{data.courseName}</strong></span>
             )}
           </p>
         </div>
@@ -160,7 +157,7 @@ export function OutcomeAttainmentDashboard({
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#282A2C] transition cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[17px] text-blue-500">grid_on</span>
-                <span>Ma trận ánh xạ CLO-PLO</span>
+                <span>{t('matrixBtn')}</span>
               </button>
 
               <button
@@ -176,7 +173,7 @@ export function OutcomeAttainmentDashboard({
                 >
                   refresh
                 </span>
-                <span>{recalculateMutation.isPending ? 'Đang tính toán...' : 'Tính lại chuẩn đầu ra'}</span>
+                <span>{recalculateMutation.isPending ? t('recalculating') : t('recalculateBtn')}</span>
               </button>
             </>
           )}
@@ -188,12 +185,12 @@ export function OutcomeAttainmentDashboard({
         {/* KPI 1: Tỷ lệ đạt chuẩn TB */}
         <div className="p-5 rounded-2xl bg-white dark:bg-[#1E1F20] flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Tỷ lệ đạt chuẩn TB</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{t('kpiAvgTitle')}</p>
             <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-1">
               {avgAttainmentRate}%
             </h3>
             <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">
-              Mục tiêu tối thiểu: &ge; 70%
+              {t('kpiAvgTarget')}
             </p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -204,12 +201,12 @@ export function OutcomeAttainmentDashboard({
         {/* KPI 2: Số CLO Đạt */}
         <div className="p-5 rounded-2xl bg-white dark:bg-[#1E1F20] flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">CLO Đạt &amp; Vượt chuẩn</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{t('kpiMetTitle')}</p>
             <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-1">
               {metClos} / {totalClos}
             </h3>
             <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-              {totalClos > 0 ? `${Math.round((metClos / totalClos) * 100)}% CLO hoàn thành` : 'Chưa có CLO'}
+              {totalClos > 0 ? t('kpiMetPct', { pct: Math.round((metClos / totalClos) * 100) }) : t('kpiNoClos')}
             </p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -220,12 +217,12 @@ export function OutcomeAttainmentDashboard({
         {/* KPI 3: CLO Cần can thiệp */}
         <div className="p-5 rounded-2xl bg-white dark:bg-[#1E1F20] flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">CLO Cần cải thiện</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{t('kpiBelowTitle')}</p>
             <h3 className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
               {belowClos}
             </h3>
             <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-              {belowClos > 0 ? 'Dưới ngưỡng đạt chuẩn' : 'Không có CLO bị hổng'}
+              {belowClos > 0 ? t('kpiBelowSub') : t('kpiNoGaps')}
             </p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
@@ -236,12 +233,12 @@ export function OutcomeAttainmentDashboard({
         {/* KPI 4: PLO Chương trình liên kết */}
         <div className="p-5 rounded-2xl bg-white dark:bg-[#1E1F20] flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">PLO Chương trình</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{t('kpiPloTitle')}</p>
             <h3 className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
               {plos.length}
             </h3>
             <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-              Chuẩn đầu ra cấp khoa/ngành
+              {t('kpiPloSub')}
             </p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
@@ -262,7 +259,7 @@ export function OutcomeAttainmentDashboard({
           }`}
         >
           <span className="material-symbols-outlined text-[17px]">checklist</span>
-          <span>Chi tiết CLO Môn học ({totalClos})</span>
+          <span>{t('tabClo', { count: totalClos })}</span>
         </button>
 
         <button
@@ -275,7 +272,7 @@ export function OutcomeAttainmentDashboard({
           }`}
         >
           <span className="material-symbols-outlined text-[17px]">hub</span>
-          <span>Tổng hợp PLO Chương trình ({plos.length})</span>
+          <span>{t('tabPlo', { count: plos.length })}</span>
         </button>
       </div>
 
@@ -288,10 +285,10 @@ export function OutcomeAttainmentDashboard({
                 assignment_late
               </span>
               <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                Chưa có dữ liệu đánh giá CLO cho môn học này
+                {t('emptyCloTitle')}
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                Vui lòng cấu hình chuẩn CLO và tính toán lại sau khi học viên nộp bài kiểm tra.
+                {t('emptyCloDesc')}
               </p>
             </div>
           ) : (
@@ -299,13 +296,13 @@ export function OutcomeAttainmentDashboard({
               <table className="w-full text-left border-collapse min-w-[760px]">
                 <thead>
                   <tr className="border-b border-gray-100 dark:border-gray-800 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    <th className="py-3 px-3">Mã &amp; Tên CLO</th>
-                    <th className="py-3 px-3 text-center">Cấp độ Bloom</th>
-                    <th className="py-3 px-3 text-center">Ngưỡng đạt</th>
-                    <th className="py-3 px-3 text-center">Điểm TB cả lớp</th>
-                    <th className="py-3 px-3 min-w-[180px]">Tỷ lệ đạt chuẩn (%)</th>
-                    <th className="py-3 px-3 text-center">Số SV Đạt</th>
-                    <th className="py-3 px-3 text-right">Trạng thái</th>
+                    <th className="py-3 px-3">{t('colClo')}</th>
+                    <th className="py-3 px-3 text-center">{t('colBloom')}</th>
+                    <th className="py-3 px-3 text-center">{t('colTarget')}</th>
+                    <th className="py-3 px-3 text-center">{t('colClassAvg')}</th>
+                    <th className="py-3 px-3 min-w-[180px]">{t('colRate')}</th>
+                    <th className="py-3 px-3 text-center">{t('colPassedCount')}</th>
+                    <th className="py-3 px-3 text-right">{t('colStatus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60 text-xs">
@@ -333,7 +330,7 @@ export function OutcomeAttainmentDashboard({
                           <span
                             className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${bloom.bg} ${bloom.text}`}
                           >
-                            {bloom.label}
+                            {t(`bloom.${clo.bloomLevel}` as any)}
                           </span>
                         </td>
                         <td className="py-4 px-3 text-center font-mono font-medium text-gray-700 dark:text-gray-300">
@@ -378,7 +375,7 @@ export function OutcomeAttainmentDashboard({
                             <span className="material-symbols-outlined text-[14px]">
                               {status.icon}
                             </span>
-                            <span>{status.label}</span>
+                            <span>{t(`status.${clo.status}` as any)}</span>
                           </span>
                         </td>
                       </tr>
@@ -400,10 +397,10 @@ export function OutcomeAttainmentDashboard({
                 hub
               </span>
               <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                Chưa có chuẩn PLO nào được ánh xạ tới môn học này
+                {t('emptyPloTitle')}
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                Sử dụng ma trận ánh xạ CLO-PLO để liên kết các chuẩn đầu ra môn học với chuẩn chương trình đào tạo.
+                {t('emptyPloDesc')}
               </p>
             </div>
           ) : (
@@ -421,26 +418,26 @@ export function OutcomeAttainmentDashboard({
                           {plo.ploCode}
                         </span>
                         <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
-                          {plo.ploName || 'Chuẩn đầu ra chương trình'}
+                          {plo.ploName || t('defaultPloName')}
                         </h4>
                       </div>
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${status.bg} ${status.text}`}
                       >
                         <span className="material-symbols-outlined text-[12px]">{status.icon}</span>
-                        <span>{status.label}</span>
+                        <span>{t(`status.${plo.status}` as any)}</span>
                       </span>
                     </div>
 
                     <div className="space-y-2 pt-2 border-t border-gray-200/60 dark:border-gray-700/60 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-gray-500 dark:text-gray-400">Điểm TB tích lũy:</span>
+                        <span className="text-gray-500 dark:text-gray-400">{t('ploAvgScore')}</span>
                         <span className="font-mono font-bold text-gray-900 dark:text-gray-100">
                           {plo.averageAttainmentScore.toFixed(1)} / 100
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-500 dark:text-gray-400">Ngưỡng chuẩn tối thiểu:</span>
+                        <span className="text-gray-500 dark:text-gray-400">{t('ploMinTarget')}</span>
                         <span className="font-mono text-gray-700 dark:text-gray-300">
                           {plo.targetScore.toFixed(1)} / 100
                         </span>
@@ -464,7 +461,7 @@ export function OutcomeAttainmentDashboard({
                   grid_on
                 </span>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                  Cấu hình Ma trận Ánh xạ CLO - PLO
+                  {t('matrixModalTitle')}
                 </h3>
               </div>
               <button

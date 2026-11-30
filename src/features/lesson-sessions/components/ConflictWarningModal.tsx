@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { ConflictDetails } from '../types';
 
 interface ConflictWarningModalProps {
@@ -20,14 +21,15 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
   onEditConflict,
   conflictDetails,
 }) => {
+  const t = useTranslations('lessonSessions.conflictModal');
   if (!isOpen) return null;
 
-  const roomName = conflictDetails?.roomName || 'Phòng Lab 402';
-  const conflictingCourse = conflictDetails?.conflictingCourse || 'Lập trình Mobile - CNTT-K20B';
-  const instructorName = conflictDetails?.instructorName || 'TS. Trần Văn Minh';
+  const roomName = conflictDetails?.roomName || t('defaultRoom');
+  const conflictingCourse = conflictDetails?.conflictingCourse || t('defaultCourse');
+  const instructorName = conflictDetails?.instructorName || t('defaultInstructor');
   const timeSlot = conflictDetails?.timeSlot || '08:00 - 10:30';
   const date = conflictDetails?.date || '2024-11-20';
-  const shifts = conflictDetails?.shifts || 'Tiết 2 - 4';
+  const shifts = conflictDetails?.shifts || t('defaultShifts');
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -41,14 +43,14 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base font-bold text-[#B3261E] dark:text-[#F28B82] leading-tight">
-                  Phát hiện xung đột lịch phòng học
+                  {t('title')}
                 </h2>
                 <span className="px-3 py-1 text-[11px] font-medium bg-[#FAD2CF] text-[#B3261E] dark:bg-[#3C1919] dark:text-[#F28B82] rounded-full whitespace-nowrap border-none">
                   409 Conflict
                 </span>
               </div>
               <p className="text-xs text-[#747775] dark:text-[#8E918F] mt-1">
-                Mã lỗi: ROOM_SCHEDULE_CONFLICT
+                {t('errorCode')}
               </p>
             </div>
           </div>
@@ -67,23 +69,23 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
           <div className="bg-[#FAD2CF] text-[#B3261E] dark:bg-[#3C1919] dark:text-[#F28B82] rounded-2xl p-5 text-xs space-y-2.5 border-none">
             <div className="flex items-center gap-2 font-bold text-xs">
               <span className="material-symbols-outlined text-[18px]">location_on</span>
-              <span>{roomName} đã có lịch học trùng trong khung giờ này!</span>
+              <span>{t('conflictHeadline', { room: roomName })}</span>
             </div>
             <div className="space-y-1.5 pt-1 opacity-90">
               <div className="flex justify-between items-center">
-                <span className="opacity-80">Lớp học trùng:</span>
+                <span className="opacity-80">{t('conflictingClassLabel')}</span>
                 <span className="font-semibold">{conflictingCourse}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="opacity-80">Giảng viên:</span>
+                <span className="opacity-80">{t('instructorLabel')}</span>
                 <span className="font-semibold">{instructorName}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="opacity-80">Thời gian chiếm:</span>
-                <span className="font-semibold">{timeSlot} (Ngày {date})</span>
+                <span className="opacity-80">{t('occupiedTimeLabel')}</span>
+                <span className="font-semibold">{t('occupiedTimeValue', { timeSlot, date })}</span>
               </div>
               <div className="flex justify-between items-center pt-0.5">
-                <span className="opacity-80">Tiết học:</span>
+                <span className="opacity-80">{t('shiftsLabel')}</span>
                 <span className="font-semibold text-[11px]">{shifts}</span>
               </div>
             </div>
@@ -93,7 +95,7 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
           <div className="space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
               <span className="material-symbols-outlined text-[18px] text-[#725200] dark:text-[#FFB784]">lightbulb</span>
-              <span>Gợi ý thông minh (Smart Suggestions):</span>
+              <span>{t('smartSuggestions')}</span>
             </div>
 
             {/* Gợi ý 1: Lab 401 */}
@@ -104,10 +106,10 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">Phòng Lab 401</span>
-                    <span className="text-[11px] font-medium text-[#0D652D] bg-[#C4EED0] dark:text-[#81C995] dark:bg-[#142E20] px-3 py-0.5 rounded-full whitespace-nowrap border-none">Trống</span>
+                    <span className="font-semibold text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">{t('suggestion1Name')}</span>
+                    <span className="text-[11px] font-medium text-[#0D652D] bg-[#C4EED0] dark:text-[#81C995] dark:bg-[#142E20] px-3 py-0.5 rounded-full whitespace-nowrap border-none">{t('suggestionAvailable')}</span>
                   </div>
-                  <div className="text-[11px] text-[#747775] dark:text-[#8E918F]">Tòa Công nghệ • Sức chứa 50 máy</div>
+                  <div className="text-[11px] text-[#747775] dark:text-[#8E918F]">{t('suggestion1Meta')}</div>
                 </div>
               </div>
               <button
@@ -116,7 +118,7 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
                 type="button"
               >
                 <span className="material-symbols-outlined text-[16px]">check</span>
-                <span>Chọn phòng này</span>
+                <span>{t('selectThisRoom')}</span>
               </button>
             </div>
 
@@ -128,10 +130,10 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">Hội trường B2</span>
-                    <span className="text-[11px] font-medium text-[#0D652D] bg-[#C4EED0] dark:text-[#81C995] dark:bg-[#142E20] px-3 py-0.5 rounded-full whitespace-nowrap border-none">Trống</span>
+                    <span className="font-semibold text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">{t('suggestion2Name')}</span>
+                    <span className="text-[11px] font-medium text-[#0D652D] bg-[#C4EED0] dark:text-[#81C995] dark:bg-[#142E20] px-3 py-0.5 rounded-full whitespace-nowrap border-none">{t('suggestionAvailable')}</span>
                   </div>
-                  <div className="text-[11px] text-[#747775] dark:text-[#8E918F]">Tòa Đa Năng • Sức chứa 80 chỗ</div>
+                  <div className="text-[11px] text-[#747775] dark:text-[#8E918F]">{t('suggestion2Meta')}</div>
                 </div>
               </div>
               <button
@@ -140,7 +142,7 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
                 type="button"
               >
                 <span className="material-symbols-outlined text-[16px]">check</span>
-                <span>Chọn phòng này</span>
+                <span>{t('selectThisRoom')}</span>
               </button>
             </div>
 
@@ -148,14 +150,14 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
             <div className="px-4 py-3 bg-[#F0F4F9] dark:bg-[#282A2C]/60 rounded-2xl flex items-center justify-between text-xs border-none">
               <div className="flex items-center gap-2 text-[#444746] dark:text-[#C4C7C5]">
                 <span className="material-symbols-outlined text-[18px] text-[#0B57D0] dark:text-[#A8C7FA]">schedule</span>
-                <span>Hoặc dời sang khung giờ kế tiếp: <strong className="font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">10:00 - 12:20</strong></span>
+                <span>{t('suggestion3Text')} <strong className="font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">10:00 - 12:20</strong></span>
               </div>
               <button
                 onClick={() => onApplyNewTime('10:00', '12:20')}
                 className="text-[#0B57D0] dark:text-[#A8C7FA] font-medium hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C] px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap cursor-pointer transition-colors border-none"
                 type="button"
               >
-                Áp dụng giờ này
+                {t('applyThisTime')}
               </button>
             </div>
           </div>
@@ -163,14 +165,14 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
 
         {/* Footer */}
         <footer className="px-6 py-4 flex items-center justify-between gap-3">
-          <span className="text-xs text-[#B3261E] dark:text-[#F28B82] font-medium truncate">TKB {roomName} đang bận</span>
+          <span className="text-xs text-[#B3261E] dark:text-[#F28B82] font-medium truncate">{t('roomBusyFooter', { room: roomName })}</span>
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => (onEditConflict ? onEditConflict() : onClose())}
               className="bg-transparent border border-[#747775] hover:bg-[#F0F4F9] text-[#1F1F1F] dark:border-[#8E918F] dark:hover:bg-[#282A2C] dark:text-[#E3E3E3] font-medium rounded-full px-5 py-2.5 text-xs whitespace-nowrap transition-colors cursor-pointer"
               type="button"
             >
-              Đóng / Chỉnh sửa
+              {t('closeEditBtn')}
             </button>
             <button
               onClick={() => onSelectAlternativeRoom('Lab 401')}
@@ -178,7 +180,7 @@ export const ConflictWarningModal: React.FC<ConflictWarningModalProps> = ({
               type="button"
             >
               <span className="material-symbols-outlined text-[16px]">auto_fix_high</span>
-              <span>Giải quyết (Chọn Lab 401)</span>
+              <span>{t('resolveBtn')}</span>
             </button>
           </div>
         </footer>

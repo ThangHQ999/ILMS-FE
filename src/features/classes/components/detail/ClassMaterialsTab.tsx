@@ -28,6 +28,7 @@ export function ClassMaterialsTab({
 }: ClassMaterialsTabProps) {
   const router = useRouter();
   const t = useTranslations('classes.detail');
+  const tMat = useTranslations('classes.detail.materialsTab');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -120,8 +121,8 @@ export function ClassMaterialsTab({
           const nextPinned = !m.isPinned;
           notify(
             nextPinned
-              ? `Đã ghim "${m.filename}" lên đầu danh sách.`
-              : `Đã bỏ ghim "${m.filename}".`
+              ? tMat('toasts.pinned', { name: m.filename })
+              : tMat('toasts.unpinned', { name: m.filename })
           );
           return { ...m, isPinned: nextPinned };
         }
@@ -213,12 +214,12 @@ export function ClassMaterialsTab({
           <Link
             href="/materials/tasks"
             className="h-9 px-3.5 rounded-full font-semibold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all inline-flex items-center gap-1.5 whitespace-nowrap border border-slate-200/80 dark:border-slate-700 shadow-xs active:scale-95"
-            title="Quản lý tiến trình xử lý ngầm (Background AI Queue)"
+            title={tMat('aiQueueTitle')}
           >
             <span className="material-symbols-outlined text-[17px] text-blue-600 dark:text-[#A8C7FA]">
               assignment
             </span>
-            <span>Hàng đợi AI</span>
+            <span>{tMat('aiQueueBtn')}</span>
           </Link>
 
           <button
@@ -260,15 +261,15 @@ export function ClassMaterialsTab({
               {totalConceptsCount}
             </span>
             <span className="text-xs font-semibold text-gray-400 dark:text-[#8E918F]">
-              khái niệm đã bóc tách
+              {tMat('conceptsExtractedUnit')}
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-gray-500 dark:text-[#8E918F] font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             <span>
               {syncedCount > 0
-                ? `Từ ${syncedCount} học liệu đã đồng bộ đồ thị`
-                : 'Chưa có học liệu nào bóc tách'}
+                ? tMat('conceptsFromSynced', { count: syncedCount })
+                : tMat('conceptsNone')}
             </span>
           </div>
         </div>
@@ -287,7 +288,7 @@ export function ClassMaterialsTab({
             <span className="text-2xl font-extrabold text-emerald-600 dark:text-[#81C995]">
               {materialPage ? totalMaterials : '—'}
             </span>
-            <span className="text-xs font-semibold text-gray-400 dark:text-[#8E918F]">tài liệu số</span>
+            <span className="text-xs font-semibold text-gray-400 dark:text-[#8E918F]">{tMat('digitalDocsUnit')}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-gray-500 dark:text-[#8E918F] font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -313,7 +314,7 @@ export function ClassMaterialsTab({
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-gray-500 dark:text-[#8E918F]">
             <span className="font-semibold text-blue-600 dark:text-[#A8C7FA]">
-              {materials.length > 0 ? 'Dữ liệu đồng bộ theo môn' : 'Chưa có giáo trình'}
+              {materials.length > 0 ? tMat('syncedByCourse') : tMat('noSyllabusYet')}
             </span>
           </div>
         </div>
@@ -333,7 +334,7 @@ export function ClassMaterialsTab({
               {materials.length > 0 ? `${aiSyncPercent}%` : '--'}
             </span>
             <span className="text-xs font-semibold text-gray-400 dark:text-[#8E918F]">
-              ({syncedCount}/{materials.length} tài liệu)
+              {tMat('materialsFraction', { synced: syncedCount, total: materials.length })}
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-purple-700 dark:text-purple-300 font-medium">
@@ -511,8 +512,8 @@ export function ClassMaterialsTab({
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               {syncedCount > 0
-                ? `${syncedCount} học liệu đã đồng bộ vào ${totalConceptsCount} khái niệm (concepts) trên đồ thị tri thức.`
-                : 'Chưa có học liệu nào được đồng bộ lên đồ thị tri thức.'}
+                ? tMat('graphFeatureDesc', { synced: syncedCount, concepts: totalConceptsCount })
+                : tMat('graphFeatureEmpty')}
             </p>
           </div>
 
@@ -612,7 +613,7 @@ export function ClassMaterialsTab({
                           {isPinned ? (
                             <span
                               className="material-symbols-outlined text-[17px] text-blue-600 dark:text-[#A8C7FA] cursor-pointer"
-                              title="Đã ghim"
+                              title={tMat('pinnedTitle')}
                               onClick={() => handleTogglePin(mat.id)}
                             >
                               push_pin
@@ -699,7 +700,7 @@ export function ClassMaterialsTab({
 
                         {/* Views/Downloads */}
                         <td className="py-5 px-3 text-center align-middle font-mono text-xs font-bold text-gray-800 dark:text-[#E3E3E3] whitespace-nowrap">
-                          {mat.viewsCount} lượt
+                          {tMat('viewsUnit', { count: mat.viewsCount })}
                         </td>
 
                         {/* Actions */}
@@ -757,7 +758,7 @@ export function ClassMaterialsTab({
                                         push_pin
                                       </span>
                                       <span>
-                                        {mat.isPinned ? 'Bỏ ghim' : 'Ghim lên đầu'}
+                                        {mat.isPinned ? tMat('unpinBtn') : tMat('pinBtn')}
                                       </span>
                                     </button>
                                     <button
@@ -771,20 +772,20 @@ export function ClassMaterialsTab({
                                       <span className="material-symbols-outlined text-[16px]">
                                         bolt
                                       </span>
-                                      <span>Tạo câu hỏi Quiz</span>
+                                      <span>{tMat('createQuizBtn')}</span>
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setActiveMenuId(null);
-                                        notify(`Đang quét lại thực thể AI cho "${mat.filename}"...`);
+                                        notify(tMat('toasts.rescanning', { name: mat.filename }));
                                       }}
                                       className="w-full px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
                                     >
                                       <span className="material-symbols-outlined text-[16px]">
                                         sync
                                       </span>
-                                      <span>Bóc tách lại AI</span>
+                                      <span>{tMat('reExtractAiBtn')}</span>
                                     </button>
                                     {currentRole === 'owner' && (
                                       <div className="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
@@ -795,14 +796,14 @@ export function ClassMaterialsTab({
                                             setMaterials((prev) =>
                                               prev.filter((m) => m.id !== mat.id)
                                             );
-                                            notify(`Đã xóa học liệu "${mat.filename}".`);
+                                            notify(tMat('toasts.deleted', { name: mat.filename }));
                                           }}
                                           className="w-full px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-2"
                                         >
                                           <span className="material-symbols-outlined text-[16px]">
                                             delete
                                           </span>
-                                          <span>Xóa học liệu</span>
+                                          <span>{tMat('deleteMaterialBtn')}</span>
                                         </button>
                                       </div>
                                     )}
@@ -888,7 +889,7 @@ export function ClassMaterialsTab({
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                  <span className="text-slate-400 font-mono">{mat.viewsCount} lượt tải</span>
+                  <span className="text-slate-400 font-mono">{tMat('downloadsUnit', { count: mat.viewsCount })}</span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -904,7 +905,7 @@ export function ClassMaterialsTab({
                       className="px-4 py-1.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold flex items-center gap-1 transition-all border-none cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[15px]">download</span>
-                      <span>Tải về</span>
+                      <span>{tMat('downloadBtn')}</span>
                     </button>
                   </div>
                 </div>
@@ -969,7 +970,7 @@ export function ClassMaterialsTab({
                 {t('uploadDropzone')}
               </p>
               <p className="text-[11px] text-gray-400 dark:text-[#8E918F] mt-1">
-                PDF, PPTX, DOCX, ZIP hoặc MP4 lên tới 100 MB
+                {tMat('uploadAllowedFormats')}
               </p>
             </div>
 
@@ -983,10 +984,10 @@ export function ClassMaterialsTab({
                   value={uploadSubject}
                   onChange={setUploadSubject}
                   options={[
-                    { value: 'CS-202: Cấu trúc dữ liệu và giải thuật', label: 'CS-202: Cấu trúc dữ liệu và giải thuật' },
-                    { value: 'CS-201: Cơ sở dữ liệu', label: 'CS-201: Cơ sở dữ liệu' },
-                    { value: 'CS-203: Lập trình hướng đối tượng', label: 'CS-203: Lập trình hướng đối tượng' },
-                    { value: 'CS-204: Nhập môn trí tuệ nhân tạo', label: 'CS-204: Nhập môn trí tuệ nhân tạo' },
+                    { value: 'CS-202: Cấu trúc dữ liệu và giải thuật', label: tMat('options.subjDsa') },
+                    { value: 'CS-201: Cơ sở dữ liệu', label: tMat('options.subjDb') },
+                    { value: 'CS-203: Lập trình hướng đối tượng', label: tMat('options.subjOop') },
+                    { value: 'CS-204: Nhập môn trí tuệ nhân tạo', label: tMat('options.subjAi') },
                   ]}
                 />
               </div>
@@ -999,11 +1000,11 @@ export function ClassMaterialsTab({
                   value={uploadCategory}
                   onChange={setUploadCategory}
                   options={[
-                    { value: 'Slide bài giảng (PPTX)', label: 'Slide bài giảng (PPTX)' },
-                    { value: 'Giáo trình chính (PDF)', label: 'Giáo trình chính (PDF)' },
-                    { value: 'Đề cương & Chuẩn ABET (PDF)', label: 'Đề cương & Chuẩn ABET (PDF)' },
-                    { value: 'Đề thi & Quiz mẫu', label: 'Đề thi & Quiz mẫu' },
-                    { value: 'Mã nguồn Lab & Testcase (ZIP)', label: 'Mã nguồn Lab & Testcase (ZIP)' },
+                    { value: 'Slide bài giảng (PPTX)', label: tMat('options.catSlides') },
+                    { value: 'Giáo trình chính (PDF)', label: tMat('options.catTextbook') },
+                    { value: 'Đề cương & Chuẩn ABET (PDF)', label: tMat('options.catSyllabus') },
+                    { value: 'Đề thi & Quiz mẫu', label: tMat('options.catQuizSample') },
+                    { value: 'Mã nguồn Lab & Testcase (ZIP)', label: tMat('options.catLabZip') },
                   ]}
                 />
               </div>
@@ -1021,7 +1022,7 @@ export function ClassMaterialsTab({
                 >
                   <span className="font-bold">{t('uploadAiExtract')}</span>
                   <span className="block text-[11px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5">
-                    Hệ thống sẽ tự động đọc bài học, trích xuất thực thể và liên kết vào Đồ thị tri thức lớp.
+                    {tMat('uploadAiNote')}
                   </span>
                 </label>
               </div>
@@ -1034,14 +1035,14 @@ export function ClassMaterialsTab({
                 onClick={() => setIsUploadOpen(false)}
                 className="px-4 py-2 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                Hủy bỏ
+                {tMat('cancelBtn')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setIsUploadOpen(false);
                   setIsUploadAiModalOpen(true);
-                  notify('Đang bắt đầu truyền tải tệp và phân tích AI học liệu...');
+                  notify(tMat('toasts.uploadStarted'));
                 }}
                 className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 shadow-xs border-none cursor-pointer transition-all"
               >
@@ -1063,7 +1064,7 @@ export function ClassMaterialsTab({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Quét phân tích AI tự động
+                    {tMat('aiScanModal.title')}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     ILMS Entity & Knowledge Graph Extraction Engine
@@ -1084,7 +1085,7 @@ export function ClassMaterialsTab({
                 <div className="flex items-center justify-between text-xs font-bold text-purple-900 dark:text-purple-200">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-purple-600 animate-ping" />
-                    Đang quét 38 tài liệu số trong lớp...
+                    {tMat('aiScanModal.scanningText')}
                   </span>
                   <span>98%</span>
                 </div>
@@ -1095,7 +1096,7 @@ export function ClassMaterialsTab({
 
               <div className="text-xs space-y-2 text-slate-600 dark:text-slate-300">
                 <div className="font-bold text-slate-900 dark:text-slate-100">
-                  Thực thể tri thức mới nhất được trích xuất:
+                  {tMat('aiScanModal.extractedHeading')}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-300">
@@ -1115,7 +1116,7 @@ export function ClassMaterialsTab({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 pt-1">
-                  Đã đồng bộ 142 quan hệ khái niệm và sẵn sàng hỗ trợ AI Tutor hỏi đáp 24/7.
+                  {tMat('aiScanModal.syncedNote')}
                 </p>
               </div>
             </div>
@@ -1125,11 +1126,11 @@ export function ClassMaterialsTab({
                 type="button"
                 onClick={() => {
                   setIsAiScanOpen(false);
-                  notify('Quét phân tích AI hoàn tất! 38 học liệu đã sẵn sàng trên Đồ thị tri thức.');
+                  notify(tMat('toasts.scanCompleted'));
                 }}
                 className="px-5 py-2 rounded-full text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-xs"
               >
-                Hoàn tất
+                {tMat('doneBtn')}
               </button>
             </div>
           </div>
@@ -1150,7 +1151,7 @@ export function ClassMaterialsTab({
                     {t('btnAutoQuiz')}
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                    Tạo câu hỏi trắc nghiệm tự động từ Slide bài giảng
+                    {tMat('autoQuizModal.subtitle')}
                   </p>
                 </div>
               </div>
@@ -1166,7 +1167,7 @@ export function ClassMaterialsTab({
             <div className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1">
-                  Tài liệu nguồn được chọn
+                  {tMat('autoQuizModal.sourceLabel')}
                 </label>
                 <div className="p-3.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none flex items-center gap-2.5">
                   <span className="material-symbols-outlined text-amber-500 text-[20px]">
@@ -1177,7 +1178,7 @@ export function ClassMaterialsTab({
                       {selectedMaterial?.filename || 'Slide_Chuong05_Cay_phan_doan.pptx'}
                     </div>
                     <div className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      Cấu trúc dữ liệu và giải thuật (CS-202)
+                      {tMat('autoQuizModal.sampleCourse')}
                     </div>
                   </div>
                 </div>
@@ -1186,30 +1187,30 @@ export function ClassMaterialsTab({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1">
-                    Cấp độ tư duy (Bloom)
+                    {tMat('autoQuizModal.bloomLabel')}
                   </label>
                   <CustomSelect<string>
                     value={quizBloomLevel}
                     onChange={setQuizBloomLevel}
                     options={[
-                      { value: 'Bloom 3: Vận dụng (Application)', label: 'Bloom 3: Vận dụng (Application)' },
-                      { value: 'Bloom 1: Ghi nhớ (Recall)', label: 'Bloom 1: Ghi nhớ (Recall)' },
-                      { value: 'Bloom 2: Thấu hiểu (Understand)', label: 'Bloom 2: Thấu hiểu (Understand)' },
-                      { value: 'Bloom 4: Phân tích (Analysis)', label: 'Bloom 4: Phân tích (Analysis)' },
+                      { value: 'Bloom 3: Vận dụng (Application)', label: tMat('options.bloom3') },
+                      { value: 'Bloom 1: Ghi nhớ (Recall)', label: tMat('options.bloom1') },
+                      { value: 'Bloom 2: Thấu hiểu (Understand)', label: tMat('options.bloom2') },
+                      { value: 'Bloom 4: Phân tích (Analysis)', label: tMat('options.bloom4') },
                     ]}
                   />
                 </div>
                 <div>
                   <label className="font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1">
-                    Số lượng câu hỏi
+                    {tMat('autoQuizModal.questionCountLabel')}
                   </label>
                   <CustomSelect<string>
                     value={quizQuestionCount}
                     onChange={setQuizQuestionCount}
                     options={[
-                      { value: '5 câu hỏi nhanh', label: '5 câu hỏi nhanh' },
-                      { value: '10 câu trắc nghiệm', label: '10 câu trắc nghiệm' },
-                      { value: '15 câu toàn chương', label: '15 câu toàn chương' },
+                      { value: '5 câu hỏi nhanh', label: tMat('options.count5') },
+                      { value: '10 câu trắc nghiệm', label: tMat('options.count10') },
+                      { value: '15 câu toàn chương', label: tMat('options.count15') },
                     ]}
                   />
                 </div>
@@ -1218,10 +1219,10 @@ export function ClassMaterialsTab({
               <div className="p-3.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none text-gray-700 dark:text-[#C4C7C5] space-y-1">
                 <div className="font-semibold text-gray-900 dark:text-[#E3E3E3] flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px] text-blue-600 dark:text-[#A8C7FA]">check_circle</span>
-                  <span>Ví dụ câu hỏi được AI tạo ra:</span>
+                  <span>{tMat('autoQuizModal.exampleHeading')}</span>
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  &quot;Khi cập nhật đoạn [L, R] trên Cây phân đoạn với kỹ thuật Lazy Propagation, độ phức tạp thời gian đạt bao nhiêu?&quot;
+                  {tMat('autoQuizModal.exampleBody')}
                 </p>
               </div>
             </div>
@@ -1232,7 +1233,7 @@ export function ClassMaterialsTab({
                 onClick={() => setIsAutoQuizOpen(false)}
                 className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer border-none bg-transparent transition-colors"
               >
-                Đóng
+                {tMat('closeBtn')}
               </button>
               <button
                 type="button"
@@ -1242,7 +1243,7 @@ export function ClassMaterialsTab({
                 }}
                 className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 shadow-xs border-none cursor-pointer transition-all"
               >
-                Tạo và thêm vào đề thi
+                {tMat('autoQuizModal.submitBtn')}
               </button>
             </div>
           </div>
@@ -1260,12 +1261,12 @@ export function ClassMaterialsTab({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Sơ đồ Đồ thị Tri thức Lớp học (Knowledge Canvas)
+                    {tMat('graphModal.title')}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {selectedMaterial
-                      ? `Ánh xạ tri thức từ: ${selectedMaterial.filename}`
-                      : 'Mạng lưới khái niệm toàn bộ môn học'}
+                      ? tMat('graphModal.mappedFrom', { name: selectedMaterial.filename })
+                      : tMat('graphModal.allCourseGraph')}
                   </p>
                 </div>
               </div>
@@ -1301,13 +1302,13 @@ export function ClassMaterialsTab({
               {/* Graph Nodes */}
               <div className="relative z-10 flex items-center justify-around w-full max-w-lg">
                 <div className="px-3.5 py-2 rounded-xl bg-blue-900/80 border border-blue-400 text-blue-200 text-xs font-bold text-center shadow-lg">
-                  <div>Mảng 1D &amp; Prefix</div>
-                  <span className="text-[10px] text-blue-300 font-normal">Tiên quyết</span>
+                  <div>{tMat('graphModal.node1Title')}</div>
+                  <span className="text-[10px] text-blue-300 font-normal">{tMat('graphModal.node1Role')}</span>
                 </div>
 
                 <div className="px-4 py-2.5 rounded-2xl bg-purple-900/90 border-none text-purple-100 text-xs font-semibold text-center shadow-xl animate-pulse">
                   <div>Segment Tree</div>
-                  <span className="text-[10px] text-purple-300 font-normal">Đang học • 18 nodes</span>
+                  <span className="text-[10px] text-purple-300 font-normal">{tMat('graphModal.node2Role')}</span>
                 </div>
 
                 <div className="space-y-4">
@@ -1322,16 +1323,16 @@ export function ClassMaterialsTab({
             </div>
 
             <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
-              <span>Độ hoàn thành bóc tách tri thức: <strong className="text-emerald-600 dark:text-emerald-400">100%</strong></span>
+              <span>{tMat('graphModal.completionLabel')} <strong className="text-emerald-600 dark:text-emerald-400">100%</strong></span>
               <button
                 type="button"
                 onClick={() => {
                   setIsGraphOpen(false);
-                  notify('Chuyển hướng đến Không gian Đồ thị Tri thức tương tác đầy đủ...');
+                  notify(tMat('toasts.openingFullGraph'));
                 }}
                 className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
               >
-                Mở trong Canvas lớn →
+                {tMat('graphModal.openFullCanvasBtn')}
               </button>
             </div>
           </div>
@@ -1344,11 +1345,11 @@ export function ClassMaterialsTab({
         onClose={() => setIsUploadAiModalOpen(false)}
         onCancelAll={() => {
           setIsUploadAiModalOpen(false);
-          notify('Đã hủy toàn bộ tiến trình tải lên và phân tích AI!');
+          notify(tMat('toasts.uploadCancelled'));
         }}
         onRunInBackground={() => {
           setIsUploadAiModalOpen(false);
-          notify('Tiến trình tải lên và phân tích AI đang tiếp tục chạy ngầm trong nền!');
+          notify(tMat('toasts.uploadBackground'));
         }}
       />
     </div>

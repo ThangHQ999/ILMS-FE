@@ -2,6 +2,7 @@
 
 import React, { use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/auth';
 import { StudentAssignmentsPageView } from '@/features/assignments';
 
@@ -10,6 +11,7 @@ interface PageProps {
 }
 
 export default function ClassAssignmentsPage({ params }: PageProps) {
+  const t = useTranslations('assignments.routeErrors');
   const router = useRouter();
   const { id } = use(params);
   const { data: user, isLoading, isError } = useCurrentUser();
@@ -23,7 +25,7 @@ export default function ClassAssignmentsPage({ params }: PageProps) {
   const userFullName =
     user?.firstName || user?.lastName
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
-      : 'Học viên ILMS';
+      : t('defaultStudentName');
 
   return <StudentAssignmentsPageView classId={id} userFullName={userFullName} />;
 }

@@ -69,6 +69,7 @@ export function StudentAssignmentsTableView({
   const searchParams = useSearchParams();
   const t = useTranslations('assignments.student');
   const tExams = useTranslations('assignments.exams.student');
+  const tTable = useTranslations('assignments.studentTable');
 
   // Local interactive controls state with subtab URL synchronization
   const subtabParam = searchParams.get('subtab');
@@ -275,13 +276,13 @@ export function StudentAssignmentsTableView({
     <div className={ASSESSMENT_UI.wrapper}>
       {/* 1. Unified Page Header with Title, Class Info, and [Bài tập | Bài thi] Toggle */}
       <AssessmentListHeader
-        title="Bài tập & Đánh giá"
+        title={tTable('headerTitle')}
         subtitle={className || undefined}
         actions={
           <AssessmentSubtabToggle
             activeTab="assignments"
-            assignmentsLabel="Bài tập"
-            examsLabel="Bài thi"
+            assignmentsLabel={tTable('assignmentsLabel')}
+            examsLabel={tTable('examsLabel')}
             onChange={handleTabToggle}
           />
         }
@@ -333,11 +334,11 @@ export function StudentAssignmentsTableView({
                       )}
                       {isFeaturedPastDue && (
                         <AssessmentBadge variant="overdue" surface="navy" icon="alarm">
-                          Quá hạn
+                          {tTable('overdueBadge')}
                         </AssessmentBadge>
                       )}
                       <AssessmentBadge variant="unsubmitted" surface="navy" icon="schedule">
-                        Chưa nộp
+                        {tTable('unsubmittedBadge')}
                       </AssessmentBadge>
                     </>
                   }
@@ -359,7 +360,7 @@ export function StudentAssignmentsTableView({
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-slate-400 text-base">schedule</span>
                     <div>
-                      <span className="text-slate-400 block text-[11px]">Hạn nộp</span>
+                      <span className="text-slate-400 block text-[11px]">{tTable('dueDateLabel')}</span>
                       <span
                         className={
                           !hasFeaturedDueDate
@@ -370,9 +371,9 @@ export function StudentAssignmentsTableView({
                         }
                       >
                         {!hasFeaturedDueDate
-                          ? 'Không có hạn nộp'
+                          ? tTable('noDueDate')
                           : isFeaturedPastDueWithLate
-                          ? 'Quá hạn · Cho nộp muộn'
+                          ? tTable('overdueAllowLate')
                           : formatAssignmentDueDate(featuredCandidate.dueDate).label}
                       </span>
                     </div>
@@ -381,9 +382,9 @@ export function StudentAssignmentsTableView({
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-slate-400 text-base">star</span>
                     <div>
-                      <span className="text-slate-400 block text-[11px]">Điểm tối đa</span>
+                      <span className="text-slate-400 block text-[11px]">{tTable('maxScoreLabel')}</span>
                       <span className="text-white font-medium">
-                        {featuredCandidate.maxScore || 10} điểm
+                        {tTable('pointsVal', { score: featuredCandidate.maxScore || 10 })}
                       </span>
                     </div>
                   </div>
@@ -392,7 +393,7 @@ export function StudentAssignmentsTableView({
                     <div className="flex items-center gap-2">
                       <span className="material-symbols-outlined text-slate-400 text-base">event_available</span>
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Nộp muộn</span>
+                        <span className="text-slate-400 block text-[11px]">{tTable('lateSubLabel')}</span>
                         <span
                           className={`font-semibold ${
                             featuredCandidate.allowLateSubmission
@@ -400,7 +401,7 @@ export function StudentAssignmentsTableView({
                               : 'text-slate-400'
                           }`}
                         >
-                          {featuredCandidate.allowLateSubmission ? 'Cho phép' : 'Không cho phép'}
+                          {featuredCandidate.allowLateSubmission ? tTable('allowed') : tTable('notAllowed')}
                         </span>
                       </div>
                     </div>
@@ -423,7 +424,7 @@ export function StudentAssignmentsTableView({
                       >
                         <span className="material-symbols-outlined text-base">attach_file</span>
                         <span className="truncate">
-                          Xem tài liệu đề bài: {getAttachmentFileName(featuredCandidate.fileAttachmentUrl)}
+                          {tTable('viewAttachment', { name: getAttachmentFileName(featuredCandidate.fileAttachmentUrl) })}
                         </span>
                       </a>
                     </div>
@@ -434,7 +435,7 @@ export function StudentAssignmentsTableView({
                     onClick={() => handleAssignmentClick(featuredCandidate.id)}
                     className={ASSESSMENT_UI.featuredPrimaryBtn}
                   >
-                    Xem bài tập
+                    {tTable('viewAssignmentBtn')}
                     <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                   </button>
                 </div>
@@ -455,7 +456,7 @@ export function StudentAssignmentsTableView({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Tìm theo tên bài tập…"
+                  placeholder={tTable('searchPlaceholder')}
                   className={ASSESSMENT_UI.inputControl}
                 />
                 {searchTerm && (
@@ -463,7 +464,7 @@ export function StudentAssignmentsTableView({
                     type="button"
                     onClick={() => handleSearchChange('')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    title="Xóa tìm kiếm"
+                    title={tTable('clearSearchTitle')}
                   >
                     <span className="material-symbols-outlined text-[18px]">close</span>
                   </button>
@@ -473,16 +474,16 @@ export function StudentAssignmentsTableView({
               {/* Sort selector */}
               <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap">
-                  Sắp xếp:
+                  {tTable('sortLabel')}
                 </span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   className={ASSESSMENT_UI.selectControl}
                 >
-                  <option value="newest">Mới nhất</option>
-                  <option value="deadline">Hạn nộp gần nhất</option>
-                  <option value="az">Tên A–Z</option>
+                  <option value="newest">{tTable('sortNewest')}</option>
+                  <option value="deadline">{tTable('sortDeadline')}</option>
+                  <option value="az">{tTable('sortAz')}</option>
                 </select>
               </div>
             </div>
@@ -499,7 +500,7 @@ export function StudentAssignmentsTableView({
                 }`}
               >
                 {/* filterChipAll */}
-                Tất cả ({kpiStats.total})
+                {tTable('tabAll', { count: kpiStats.total })}
               </button>
 
               <button
@@ -512,7 +513,7 @@ export function StudentAssignmentsTableView({
                 }`}
               >
                 {/* filterChipUnsubmitted */}
-                Chưa nộp ({kpiStats.unsubmitted})
+                {tTable('tabUnsubmitted', { count: kpiStats.unsubmitted })}
               </button>
 
               <button
@@ -525,7 +526,7 @@ export function StudentAssignmentsTableView({
                 }`}
               >
                 {/* filterChipOverdue */}
-                Quá hạn ({kpiStats.overdue})
+                {tTable('tabOverdue', { count: kpiStats.overdue })}
               </button>
 
               <button
@@ -538,7 +539,7 @@ export function StudentAssignmentsTableView({
                 }`}
               >
                 {/* filterChipPendingGrading */}
-                Chờ chấm ({kpiStats.pendingGrading})
+                {tTable('tabPending', { count: kpiStats.pendingGrading })}
               </button>
 
               <button
@@ -551,7 +552,7 @@ export function StudentAssignmentsTableView({
                 }`}
               >
                 {/* filterChipGraded */}
-                Đã chấm ({kpiStats.graded})
+                {tTable('tabGraded', { count: kpiStats.graded })}
               </button>
             </div>
           </div>
@@ -581,17 +582,17 @@ export function StudentAssignmentsTableView({
                 error_outline
               </span>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Không thể tải danh sách bài tập
+                {tTable('errorTitle')}
               </h3>
               <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
-                Đã xảy ra lỗi khi kết nối với máy chủ. Vui lòng thử lại sau.
+                {tTable('errorDesc')}
               </p>
               <button
                 type="button"
                 onClick={() => refetch()}
                 className={`mt-4 ${ASSESSMENT_UI.primaryBtn}`}
               >
-                Thử lại
+                {tTable('retryBtn')}
               </button>
             </div>
           ) : pagedItems.length === 0 && !featuredCandidate ? (
@@ -601,23 +602,23 @@ export function StudentAssignmentsTableView({
               </span>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {searchTerm
-                  ? 'Không tìm thấy bài tập phù hợp'
+                  ? tTable('emptySearchTitle')
                   : activeFilter === 'OVERDUE'
-                  ? 'Không có bài tập quá hạn'
+                  ? tTable('emptyOverdueTitle')
                   : activeFilter === 'UNSUBMITTED'
-                  ? 'Không có bài tập chờ hoàn thành'
+                  ? tTable('emptyUnsubmittedTitle')
                   : activeFilter === 'PENDING_GRADING'
-                  ? 'Chưa có bài tập nào đang chờ chấm'
+                  ? tTable('emptyPendingTitle')
                   : activeFilter === 'GRADED'
-                  ? 'Chưa có bài tập nào được chấm điểm'
-                  : 'Chưa có bài tập nào'}
+                  ? tTable('emptyGradedTitle')
+                  : tTable('emptyAllTitle')}
               </h3>
               <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
                 {searchTerm
-                  ? `Không có kết quả nào khớp với từ khóa "${searchTerm}". Hãy thử đổi từ khóa hoặc bộ lọc.`
+                  ? tTable('emptySearchDesc', { search: searchTerm })
                   : activeFilter === 'UNSUBMITTED'
-                  ? 'Tuyệt vời! Bạn đã nộp hoặc hoàn thành toàn bộ bài tập trong mục này.'
-                  : 'Hiện tại lớp chưa có bài tập nào được giao.'}
+                  ? tTable('emptyFilteredDesc')
+                  : tTable('emptyAllDesc')}
               </p>
               {(searchTerm || activeFilter !== 'ALL') && (
                 <button
@@ -629,7 +630,7 @@ export function StudentAssignmentsTableView({
                   }}
                   className={`mt-4 ${ASSESSMENT_UI.primaryBtn}`}
                 >
-                  Xem tất cả bài tập
+                  {tTable('viewAllBtn')}
                 </button>
               )}
             </div>
@@ -670,7 +671,7 @@ export function StudentAssignmentsTableView({
                 // Format dates and deadline alerts
                 const dueInfo = item.dueDate
                   ? formatAssignmentDueDate(item.dueDate)
-                  : { label: 'Không có hạn nộp', isPastDue: false, isDueSoon: false };
+                  : { label: tTable('noDueDate'), isPastDue: false, isDueSoon: false };
 
                 const formattedSub = formatSubmissionTime(
                   item.submission?.submittedAt || item.submissionDate
@@ -717,13 +718,13 @@ export function StudentAssignmentsTableView({
 
                           {isOverdue && (
                             <AssessmentBadge variant="overdue" icon="alarm">
-                              Quá hạn
+                              {tTable('overdueBadge')}
                             </AssessmentBadge>
                           )}
 
                           {isUnsubmitted && (
                             <AssessmentBadge variant="unsubmitted" icon="schedule">
-                              Chưa nộp
+                              {tTable('unsubmittedBadge')}
                             </AssessmentBadge>
                           )}
 
@@ -733,19 +734,19 @@ export function StudentAssignmentsTableView({
                               icon="hourglass_top"
                               spinIcon
                             >
-                              Đang chờ chấm
+                              {tTable('statusPending')}
                             </AssessmentBadge>
                           )}
 
                           {isGraded && (
                             <AssessmentBadge variant="graded" icon="check_circle">
-                              Đã chấm
+                              {tTable('statusGraded')}
                             </AssessmentBadge>
                           )}
 
                           {!isUnsubmitted && isSubmittedLate && (
                             <AssessmentBadge variant="late" icon="schedule">
-                              Nộp muộn
+                              {tTable('statusLate')}
                             </AssessmentBadge>
                           )}
                         </>
@@ -778,7 +779,7 @@ export function StudentAssignmentsTableView({
                               schedule
                             </span>
                             <div>
-                              <span className="text-slate-400 block text-[11px]">Hạn nộp</span>
+                              <span className="text-slate-400 block text-[11px]">{tTable('dueDateLabel')}</span>
                               <span
                                 className={`font-medium ${
                                   !hasDueDate
@@ -793,9 +794,9 @@ export function StudentAssignmentsTableView({
                                 }`}
                               >
                                 {!hasDueDate
-                                  ? 'Không có hạn nộp'
+                                  ? tTable('noDueDate')
                                   : isPastDueWithLate
-                                  ? 'Quá hạn · Cho nộp muộn'
+                                  ? tTable('overdueAllowLate')
                                   : dueInfo.label}
                               </span>
                             </div>
@@ -804,9 +805,9 @@ export function StudentAssignmentsTableView({
                           <div className="flex items-center gap-2">
                             <span className="material-symbols-outlined text-slate-400 text-base">star</span>
                             <div>
-                              <span className="text-slate-400 block text-[11px]">Điểm tối đa</span>
+                              <span className="text-slate-400 block text-[11px]">{tTable('maxScoreLabel')}</span>
                               <span className="text-slate-700 dark:text-slate-300 font-medium">
-                                {item.maxScore ?? 10} điểm
+                                {tTable('pointsVal', { score: item.maxScore ?? 10 })}
                               </span>
                             </div>
                           </div>
@@ -817,7 +818,7 @@ export function StudentAssignmentsTableView({
                                 event_available
                               </span>
                               <div>
-                                <span className="text-slate-400 block text-[11px]">Nộp muộn</span>
+                                <span className="text-slate-400 block text-[11px]">{tTable('lateSubLabel')}</span>
                                 <span
                                   className={`font-medium ${
                                     item.allowLateSubmission
@@ -825,7 +826,7 @@ export function StudentAssignmentsTableView({
                                       : 'text-slate-500 dark:text-slate-400'
                                   }`}
                                 >
-                                  {item.allowLateSubmission ? 'Cho phép' : 'Không cho phép'}
+                                  {item.allowLateSubmission ? tTable('allowed') : tTable('notAllowed')}
                                 </span>
                               </div>
                             </div>
@@ -841,9 +842,9 @@ export function StudentAssignmentsTableView({
                           check_circle
                         </span>
                         <span>
-                          Đã nộp: {formattedSub.formatted} • Lần{' '}
+                          {tTable('submittedMeta', { time: formattedSub.formatted })}{' '}
                           {item.submission?.submissionAttempt || 1}{' '}
-                          ({item.submission?.isLate ? 'Nộp muộn' : 'Đúng hạn'})
+                          ({item.submission?.isLate ? tTable('submittedLate') : tTable('submittedOnTime')})
                         </span>
                       </div>
                     )}
@@ -866,7 +867,7 @@ export function StudentAssignmentsTableView({
                             {/* Score Section */}
                             <div className="flex flex-col justify-center">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                                ĐIỂM ĐẠT
+                                {tTable('achievedScoreLabel')}
                               </span>
                               <div className="flex items-baseline gap-1 mt-0.5">
                                 <span className="text-2xl sm:text-3xl font-extrabold text-emerald-800 dark:text-emerald-200">
@@ -881,14 +882,14 @@ export function StudentAssignmentsTableView({
                             {/* Grader Info Section */}
                             <div className="text-left sm:text-right text-xs text-slate-500 dark:text-slate-400 flex flex-col justify-center">
                               <div>
-                                Người chấm:{' '}
+                                {tTable('graderLabel')}{' '}
                                 <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                  {graderName || 'Giảng viên'}
+                                  {graderName || tTable('graderFallback')}
                                 </span>
                               </div>
                               {gradedTimeFormatted && (
                                 <div className="text-[11px] text-slate-400 mt-0.5">
-                                  Lúc {gradedTimeFormatted}
+                                  {tTable('gradedAt', { time: gradedTimeFormatted })}
                                 </div>
                               )}
                             </div>
@@ -901,7 +902,7 @@ export function StudentAssignmentsTableView({
                           {/* Score Column */}
                           <div className="md:col-span-3 border-b md:border-b-0 md:border-r border-emerald-200/60 dark:border-emerald-800/60 pb-2.5 md:pb-0 md:pr-4 flex flex-col justify-center">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                              ĐIỂM ĐẠT
+                              {tTable('achievedScoreLabel')}
                             </span>
                             <div className="flex items-baseline gap-1 mt-0.5">
                               <span className="text-2xl sm:text-3xl font-extrabold text-emerald-800 dark:text-emerald-200">
@@ -919,7 +920,7 @@ export function StudentAssignmentsTableView({
                               <span className="material-symbols-outlined text-sm text-emerald-600 dark:text-emerald-400">
                                 chat_bubble_outline
                               </span>
-                              Nhận xét của giảng viên:
+                              {tTable('teacherCommentLabel')}
                             </div>
                             <p className="text-xs text-slate-600 dark:text-slate-300 italic line-clamp-2">
                               &ldquo;{teacherComment}&rdquo;
@@ -929,14 +930,14 @@ export function StudentAssignmentsTableView({
                           {/* Grader info column */}
                           <div className="md:col-span-3 text-left md:text-right text-xs text-slate-500 dark:text-slate-400 flex flex-col justify-center">
                             <div>
-                              Người chấm:{' '}
+                              {tTable('graderLabel')}{' '}
                               <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                {graderName || 'Giảng viên'}
+                                {graderName || tTable('graderFallback')}
                               </span>
                             </div>
                             {gradedTimeFormatted && (
                               <div className="text-[11px] text-slate-400 mt-0.5">
-                                Lúc {gradedTimeFormatted}
+                                {tTable('gradedAt', { time: gradedTimeFormatted })}
                               </div>
                             )}
                           </div>
@@ -960,7 +961,7 @@ export function StudentAssignmentsTableView({
                           >
                             <span className="material-symbols-outlined text-base">attach_file</span>
                             <span className="truncate">
-                              Xem tài liệu đề bài: {getAttachmentFileName(item.fileAttachmentUrl)}
+                              {tTable('viewAttachment', { name: getAttachmentFileName(item.fileAttachmentUrl) })}
                             </span>
                           </a>
                         </div>
@@ -972,7 +973,7 @@ export function StudentAssignmentsTableView({
                         className={`${ASSESSMENT_UI.primaryBtn} self-end sm:self-auto`}
                       >
                         {/* viewResult / viewSubmission */}
-                        {isGraded ? 'Xem kết quả / Bài làm' : isPendingGrading ? 'Xem bài nộp' : 'Xem bài tập'}
+                        {isGraded ? tTable('viewResultBtn') : isPendingGrading ? tTable('viewSubmissionBtn') : tTable('viewAssignmentBtn')}
                         <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                       </button>
                     </div>
@@ -986,7 +987,7 @@ export function StudentAssignmentsTableView({
           {totalFiltered > 0 && (
             <div className={ASSESSMENT_UI.paginationCard}>
               <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">
-                Hiển thị {startIndex}–{endIndex} trên tổng số {totalFiltered} bài tập
+                {tTable('paginationShowing', { start: startIndex, end: endIndex, total: totalFiltered })}
               </span>
 
               <div className="inline-flex items-center gap-1.5">
@@ -995,7 +996,7 @@ export function StudentAssignmentsTableView({
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page === 0}
                   className="w-8 h-8 rounded-lg border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                  aria-label="Trang trước"
+                  aria-label={tTable('prevPageAria')}
                 >
                   <span className="material-symbols-outlined text-[18px]">chevron_left</span>
                 </button>
@@ -1032,7 +1033,7 @@ export function StudentAssignmentsTableView({
         aside={
           <>
             {/* Panel 1: Quy định nộp bài */}
-            <AssessmentAsidePanel icon="verified_user" title="Quy định nộp bài">
+            <AssessmentAsidePanel icon="verified_user" title={tTable('rulesTitle')}>
               {/* Rule 1 */}
               <div className="p-3.5 rounded-xl bg-[#F0F4F8] dark:bg-slate-800/50 flex items-start gap-2.5">
                 <span className="material-symbols-outlined text-[16px] text-[#0059BB] dark:text-blue-400 shrink-0 mt-0.5">
@@ -1040,10 +1041,10 @@ export function StudentAssignmentsTableView({
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Thiết lập theo từng bài
+                    {tTable('rule1Title')}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5">
-                    Điểm tối đa, thời hạn nộp và chính sách nộp muộn được áp dụng chi tiết cho từng bài tập cụ thể.
+                    {tTable('rule1Desc')}
                   </p>
                 </div>
               </div>
@@ -1055,17 +1056,17 @@ export function StudentAssignmentsTableView({
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Quyền truy cập đường dẫn
+                    {tTable('rule2Title')}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5">
-                    Với bài làm nộp bằng liên kết trực tuyến, hãy đảm bảo người chấm được cấp quyền xem hoặc nhận xét.
+                    {tTable('rule2Desc')}
                   </p>
                 </div>
               </div>
             </AssessmentAsidePanel>
 
             {/* Panel 2: Hướng dẫn nộp bài */}
-            <AssessmentAsidePanel icon="help" title="Hướng dẫn nộp bài">
+            <AssessmentAsidePanel icon="help" title={tTable('guideTitle')}>
               {/* Step 1 */}
               <div className="flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#0059BB] dark:text-blue-300 font-bold flex items-center justify-center text-xs shrink-0 mt-0.5">
@@ -1073,10 +1074,10 @@ export function StudentAssignmentsTableView({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Mở chi tiết bài tập
+                    {tTable('guide1Title')}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5">
-                    Nhấn &apos;Xem bài tập&apos; để đọc kỹ yêu cầu, đề bài và tiêu chí đánh giá chi tiết.
+                    {tTable('guide1Desc')}
                   </p>
                 </div>
               </div>
@@ -1088,10 +1089,10 @@ export function StudentAssignmentsTableView({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Nhập bài làm trực tuyến
+                    {tTable('guide2Title')}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5">
-                    Điền nội dung câu trả lời trực tiếp hoặc dán đường dẫn tài liệu đính kèm.
+                    {tTable('guide2Desc')}
                   </p>
                 </div>
               </div>
@@ -1103,10 +1104,10 @@ export function StudentAssignmentsTableView({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Kiểm tra &amp; Xác nhận nộp
+                    {tTable('guide3Title')}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5">
-                    Rà soát lại toàn bộ câu trả lời và nhấn nút nộp bài để hoàn tất quy trình.
+                    {tTable('guide3Desc')}
                   </p>
                 </div>
               </div>
