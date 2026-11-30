@@ -50,7 +50,7 @@ describe('classworkGrades utilities', () => {
         {
           id: 'assm-assign-1',
           deliveryId: 'deliv-assign-1',
-          title: 'Bài tập văn bản 1',
+          title: 'Bài tập tự luận 1',
           type: 'ASSIGNMENT',
           scoreMax: 10,
         },

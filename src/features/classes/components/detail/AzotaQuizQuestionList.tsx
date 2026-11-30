@@ -67,7 +67,7 @@ export function AzotaQuizQuestionList({
                 <input
                   type="number"
                   min={0.1}
-                  step={0.25}
+                  step="any"
                   disabled={autoDistributePoints}
                   value={q.point}
                   onChange={(e) =>

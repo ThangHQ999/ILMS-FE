@@ -394,11 +394,14 @@ export function ConceptManagerModal({
         role="dialog"
         aria-modal="true"
         aria-label={t('managerTitle')}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose();
+        }}
         className="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl bg-surface p-6 text-foreground shadow-xl space-y-4"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-medium">{t('managerTitle')}</h2>
-          <button type="button" onClick={onClose} aria-label={t('close')} className="rounded-full p-2 hover:bg-surface-hover">
+          <button type="button" autoFocus onClick={onClose} aria-label={t('close')} className="rounded-full p-2 hover:bg-surface-hover">
             <span aria-hidden="true" className="material-symbols-outlined">close</span>
           </button>
         </div>

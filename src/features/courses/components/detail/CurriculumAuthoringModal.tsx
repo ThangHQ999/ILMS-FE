@@ -136,6 +136,15 @@ export function CurriculumAuthoringModal({
   const [openEditorAfterCreate, setOpenEditorAfterCreate] = useState(true);
 
   useEffect(() => {
+    if (!isOpen) {
+      setChapterName('');
+      setChapterDesc('');
+      setLessonTitle('');
+      setLessonAbstract('');
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose();
@@ -183,10 +192,11 @@ export function CurriculumAuthoringModal({
           title: chapterName.trim(),
           description: chapterDesc.trim() || undefined,
         });
+      } else {
+        setChapterName('');
+        setChapterDesc('');
+        onClose();
       }
-      setChapterName('');
-      setChapterDesc('');
-      onClose();
     } else {
       if (!lessonTitle.trim()) {
         notify('Vui lòng nhập tên bài học');

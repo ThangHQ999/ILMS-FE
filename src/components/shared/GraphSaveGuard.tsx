@@ -54,7 +54,7 @@ function ConceptChangeDialog({
             <ul className="space-y-1">
               {preview.changed.map((item) => (
                 <li key={`${item.nodeId}/${item.oldCode}`} className="rounded-2xl bg-background px-3 py-2 text-sm">
-                  <span className="block font-medium">{item.label}</span>
+                  <span className="block font-medium">{item.label || item.oldCode}</span>
                   <span className="block break-all text-xs text-muted-foreground">
                     {item.oldCode} → {item.newCode}
                   </span>

@@ -184,6 +184,13 @@ export function CourseDetailPageView({
           setIsAddChapterOpen(false);
           showToast(t('toastChapterCreated'));
         },
+        onError: (err) => {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Không thể tạo chương học mới. Vui lòng thử lại.';
+          showToast(msg);
+        },
       }
     );
   };

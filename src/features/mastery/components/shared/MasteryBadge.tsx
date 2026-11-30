@@ -19,7 +19,7 @@ export function MasteryBadge({ status, percent, showLabel = false }: MasteryBadg
 
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium tabular-nums ${meta.className}`}
+      className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium tabular-nums ${meta.className}`}
       style={status === 'NOT_STARTED' ? { backgroundImage: NOT_STARTED_PATTERN } : undefined}
     >
       <span aria-hidden="true" className="material-symbols-outlined !text-[14px]">

@@ -25,7 +25,7 @@ export function MyConceptTable({ concepts, selectedId, onSelect }: MyConceptTabl
             <th scope="col" className="p-3">{t('student.mastery')}</th>
             <th scope="col" className="p-3">{t('student.answers')}</th>
             {hasReview && <th scope="col" className="p-3">{t('student.nextReview')}</th>}
-            <th scope="col" className="p-3">
+            <th scope="col" className="relative p-3">
               <span className="sr-only">{t('student.details')}</span>
             </th>
           </tr>

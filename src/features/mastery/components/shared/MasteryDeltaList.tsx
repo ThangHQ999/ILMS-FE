@@ -27,7 +27,7 @@ export function MasteryDeltaList({ items }: { items: MasteryDeltaItem[] }) {
             <span aria-hidden="true" className="material-symbols-outlined !text-[18px]">
               {ICONS[way]}
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-[10rem] flex-1">
               <span className="block font-medium">{item.conceptName}</span>
               <span className="block text-xs text-muted-foreground">
                 {t('correct', { correct: item.correct, total: item.total })} · {t(way)}

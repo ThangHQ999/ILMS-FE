@@ -412,6 +412,8 @@ export function KnowledgeGraphPageView() {
   }
 
   return (
+    <>
+    {graphSave.dialog}
     <KnowledgeAnalyticsView
       userFullName={userFullName}
       canManageGraph={canManageGraph}
@@ -475,5 +477,6 @@ export function KnowledgeGraphPageView() {
       onResetDraftChanges={graphState.resetDraftChanges}
       onSwitchToFocus={() => switchMode('focus')}
     />
+    </>
   );
 }

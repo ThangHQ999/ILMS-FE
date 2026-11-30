@@ -158,61 +158,56 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
 export async function getCourseChapters(courseId: string): Promise<Chapter[]> {
   const cleanId = decodeURIComponent(courseId || '').trim().toLowerCase();
 
-  // 1. Check local storage changes
-  const local = getLocalChapters(courseId);
-  if (local && local.length > 0) {
-    return local;
-  }
-
-  // 2. Fetch directly from backend API GET /api/v1/courses/{courseId}/content
-  try {
-    const { data: res } = await api.get<ApiResponse<any>>(`/courses/${courseId}/content`);
-    const rawChapters = Array.isArray(res?.data?.chapters)
-      ? res.data.chapters
-      : Array.isArray(res?.data)
-        ? res.data
-        : [];
-
-    if (rawChapters.length > 0) {
-      const parsedChapters: Chapter[] = rawChapters.map((ch: any, idx: number) => ({
-        id: ch.id || `chap-${courseId}-${idx + 1}`,
-        title: ch.title || `Chương ${idx + 1}`,
-        description: ch.description || '',
-        orderIndex: ch.orderIndex ?? idx + 1,
-        lessons: (ch.lessons || []).map((les: any, lIdx: number) => ({
-          id: les.id || `les-${idx + 1}-${lIdx + 1}`,
-          title: les.title || `Bài học ${lIdx + 1}`,
-          orderIndex: les.orderIndex ?? lIdx + 1,
-          lessonType: (les.lessonType || 'THEORY') as any,
-          duration:
-            les.duration ??
-            (typeof les.durationSeconds === 'number'
-              ? Math.max(1, Math.round(les.durationSeconds / 60))
-              : 45),
-          status: (les.status === 'COMPLETED' || les.status === 'IN_PROGRESS'
-            ? les.status
-            : 'NOT_STARTED') as Lesson['status'],
-          description: les.description || '',
-          isPublished: typeof les.isPublished === 'boolean' ? les.isPublished : true,
-          materials: les.materials || [],
-        })),
-      }));
-      saveLocalChapters(courseId, parsedChapters);
-      return parsedChapters;
+  // Clear any legacy localStorage chapter cache that previously shadowed backend updates
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem(CHAPTER_STORAGE_KEY(courseId));
+    } catch {
+      // ignore storage errors
     }
-  } catch {
-    // API not connected or returned error
   }
 
-  // 3. Fallback to default mock chapters (flexible matching)
-  const matchedKey = Object.keys(DEFAULT_MOCK_CHAPTERS).find(
+  // Known mock courses (used only for offline demo IDs, never for real backend UUID courses)
+  const matchedMockKey = Object.keys(DEFAULT_MOCK_CHAPTERS).find(
     (k) =>
       k.toLowerCase() === cleanId ||
       k.toLowerCase().replace('course-', '') === cleanId.replace('course-', '')
   );
-  const fallback = (matchedKey && DEFAULT_MOCK_CHAPTERS[matchedKey]) || DEFAULT_MOCK_CHAPTERS['course-cs-202'] || [];
-  return fallback;
+  if (matchedMockKey && DEFAULT_MOCK_CHAPTERS[matchedMockKey]) {
+    return DEFAULT_MOCK_CHAPTERS[matchedMockKey];
+  }
 
+  // Fetch directly from backend API GET /api/v1/courses/{courseId}/content
+  const { data: res } = await api.get<ApiResponse<any>>(`/courses/${courseId}/content`);
+  const rawChapters = Array.isArray(res?.data?.chapters)
+    ? res.data.chapters
+    : Array.isArray(res?.data)
+      ? res.data
+      : [];
+
+  return rawChapters.map((ch: any, idx: number) => ({
+    id: String(ch.id),
+    title: ch.title || `Chương ${idx + 1}`,
+    description: ch.description || '',
+    orderIndex: ch.orderIndex ?? idx + 1,
+    lessons: (ch.lessons || []).map((les: any, lIdx: number) => ({
+      id: String(les.id),
+      title: les.title || `Bài học ${lIdx + 1}`,
+      orderIndex: les.orderIndex ?? lIdx + 1,
+      lessonType: (les.lessonType || 'THEORY') as any,
+      duration:
+        les.duration ??
+        (typeof les.durationSeconds === 'number'
+          ? Math.max(1, Math.round(les.durationSeconds / 60))
+          : 45),
+      status: (les.status === 'COMPLETED' || les.status === 'IN_PROGRESS'
+        ? les.status
+        : 'NOT_STARTED') as Lesson['status'],
+      description: les.description || '',
+      isPublished: typeof les.isPublished === 'boolean' ? les.isPublished : true,
+      materials: les.materials || [],
+    })),
+  }));
 }
 
 export async function createChapter(
@@ -220,14 +215,18 @@ export async function createChapter(
   input: CreateChapterInput
 ): Promise<Chapter> {
   const { data: res } = await api.post<ApiResponse<any>>(`/courses/${courseId}/chapters`, {
-    title: input.title,
+    title: input.title.trim(),
     description: input.description,
     orderIndex: input.orderIndex ?? 1,
   });
-  const ch = res?.data ?? {};
+  const ch = (res?.data ?? res ?? {}) as Record<string, any>;
+  const createdId = ch.id || ch.chapterId;
+  if (!createdId) {
+    throw new Error('Backend không trả về ID chương mới.');
+  }
   return {
-    id: ch.id || `chap-${Date.now()}`,
-    title: ch.title || input.title,
+    id: String(createdId),
+    title: ch.title || input.title.trim(),
     description: ch.description ?? input.description,
     orderIndex: ch.orderIndex ?? input.orderIndex ?? 1,
     lessons: ch.lessons || [],

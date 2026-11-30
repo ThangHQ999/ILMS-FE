@@ -11,7 +11,7 @@ export const graphSavePreviewSchema = z.object({
   changed: z.array(
     z.object({
       nodeId: z.string().nullish(),
-      label: z.string(),
+      label: z.string().nullish(),
       oldCode: z.string().nullish(),
       newCode: z.string().nullish(),
       questionCount: z.number(),

@@ -68,6 +68,7 @@ export function useCourse(courseId: string) {
     }) => createLesson(courseId, chapterId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: courseKeys.contentTree(courseId) });
+      queryClient.invalidateQueries({ queryKey: courseKeys.detail(courseId) });
     },
   });
 
@@ -89,6 +90,7 @@ export function useCourse(courseId: string) {
     mutationFn: (lessonId: string) => deleteLesson(lessonId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: courseKeys.contentTree(courseId) });
+      queryClient.invalidateQueries({ queryKey: courseKeys.detail(courseId) });
     },
   });
 

@@ -215,7 +215,7 @@
     },
     "types": {
       "NOTE": "Lời nhắn",
-      "ASSIGNMENT": "Bài tập văn bản",
+      "ASSIGNMENT": "Bài tập tự luận",
       "QUIZ": "Quiz",
       "EXAM": "Bài kiểm tra"
     },
@@ -1756,7 +1756,7 @@
       "estimatedSessionsLabel": "Số buổi học dự kiến",
       "estimatedSessionsValue": "{count} buổi học",
       "estimatedSessionsEmpty": "-- (Chọn ngày bắt đầu, kết thúc và thêm lịch học)",
-      "estimatedSessionsHint": "FE tự động tính theo ngày bắt đầu, ngày kết thúc và lịch học hàng tuần.",
+      "estimatedSessionsHint": "Hệ thống tự động tính theo ngày bắt đầu, ngày kết thúc và lịch học hàng tuần.",
       "upgradePlanCta": "Nâng cấp gói ngay",
       "days": {
         "MONDAY": "Thứ 2",

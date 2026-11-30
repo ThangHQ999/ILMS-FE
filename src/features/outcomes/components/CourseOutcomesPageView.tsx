@@ -85,7 +85,7 @@ export function CourseOutcomesPageView({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-3">
           <button
             type="button"
             onClick={() => setActiveTab('matrix')}
