@@ -40,6 +40,8 @@ interface ClassListPageViewProps {
 
 export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const t = useTranslations('classes');
+  const tList = useTranslations('classes.listPage');
+  const tHero = useTranslations('classes.hero');
 
   // Shell Layout State
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
@@ -142,8 +144,8 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const { restoreClass } = useArchiveClass();
   const confirm = useConfirm();
   const { mutate: leaveClassMutate } = useLeaveClass({
-    onSuccess: () => toast.success('Bạn đã rời khỏi lớp học.'),
-    onError: () => toast.error('Không thể rời khỏi lớp học lúc này.'),
+    onSuccess: () => toast.success(tList('leaveSuccess')),
+    onError: () => toast.error(tList('leaveError')),
   });
 
   const refetchAll = useCallback(() => {
@@ -152,12 +154,8 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
     if (activeTab === 'ARCHIVED' || archivedQuery.isSuccess) archivedQuery.refetch();
   }, [activeTab, teachingQuery, enrolledQuery, archivedQuery]);
 
-  const showToast = useCallback((msg: string) => {
-    const isError =
-      msg.toLowerCase().includes('lỗi') ||
-      msg.toLowerCase().includes('không thể') ||
-      msg.toLowerCase().includes('thất bại');
-    if (isError) {
+  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
+    if (type === 'error') {
       toast.error(msg);
     } else {
       toast.success(msg);
@@ -168,12 +166,12 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
     (code: string) => {
       navigator.clipboard.writeText(code).catch(() => {});
       setCopiedCode(code);
-      showToast(`Đã sao chép mã lớp ${code} vào bộ nhớ tạm!`);
+      showToast(tList('copyCodeToast', { code }));
       setTimeout(() => {
         setCopiedCode(null);
       }, 2500);
     },
-    [showToast]
+    [showToast, tList]
   );
 
   const handleFilterUpdate = useCallback((updates: Partial<ClassFilters>) => {
@@ -261,14 +259,14 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const handleKpiClick = useCallback(
     (type: string) => {
       setActiveKpi((prev) => (prev === type ? null : type));
-      if (type === 'teaching') showToast('Hiển thị danh sách lớp học đang giảng dạy!');
-      else if (type === 'students') showToast('Hiển thị danh sách sắp xếp theo quy mô học viên!');
-      else if (type === 'pending') showToast('Đang lọc các lớp có yêu cầu cần xử lý!');
-      else if (type === 'enrolled') showToast('Hiển thị tất cả lớp học đang tham gia!');
-      else if (type === 'tasks') showToast('Lọc các lớp có bài tập sắp đến hạn nộp!');
-      else if (type === 'gpa') showToast('Hiển thị bảng phân tích điểm chuẩn đầu ra PLO!');
+      if (type === 'teaching') showToast(tList('kpiToastTeaching'));
+      else if (type === 'students') showToast(tList('kpiToastStudents'));
+      else if (type === 'pending') showToast(tList('kpiToastPending'));
+      else if (type === 'enrolled') showToast(tList('kpiToastEnrolled'));
+      else if (type === 'tasks') showToast(tList('kpiToastTasks'));
+      else if (type === 'gpa') showToast(tList('kpiToastGpa'));
     },
-    [showToast]
+    [showToast, tList]
   );
 
   const handleViewModeChange = useCallback(
@@ -276,11 +274,11 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
       setViewMode(mode);
       showToast(
         mode === 'list'
-          ? 'Đã chuyển sang chế độ hiển thị Danh sách'
-          : 'Đã chuyển sang chế độ hiển thị Dạng lưới thẻ'
+          ? tList('viewModeListToast')
+          : tList('viewModeGridToast')
       );
     },
-    [showToast]
+    [showToast, tList]
   );
 
   const activeQuery =
@@ -440,9 +438,9 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
             onCreateClick={() => setIsCreateOpen(true)}
             onJoinClick={() => setIsJoinOpen(true)}
             onExportClick={() => {
-              showToast('Đang tạo tệp xuất báo cáo các lớp học...');
+              showToast(tList('exportStartingToast'));
               setTimeout(() => {
-                showToast('Xuất báo cáo thành công (classes-report.xlsx)');
+                showToast(tList('exportSuccessToast'));
               }, 1200);
             }}
           />
@@ -495,15 +493,15 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
           ) : items.length === 0 && activeTab === 'PENDING' ? (
             <EmptyState
               variant="zero-data"
-              title="Chưa có lớp học nào đang chờ duyệt"
-              description="Khi bạn nhập mã tham gia các lớp có bật chế độ phê duyệt, lớp học sẽ hiển thị tại đây cho đến khi giảng viên chấp nhận."
+              title={tList('emptyPendingTitle')}
+              description={tList('emptyPendingDesc')}
               action={
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => setIsJoinOpen(true)}
                 >
-                  Tham gia bằng mã
+                  {tHero('joinByCode')}
                 </Button>
               }
             />
@@ -548,10 +546,10 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
                 onRestoreClick={(item) => restoreClass(item.id)}
                 onLeaveClick={async (item) => {
                   const ok = await confirm({
-                    title: 'Rời khỏi lớp học?',
-                    message: `Bạn có chắc chắn muốn rời khỏi lớp "${item.title || item.name}"?`,
-                    confirmText: 'Rời lớp',
-                    cancelText: 'Hủy',
+                    title: tList('leaveConfirmTitle'),
+                    message: tList('leaveConfirmMessage', { name: item.title || item.name }),
+                    confirmText: tList('leaveConfirmBtn'),
+                    cancelText: t('btnCancel'),
                     variant: 'danger',
                   });
                   if (ok) leaveClassMutate(item.id);
@@ -565,12 +563,12 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
           {/* Pagination */}
           {!activeQuery.isLoading && !activeQuery.isError && items.length > 0 && (
             <nav
-              aria-label="Phân trang danh sách lớp"
+              aria-label={tList('paginationAria')}
               className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 pb-2 border-t border-slate-200/80 dark:border-slate-800"
             >
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                Hiển thị <span className="font-bold text-slate-800 dark:text-slate-200">{items.length}</span> /{' '}
-                <span className="font-bold text-slate-800 dark:text-slate-200">{filteredItems.length}</span> lớp học
+                {tList('showingLabel')} <span className="font-bold text-slate-800 dark:text-slate-200">{items.length}</span> /{' '}
+                <span className="font-bold text-slate-800 dark:text-slate-200">{filteredItems.length}</span> {tList('classesUnit')}
               </div>
               {totalPages > 1 && (
                 <div className="flex items-center gap-1.5">
@@ -581,7 +579,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 disabled:text-slate-400 disabled:cursor-not-allowed text-xs font-semibold flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">chevron_left</span>
-                    <span>Trước</span>
+                    <span>{t('prevPage')}</span>
                   </button>
                   {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
                     <button
@@ -603,7 +601,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
                     disabled={currentPageDisplay >= totalPages}
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-xs font-semibold flex items-center gap-1 disabled:opacity-50 transition-colors cursor-pointer"
                   >
-                    <span>Tiếp theo</span>
+                    <span>{tList('nextPageBtn')}</span>
                     <span className="material-symbols-outlined text-[16px]">chevron_right</span>
                   </button>
                 </div>
@@ -618,7 +616,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSuccess={(created) => {
-          showToast(`Đã tạo thành công lớp học "${created.title || created.name}"!`);
+          showToast(tList('createdToast', { name: created.title || created.name }));
           handleTabChange('TEACHING');
           refetchAll();
         }}
@@ -629,7 +627,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
         initialCode={initialJoinCode}
         onClose={() => setIsJoinOpen(false)}
         onSuccess={() => {
-          showToast('Đã gửi yêu cầu tham gia lớp học thành công!');
+          showToast(tList('joinedToast'));
           handleTabChange('ENROLLED');
           refetchAll();
         }}

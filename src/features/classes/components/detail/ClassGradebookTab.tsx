@@ -30,7 +30,7 @@ export function ClassGradebookTab({
   classId,
   courses = [],
 }: ClassGradebookTabProps) {
-  const t = useTranslations('classes.detail');
+  const t = useTranslations('classes.detail.gradebookTab');
 
   // Filters & State
   const activeCourseId = useMemo(() => {
@@ -40,18 +40,14 @@ export function ClassGradebookTab({
     return 'cs202';
   }, [courses]);
 
-  const [selectedCourse, setSelectedCourse] = useState(
-    'CS-202: Cấu trúc dữ liệu & Giải thuật nâng cao (Trọng tâm)'
-  );
+  const [selectedCourse, setSelectedCourse] = useState('cs202');
   const [evaluationFilter, setEvaluationFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'scores' | 'plo'>('scores');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState('20');
-  const [customQuizPlo, setCustomQuizPlo] = useState(
-    'PLO-03: Cây AVL, Cây Đỏ - Đen & Cây B-Tree (Khuyến nghị)'
-  );
+  const [customQuizPlo, setCustomQuizPlo] = useState('plo03');
 
   // Interactive Modals
   const [isWeightModalOpen, setIsWeightModalOpen] = useState(false);
@@ -112,21 +108,19 @@ export function ClassGradebookTab({
 
   // Export handlers
   const handleExportExcel = () => {
-    notify('Đang xuất bảng điểm chi tiết định dạng Excel (.xlsx)...');
+    notify(t('toastExportExcel'));
   };
 
   const handleExportPdf = () => {
-    notify('Đang khởi tạo báo cáo Ma trận Chuẩn đầu ra PLO (PDF)...');
+    notify(t('toastExportPdf'));
   };
 
   const handleAiAutoGrade = () => {
-    notify('Đang kích hoạt trợ lý AI Chấm bài & Đối soát điểm tự động...');
+    notify(t('toastAiAutoGrade'));
   };
 
   const handleApplyAiRecommendation = () => {
-    notify(
-      'Đã tự động gửi bộ đề Quiz 20 câu phục hồi PLO-03 cho 2 SV và kích hoạt mô hình Đôi bạn cùng tiến!'
-    );
+    notify(t('toastApplyAiRecommendation'));
   };
 
   return (
@@ -140,7 +134,7 @@ export function ClassGradebookTab({
         <div className="bg-white dark:bg-[#1E1F20] p-6 rounded-3xl border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-[#8E918F]">
-              Điểm trung bình (CS-202)
+              {t('cardAvgTitle')}
             </span>
             <span className="w-8 h-8 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-blue-600 dark:text-[#A8C7FA] flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">grade</span>
@@ -156,16 +150,16 @@ export function ClassGradebookTab({
                 / 10.0
               </span>
               <span className="ml-auto inline-flex items-center text-[11px] font-semibold text-blue-700 dark:text-[#A8C7FA] bg-[#D3E3FD]/40 dark:bg-[#A8C7FA]/20 px-2.5 py-0.5 rounded-full border-none">
-                +0.4 so kỳ trước
+                {t('cardAvgDelta')}
               </span>
             </div>
 
             <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs text-gray-600 dark:text-[#C4C7C5]">
               <span>
-                Cao nhất: <strong className="text-gray-900 dark:text-[#E3E3E3] font-bold">9.8</strong>
+                {t('cardAvgHighest')} <strong className="text-gray-900 dark:text-[#E3E3E3] font-bold">9.8</strong>
               </span>
               <span>
-                Thấp nhất: <strong className="text-red-700 dark:text-[#F28B82] font-bold">4.2</strong>
+                {t('cardAvgLowest')} <strong className="text-red-700 dark:text-[#F28B82] font-bold">4.2</strong>
               </span>
             </div>
           </div>
@@ -175,7 +169,7 @@ export function ClassGradebookTab({
         <div className="bg-white dark:bg-[#1E1F20] p-6 rounded-3xl border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-[#8E918F]">
-              Tỷ lệ đạt chuẩn PLO
+              {t('cardPloTitle')}
             </span>
             <span className="w-8 h-8 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">verified</span>
@@ -188,7 +182,10 @@ export function ClassGradebookTab({
                 {aiAnalysis.ploPassRate || 88.1}%
               </span>
               <span className="text-xs font-semibold text-gray-500 dark:text-[#8E918F]">
-                {aiAnalysis.ploPassedCount ?? 0} / {aiAnalysis.totalStudents ?? students.length} sinh viên
+                {t('cardPloStudentCount', {
+                  passed: aiAnalysis.ploPassedCount ?? 0,
+                  total: aiAnalysis.totalStudents ?? students.length,
+                })}
               </span>
             </div>
 
@@ -204,7 +201,7 @@ export function ClassGradebookTab({
               <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400">
                 check_circle
               </span>
-              Vượt chỉ tiêu tối thiểu khoa đề ra (80%)
+              {t('cardPloExceedTarget')}
             </p>
           </div>
         </div>
@@ -213,7 +210,7 @@ export function ClassGradebookTab({
         <div className="bg-white dark:bg-[#1E1F20] p-6 rounded-3xl border-none shadow-sm dark:shadow-none flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-[#8E918F]">
-              Phân loại học lực
+              {t('cardRankTitle')}
             </span>
             <span className="w-8 h-8 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">pie_chart</span>
@@ -226,41 +223,41 @@ export function ClassGradebookTab({
               <div
                 className="bg-[#007BFF] dark:bg-[#A8C7FA] h-full rounded-l"
                 style={{ width: '52.4%' }}
-                title="Xuất sắc & Giỏi: 52.4%"
+                title={t('cardRankExcellentTitle')}
               />
               <div
                 className="bg-blue-300 dark:bg-blue-400 h-full"
                 style={{ width: '28.6%' }}
-                title="Khá: 28.6%"
+                title={t('cardRankGoodTitle')}
               />
               <div
                 className="bg-gray-400 dark:bg-gray-500 h-full"
                 style={{ width: '14.3%' }}
-                title="Trung bình: 14.3%"
+                title={t('cardRankAvgTitle')}
               />
               <div
                 className="bg-red-400 h-full rounded-r"
                 style={{ width: '4.7%' }}
-                title="Nguy cơ: 4.7%"
+                title={t('cardRankRiskTitle')}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[12px]">
               <div className="flex items-center gap-1.5 text-gray-800 dark:text-[#C4C7C5]">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA] shrink-0" />
-                <span>Giỏi/XS: <strong>22 (52.4%)</strong></span>
+                <span>{t('cardRankExcellentShort')} <strong>22 (52.4%)</strong></span>
               </div>
               <div className="flex items-center gap-1.5 text-gray-800 dark:text-[#C4C7C5]">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-300 dark:bg-blue-400 shrink-0" />
-                <span>Khá: <strong>12 (28.6%)</strong></span>
+                <span>{t('cardRankGoodShort')} <strong>12 (28.6%)</strong></span>
               </div>
               <div className="flex items-center gap-1.5 text-gray-600 dark:text-[#8E918F]">
                 <span className="w-2.5 h-2.5 rounded-full bg-gray-400 dark:bg-gray-500 shrink-0" />
-                <span>TB: <strong>6 (14.3%)</strong></span>
+                <span>{t('cardRankAvgShort')} <strong>6 (14.3%)</strong></span>
               </div>
               <div className="flex items-center gap-1.5 text-red-700 dark:text-[#F28B82] font-bold">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-400 shrink-0" />
-                <span>Nguy cơ: <strong>2 (4.7%)</strong></span>
+                <span>{t('cardRankRiskShort')} <strong>2 (4.7%)</strong></span>
               </div>
             </div>
           </div>
@@ -271,24 +268,27 @@ export function ClassGradebookTab({
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] text-[11px] font-semibold">
               <span className="material-symbols-outlined text-[14px]">psychology</span>
-              AI Khảo thí cảnh báo
+              {t('cardAiBadge')}
             </span>
             <span className="text-[11px] font-mono text-gray-600 dark:text-[#C4C7C5] bg-[#E1E5EA] dark:bg-[#282A2C] px-2.5 py-0.5 rounded-full">
-              Real-time
+              {t('cardAiRealtime')}
             </span>
           </div>
 
           <div>
             <p className="text-[13px] text-gray-700 dark:text-[#C4C7C5] leading-snug">
-              Phát hiện <strong className="text-red-700 dark:text-[#F28B82] font-semibold">2 SV</strong> (Phạm Văn Hùng, Vũ Đức Long) bị hổng nặng chuẩn{' '}
-              <strong className="text-amber-700 dark:text-[#FFB784]">PLO-03 (Cây AVL &amp; Cây Đỏ - Đen)</strong>, cần kích hoạt bài test phục hồi điểm.
+              {t('cardAiAlertPrefix')}{' '}
+              <strong className="text-red-700 dark:text-[#F28B82] font-semibold">{t('cardAiAlertCount')}</strong>{' '}
+              {t('cardAiAlertMid')}{' '}
+              <strong className="text-amber-700 dark:text-[#FFB784]">{t('cardAiAlertPlo')}</strong>
+              {t('cardAiAlertSuffix')}
             </p>
             <button
               type="button"
               onClick={onSendAiSuggestion}
               className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-[#A8C7FA] hover:underline transition-colors group cursor-pointer border-none bg-transparent"
             >
-              <span>Xem lộ trình can thiệp AI</span>
+              <span>{t('cardAiAction')}</span>
               <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
             </button>
           </div>
@@ -312,7 +312,7 @@ export function ClassGradebookTab({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm theo tên học viên, MSSV hoặc email..."
+                placeholder={t('searchPlaceholder')}
                 className="w-full bg-[#F0F4F8] dark:bg-[#131314] pl-10 pr-4 py-2.5 rounded-full text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none transition-all"
               />
             </div>
@@ -323,11 +323,11 @@ export function ClassGradebookTab({
               value={selectedCourse}
               onChange={setSelectedCourse}
               options={[
-                { value: 'CS-202: Cấu trúc dữ liệu & Giải thuật nâng cao (Trọng tâm)', label: 'CS-202: Cấu trúc dữ liệu & Giải thuật nâng cao (Trọng tâm)', icon: 'menu_book' },
-                { value: 'CS-301: Thiết kế & Phân tích thuật toán', label: 'CS-301: Thiết kế & Phân tích thuật toán', icon: 'menu_book' },
-                { value: 'IT-101: Nhập môn Kỹ thuật Lập trình', label: 'IT-101: Nhập môn Kỹ thuật Lập trình', icon: 'menu_book' },
-                { value: 'CS-205: Cơ sở dữ liệu quan hệ', label: 'CS-205: Cơ sở dữ liệu quan hệ', icon: 'menu_book' },
-                { value: 'Tất cả các môn (4 môn tổng hợp)', label: 'Tất cả các môn (4 môn tổng hợp)', icon: 'menu_book' },
+                { value: 'cs202', label: t('courseOpt1'), icon: 'menu_book' },
+                { value: 'cs301', label: t('courseOpt2'), icon: 'menu_book' },
+                { value: 'it101', label: t('courseOpt3'), icon: 'menu_book' },
+                { value: 'cs205', label: t('courseOpt4'), icon: 'menu_book' },
+                { value: 'all', label: t('courseOptAll'), icon: 'menu_book' },
               ]}
               className="shrink-0 max-w-[300px]"
             />
@@ -338,10 +338,10 @@ export function ClassGradebookTab({
               value={evaluationFilter}
               onChange={setEvaluationFilter}
               options={[
-                { value: 'all', label: 'Cả học kỳ (Tổng kết điểm & PLO)', icon: 'filter_list' },
-                { value: 'quiz', label: 'Chuyên cần & Quiz tự học', icon: 'filter_list' },
-                { value: 'lab', label: 'Bài tập lớn & Lab thực hành', icon: 'filter_list' },
-                { value: 'exam', label: 'Thi giữa kỳ & Thi kết thúc môn', icon: 'filter_list' },
+                { value: 'all', label: t('evalOptAll'), icon: 'filter_list' },
+                { value: 'quiz', label: t('evalOptQuiz'), icon: 'filter_list' },
+                { value: 'lab', label: t('evalOptLab'), icon: 'filter_list' },
+                { value: 'exam', label: t('evalOptExam'), icon: 'filter_list' },
               ]}
               className="shrink-0 min-w-[230px]"
             />
@@ -360,7 +360,7 @@ export function ClassGradebookTab({
                   }`}
               >
                 <span className="material-symbols-outlined text-[17px]">table_chart</span>
-                Điểm số &amp; Thành phần
+                {t('viewScores')}
               </button>
               <button
                 type="button"
@@ -371,7 +371,7 @@ export function ClassGradebookTab({
                   }`}
               >
                 <span className="material-symbols-outlined text-[17px]">hub</span>
-                Ma trận PLO (Bloom)
+                {t('viewPlo')}
               </button>
             </div>
 
@@ -381,24 +381,24 @@ export function ClassGradebookTab({
                 type="button"
                 onClick={handleExportExcel}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] border-none bg-transparent text-xs font-semibold transition-colors cursor-pointer"
-                title="Xuất dữ liệu Excel (.xlsx)"
+                title={t('exportExcelTitle')}
               >
                 <span className="material-symbols-outlined text-[17px] text-emerald-600 dark:text-emerald-400">
                   table_view
                 </span>
-                <span className="hidden sm:inline">Xuất Excel</span>
+                <span className="hidden sm:inline">{t('exportExcel')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportPdf}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] border-none bg-transparent text-xs font-semibold transition-colors cursor-pointer"
-                title="Xuất báo cáo PDF Ma trận chuẩn đầu ra"
+                title={t('exportPdfTitle')}
               >
                 <span className="material-symbols-outlined text-[17px] text-red-600 dark:text-[#F28B82]">
                   picture_as_pdf
                 </span>
-                <span className="hidden sm:inline">Báo cáo PLO</span>
+                <span className="hidden sm:inline">{t('exportPdf')}</span>
               </button>
 
               <button
@@ -407,14 +407,14 @@ export function ClassGradebookTab({
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold shadow-xs transition-all cursor-pointer border-none"
               >
                 <span className="material-symbols-outlined text-[17px]">smart_toy</span>
-                <span>Chấm &amp; Nhập điểm AI</span>
+                <span>{t('aiGradeBtn')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsWeightModalOpen(true)}
                 className="w-9 h-9 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-700 dark:text-[#C4C7C5] flex items-center justify-center transition-colors cursor-pointer border-none"
-                title="Cấu hình trọng số điểm (%)"
+                title={t('weightConfigTitle')}
               >
                 <span className="material-symbols-outlined text-[19px]">settings_input_component</span>
               </button>
@@ -426,32 +426,36 @@ export function ClassGradebookTab({
         <div className="flex items-center justify-between text-xs pt-3 border-t border-slate-200 dark:border-slate-800 flex-wrap gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-slate-500 dark:text-slate-400 font-bold">
-              Công thức trọng số:
+              {t('formulaLabel')}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/80 dark:border-slate-700">
-              Chuyên cần ({weights.attendance}%)
+              {t('formulaAttendance', { percent: weights.attendance })}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/80 dark:border-slate-700">
-              Quiz AI ({weights.quiz}%)
+              {t('formulaQuiz', { percent: weights.quiz })}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/80 dark:border-slate-700">
-              Lab Coding ({weights.lab}%)
+              {t('formulaLab', { percent: weights.lab })}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/80 dark:border-slate-700">
-              Giữa kỳ ({weights.midterm}%)
+              {t('formulaMidterm', { percent: weights.midterm })}
             </span>
             <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold border border-slate-200/80 dark:border-slate-700">
-              Cuối kỳ ({weights.final}%)
+              {t('formulaFinal', { percent: weights.final })}
             </span>
           </div>
 
           <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
             <span>
-              Hiển thị: <strong className="text-slate-900 dark:text-slate-100 font-bold">{filteredStudents.length} / {aiAnalysis.totalStudents ?? students.length}</strong> sinh viên
+              {t('displayLabel')}{' '}
+              <strong className="text-slate-900 dark:text-slate-100 font-bold">
+                {filteredStudents.length} / {aiAnalysis.totalStudents ?? students.length}
+              </strong>{' '}
+              {t('displayCountSuffix')}
             </span>
             <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
             <span className="text-blue-600 dark:text-blue-400 font-semibold">
-              Cập nhật 15 phút trước bởi TS. Nguyễn Văn An
+              {t('updatedAgo')}
             </span>
           </div>
         </div>
@@ -480,22 +484,24 @@ export function ClassGradebookTab({
                 onChange={handleSelectAll}
                 className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
               />
-              <span>Chọn tất cả lớp ({filteredStudents.length} SV)</span>
+              <span>{t('selectAllClass', { count: filteredStudents.length })}</span>
             </label>
             <span className="text-gray-500 dark:text-[#8E918F] text-xs hidden sm:inline">
-              | Đã chọn: <strong className="text-gray-900 dark:text-[#E3E3E3]">{selectedStudentIds.length}</strong> SV
+              {t('selectedCountLabel')}{' '}
+              <strong className="text-gray-900 dark:text-[#E3E3E3]">{selectedStudentIds.length}</strong>{' '}
+              {t('selectedCountUnit')}
             </span>
           </div>
 
           <div className="flex items-center gap-3 text-xs">
             <span className="flex items-center gap-1.5 text-gray-600 dark:text-[#C4C7C5] font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA]" /> GPA &ge; 8.5 (Giỏi)
+              <span className="w-2.5 h-2.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA]" /> {t('legendGood')}
             </span>
             <span className="flex items-center gap-1.5 text-gray-600 dark:text-[#C4C7C5] font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-300 dark:bg-blue-400" /> 7.0 - 8.4 (Khá)
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-300 dark:bg-blue-400" /> {t('legendFair')}
             </span>
             <span className="flex items-center gap-1.5 text-red-700 dark:text-[#F28B82] font-semibold">
-              <span className="w-2.5 h-2.5 rounded-full bg-red-400" /> &lt; 5.0 (Cảnh báo)
+              <span className="w-2.5 h-2.5 rounded-full bg-red-400" /> {t('legendWarning')}
             </span>
           </div>
         </div>
@@ -509,88 +515,88 @@ export function ClassGradebookTab({
                   #
                 </th>
                 <th className="py-4 px-4 min-w-[260px] align-middle sticky left-12 bg-[#F0F4F8] dark:bg-[#131314] z-20">
-                  Sinh viên
+                  {t('colStudent')}
                 </th>
                 <th className="py-4 px-3 w-20 min-w-[75px] text-center align-middle">
-                  Chuyên cần<br />
+                  {t('colAttendance')}<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
                     {weights.attendance}%
                   </span>
                 </th>
                 <th className="py-4 px-3 w-20 min-w-[75px] text-center align-middle">
-                  Quiz AI<br />
+                  {t('colQuiz')}<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
                     {weights.quiz}%
                   </span>
                 </th>
                 <th className="py-4 px-3 w-20 min-w-[75px] text-center align-middle">
-                  Lab Thực hành<br />
+                  {t('colLab')}<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
                     {weights.lab}%
                   </span>
                 </th>
                 <th className="py-4 px-3 w-20 min-w-[75px] text-center align-middle">
-                  Giữa kỳ<br />
+                  {t('colMidterm')}<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
                     {weights.midterm}%
                   </span>
                 </th>
                 <th className="py-4 px-3 w-20 min-w-[75px] text-center align-middle">
-                  Cuối kỳ<br />
+                  {t('colFinal')}<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
                     {weights.final}%
                   </span>
                 </th>
                 <th className="py-4 px-4 w-24 min-w-[85px] text-center align-middle font-bold text-blue-600 dark:text-[#A8C7FA]">
-                  Tổng kết 10<br />
+                  {t('colTotal10')}<br />
                   <span className="text-[10px] font-normal text-blue-600/70 dark:text-[#A8C7FA]/70">
-                    Hệ 10
+                    {t('colScale10')}
                   </span>
                 </th>
                 <th className="py-4 px-3 w-20 min-w-[75px] text-center align-middle">
-                  Điểm chữ
+                  {t('colLetterGrade')}
                 </th>
 
                 {/* PLO Matrix Headers */}
                 <th
                   className="py-4 px-4 w-28 min-w-[110px] text-center align-middle"
-                  title="Tư duy Thuật toán & Đánh giá Độ phức tạp (Big-O)"
+                  title={t('colPlo1Title')}
                 >
                   PLO-01<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
-                    Tư duy TT
+                    {t('colPlo1Sub')}
                   </span>
                 </th>
                 <th
                   className="py-4 px-4 w-28 min-w-[110px] text-center align-middle"
-                  title="Cài đặt cấu trúc dữ liệu nâng cao (Tree, Graph)"
+                  title={t('colPlo2Title')}
                 >
                   PLO-02<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
-                    Cài đặt Cấu trúc
+                    {t('colPlo2Sub')}
                   </span>
                 </th>
                 <th
                   className="py-4 px-4 w-28 min-w-[110px] text-center align-middle"
-                  title="Tối ưu hóa & Cây cân bằng AVL/Red-Black"
+                  title={t('colPlo3Title')}
                 >
                   PLO-03<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
-                    Cây AVL/Đỏ-Đen
+                    {t('colPlo3Sub')}
                   </span>
                 </th>
                 <th
                   className="py-4 px-4 w-28 min-w-[110px] text-center align-middle"
-                  title="Giải quyết bài toán thực tế thực thi thuật toán"
+                  title={t('colPlo4Title')}
                 >
                   PLO-04<br />
                   <span className="text-[10px] text-gray-400 dark:text-[#8E918F] font-normal">
-                    Giải quyết TT
+                    {t('colPlo4Sub')}
                   </span>
                 </th>
 
                 <th className="py-4 px-4 w-28 min-w-[110px] text-right align-middle sticky right-0 bg-[#F0F4F8] dark:bg-[#131314] z-20">
-                  Thao tác
+                  {t('colActions')}
                 </th>
               </tr>
             </thead>
@@ -660,7 +666,7 @@ export function ClassGradebookTab({
                             </span>
                             {isWarning && (
                               <span className="whitespace-nowrap px-2 py-0.5 rounded-full bg-red-100 dark:bg-[#3C1919] text-red-800 dark:text-[#F28B82] font-semibold text-[10px] uppercase shrink-0">
-                                Cảnh báo
+                                {t('badgeWarning')}
                               </span>
                             )}
                           </div>
@@ -740,7 +746,7 @@ export function ClassGradebookTab({
                     <td className="py-5 px-4 align-middle">
                       <div className="flex flex-col gap-1 items-center">
                         <span className="whitespace-nowrap font-mono text-[11px] font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                          {s.plo1?.status || `${s.ploPercent}% Đạt`}
+                          {s.plo1?.status || t('ploPassedStatus', { percent: s.ploPercent })}
                         </span>
                         <div className="w-16 h-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
                           <div
@@ -762,7 +768,7 @@ export function ClassGradebookTab({
                     <td className="py-5 px-4 align-middle">
                       <div className="flex flex-col gap-1 items-center">
                         <span className="whitespace-nowrap font-mono text-[11px] font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                          {s.plo2?.status || `${Math.max(s.ploPercent - 3, 45)}% Đạt`}
+                          {s.plo2?.status || t('ploPassedStatus', { percent: Math.max(s.ploPercent - 3, 45) })}
                         </span>
                         <div className="w-16 h-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
                           <div
@@ -786,11 +792,11 @@ export function ClassGradebookTab({
                         {isRowFailingPlo3 ? (
                           <span className="whitespace-nowrap font-mono text-[11px] font-semibold text-red-700 dark:text-[#F28B82] flex items-center gap-1">
                             <span className="material-symbols-outlined text-[13px]">warning</span>
-                            {s.plo3?.status || '32% Hổng'}
+                            {s.plo3?.status || t('ploHoleStatus')}
                           </span>
                         ) : (
                           <span className="whitespace-nowrap font-mono text-[11px] font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                            {s.plo3?.status || `${Math.max(s.ploPercent - 5, 50)}% Đạt`}
+                            {s.plo3?.status || t('ploPassedStatus', { percent: Math.max(s.ploPercent - 5, 50) })}
                           </span>
                         )}
                         <div
@@ -818,7 +824,7 @@ export function ClassGradebookTab({
                     <td className="py-5 px-4 align-middle">
                       <div className="flex flex-col gap-1 items-center">
                         <span className="whitespace-nowrap font-mono text-[11px] font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                          {s.plo4?.status || `${Math.max(s.ploPercent - 2, 45)}% Đạt`}
+                          {s.plo4?.status || t('ploPassedStatus', { percent: Math.max(s.ploPercent - 2, 45) })}
                         </span>
                         <div className="w-16 h-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
                           <div
@@ -852,15 +858,15 @@ export function ClassGradebookTab({
                               type="button"
                               onClick={() => onInterveneClick(s)}
                               className="p-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all cursor-pointer border-none"
-                              title="Tạo bài test gỡ điểm AI"
+                              title={t('actionCreateAiTest')}
                             >
                               <span className="material-symbols-outlined text-[17px]">build</span>
                             </button>
                             <button
                               type="button"
-                              onClick={() => notify(`Đã gửi nhắc nhở khẩn cấp tới ${s.name} qua email và SMS`)}
+                              onClick={() => notify(t('toastUrgentReminder', { name: s.name }))}
                               className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-red-600 dark:text-[#F28B82] transition-colors cursor-pointer border-none bg-transparent"
-                              title="Gửi nhắc nhở khẩn cấp"
+                              title={t('actionSendReminder')}
                             >
                               <span className="material-symbols-outlined text-[17px]">
                                 notification_important
@@ -873,7 +879,7 @@ export function ClassGradebookTab({
                               type="button"
                               onClick={() => setSelectedStudentForProfile(s)}
                               className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-gray-500 dark:text-[#C4C7C5] hover:text-blue-600 dark:hover:text-[#A8C7FA] transition-colors cursor-pointer border-none bg-transparent"
-                              title="Xem hồ sơ năng lực cá nhân"
+                              title={t('actionViewProfile')}
                             >
                               <span className="material-symbols-outlined text-[17px]">
                                 account_box
@@ -881,9 +887,9 @@ export function ClassGradebookTab({
                             </button>
                             <button
                               type="button"
-                              onClick={() => notify(`Mở khung nhận xét học tập cho sinh viên: ${s.name}`)}
+                              onClick={() => notify(t('toastOpenFeedback', { name: s.name }))}
                               className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-gray-500 dark:text-[#C4C7C5] hover:text-blue-600 dark:hover:text-[#A8C7FA] transition-colors cursor-pointer border-none bg-transparent"
-                              title="Gửi thông báo / Nhận xét"
+                              title={t('actionSendComment')}
                             >
                               <span className="material-symbols-outlined text-[17px]">
                                 chat_bubble_outline
@@ -894,7 +900,7 @@ export function ClassGradebookTab({
 
                         <button
                           type="button"
-                          onClick={() => notify(`Xem thêm tùy chọn cho: ${s.name}`)}
+                          onClick={() => notify(t('toastMoreOptions', { name: s.name }))}
                           className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-gray-400 hover:text-gray-700 dark:hover:text-[#E3E3E3] transition-colors cursor-pointer border-none bg-transparent"
                         >
                           <span className="material-symbols-outlined text-[17px]">more_vert</span>
@@ -912,10 +918,12 @@ export function ClassGradebookTab({
         <div className="px-6 py-4 bg-white dark:bg-[#1E1F20] flex items-center justify-between border-none flex-wrap gap-3">
           <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-[#8E918F]">
             <span>
-              Hiển thị <strong className="text-gray-900 dark:text-[#E3E3E3]">{filteredStudents.length}</strong> / 42 học viên (Trang {currentPage}/5)
+              {t('paginationShowing')}{' '}
+              <strong className="text-gray-900 dark:text-[#E3E3E3]">{filteredStudents.length}</strong>{' '}
+              {t('paginationOfTotal', { page: currentPage })}
             </span>
             <div className="flex items-center gap-2">
-              <span>Xem mỗi trang:</span>
+              <span>{t('perPage')}</span>
               <CustomSelect<string>
                 variant="pill"
                 value={pageSize}
@@ -924,7 +932,7 @@ export function ClassGradebookTab({
                   { value: '10', label: '10' },
                   { value: '20', label: '20' },
                   { value: '50', label: '50' },
-                  { value: 'all', label: 'Tất cả' },
+                  { value: 'all', label: t('perPageAll') },
                 ]}
                 className="min-w-[85px]"
               />
@@ -1008,14 +1016,14 @@ export function ClassGradebookTab({
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                Mức độ đáp ứng Chuẩn đầu ra (PLO Benchmark)
+                {t('benchmarkTitle')}
               </h2>
               <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5">
-                Đối chiếu chuẩn kiểm định quốc tế ABET &amp; CDIO đối với môn CS-202
+                {t('benchmarkDesc')}
               </p>
             </div>
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5]">
-              Kỳ II 2024-2025
+              {t('benchmarkTerm')}
             </span>
           </div>
 
@@ -1025,10 +1033,10 @@ export function ClassGradebookTab({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                  PLO-01: Phân tích độ phức tạp thời gian &amp; không gian thuật toán (Big-O)
+                  {t('plo1Full')}
                 </span>
                 <span className="font-mono font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                  91.4% (38/42 Đạt)
+                  {t('plo1Stat')}
                 </span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
@@ -1040,10 +1048,10 @@ export function ClassGradebookTab({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                  PLO-02: Thiết kế &amp; Cài đặt cấu trúc dữ liệu tuyến tính và phi tuyến tính
+                  {t('plo2Full')}
                 </span>
                 <span className="font-mono font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                  88.5% (37/42 Đạt)
+                  {t('plo2Stat')}
                 </span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
@@ -1056,10 +1064,10 @@ export function ClassGradebookTab({
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-semibold text-red-700 dark:text-[#F28B82] flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[17px]">error</span>
-                  PLO-03: Tối ưu hoá cân bằng cây AVL, Cây Đỏ - Đen &amp; B-Tree
+                  {t('plo3Full')}
                 </span>
                 <span className="font-mono font-bold text-red-700 dark:text-[#F28B82]">
-                  71.4% (30/42 Đạt - Dưới chuẩn 80%)
+                  {t('plo3Stat')}
                 </span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-red-100 dark:bg-red-950 overflow-hidden">
@@ -1071,10 +1079,10 @@ export function ClassGradebookTab({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                  PLO-04: Vận dụng cấu trúc Đồ thị (Dijkstra, Bellman-Ford, Kruskal) giải bài toán thực tiễn
+                  {t('plo4Full')}
                 </span>
                 <span className="font-mono font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                  85.7% (36/42 Đạt)
+                  {t('plo4Stat')}
                 </span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
@@ -1086,10 +1094,10 @@ export function ClassGradebookTab({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs sm:text-sm">
                 <span className="font-semibold text-gray-800 dark:text-[#C4C7C5]">
-                  PLO-05: Kỹ năng gỡ lỗi (Debugging), Viết Unit Test và Tối ưu mã nguồn C++
+                  {t('plo5Full')}
                 </span>
                 <span className="font-mono font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                  92.8% (39/42 Đạt)
+                  {t('plo5Stat')}
                 </span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] overflow-hidden">
@@ -1100,14 +1108,14 @@ export function ClassGradebookTab({
 
           <div className="flex items-center justify-between pt-3 border-t border-black/5 dark:border-white/5 text-xs text-gray-500 dark:text-[#8E918F] flex-wrap gap-2">
             <span>
-              Ngưỡng chuẩn kiểm định Khoa: <strong className="text-gray-900 dark:text-[#E3E3E3] font-bold">&ge; 80.0%</strong>
+              {t('deptThreshold')} <strong className="text-gray-900 dark:text-[#E3E3E3] font-bold">&ge; 80.0%</strong>
             </span>
             <button
               type="button"
-              onClick={() => notify('Đang tải xuống Ma trận đối chiếu tương thích CDIO (.xlsx)...')}
+              onClick={() => notify(t('toastDownloadCdio'))}
               className="text-blue-600 dark:text-[#A8C7FA] hover:underline font-semibold flex items-center gap-1 cursor-pointer border-none bg-transparent"
             >
-              Tải ma trận tương thích CDIO (.xlsx)
+              {t('downloadCdio')}
               <span className="material-symbols-outlined text-[16px]">download</span>
             </button>
           </div>
@@ -1123,15 +1131,15 @@ export function ClassGradebookTab({
                 </span>
                 <div>
                   <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-[#E3E3E3]">
-                    Khuyến nghị Sư phạm AI Socratic
+                    {t('socraticTitle')}
                   </h3>
                   <p className="text-[11px] text-gray-500 dark:text-[#8E918F] font-medium">
-                    Tối ưu hóa năng lực thích ứng
+                    {t('socraticSub')}
                   </p>
                 </div>
               </div>
               <span className="px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] text-[11px] font-semibold border-none">
-                Khả thi 94%
+                {t('feasibleBadge')}
               </span>
             </div>
 
@@ -1143,9 +1151,9 @@ export function ClassGradebookTab({
                 </span>
                 <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                   <strong className="font-bold text-slate-900 dark:text-slate-100">
-                    Mở đợt Quiz phục hồi PLO-03:
+                    {t('rec1Title')}
                   </strong>{' '}
-                  Hệ thống đã tự động soạn bộ đề thích ứng 20 câu tập trung vào phép xoay kép (Double Rotation) của cây AVL cho 5 SV điểm dưới 5.0.
+                  {t('rec1Desc')}
                 </div>
               </div>
 
@@ -1155,10 +1163,10 @@ export function ClassGradebookTab({
                 </span>
                 <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                   <strong className="font-bold text-slate-900 dark:text-slate-100">
-                    Mô hình Học nhóm Đôi bạn cùng tiến:
+                    {t('rec2Title')}
                   </strong>{' '}
-                  Đề xuất ghép cặp <strong>Phạm Văn Hùng</strong> với{' '}
-                  <strong></strong> (A+) trong 2 buổi phụ đạo Lab thuật toán cuối tuần.
+                  {t('rec2DescPrefix')} <strong>Phạm Văn Hùng</strong> {t('rec2DescMid')}{' '}
+                  <strong></strong> {t('rec2DescSuffix')}
                 </div>
               </div>
 
@@ -1168,9 +1176,9 @@ export function ClassGradebookTab({
                 </span>
                 <div className="text-xs text-gray-700 dark:text-[#C4C7C5] leading-relaxed">
                   <strong className="font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                    Điều chỉnh trọng số đồ án:
+                    {t('rec3Title')}
                   </strong>{' '}
-                  Tăng trọng số bài tập thực hành Lab để bù đắp điểm thi giữa kỳ cho các sinh viên có tiến bộ đột phá qua đồ thị năng lực.
+                  {t('rec3Desc')}
                 </div>
               </div>
             </div>
@@ -1184,14 +1192,14 @@ export function ClassGradebookTab({
               className="w-full sm:flex-1 py-2.5 px-5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs text-center transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-[18px]">bolt</span>
-              Áp dụng khuyến nghị AI ngay
+              {t('applyAiNow')}
             </button>
             <button
               type="button"
               onClick={() => setIsCustomQuizModalOpen(true)}
               className="w-full sm:w-auto py-2.5 px-5 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] font-semibold text-xs transition-colors cursor-pointer border-none bg-transparent"
             >
-              Tùy chỉnh đề test
+              {t('customizeTestBtn')}
             </button>
           </div>
         </div>
@@ -1212,7 +1220,7 @@ export function ClassGradebookTab({
                   settings_input_component
                 </span>
                 <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
-                  Cấu hình trọng số điểm môn học
+                  {t('weightModalTitle')}
                 </h3>
               </div>
               <button
@@ -1226,7 +1234,7 @@ export function ClassGradebookTab({
 
             <div className="space-y-3.5 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex items-center justify-between">
-                <span>Chuyên cần:</span>
+                <span>{t('weightAttendance')}</span>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -1241,7 +1249,7 @@ export function ClassGradebookTab({
               </div>
 
               <div className="flex items-center justify-between">
-                <span>Quiz trắc nghiệm AI:</span>
+                <span>{t('weightQuiz')}</span>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -1256,7 +1264,7 @@ export function ClassGradebookTab({
               </div>
 
               <div className="flex items-center justify-between">
-                <span>Lab Thực hành:</span>
+                <span>{t('weightLab')}</span>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -1271,7 +1279,7 @@ export function ClassGradebookTab({
               </div>
 
               <div className="flex items-center justify-between">
-                <span>Thi giữa kỳ:</span>
+                <span>{t('weightMidterm')}</span>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -1286,7 +1294,7 @@ export function ClassGradebookTab({
               </div>
 
               <div className="flex items-center justify-between">
-                <span>Thi kết thúc môn:</span>
+                <span>{t('weightFinal')}</span>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -1301,7 +1309,7 @@ export function ClassGradebookTab({
               </div>
 
               <div className="pt-2 border-t flex justify-between font-bold text-sm">
-                <span>Tổng trọng số:</span>
+                <span>{t('weightTotal')}</span>
                 <span
                   className={
                     weights.attendance +
@@ -1330,17 +1338,17 @@ export function ClassGradebookTab({
                 onClick={() => setIsWeightModalOpen(false)}
                 className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer border-none bg-transparent transition-colors"
               >
-                Đóng
+                {t('closeBtn')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setIsWeightModalOpen(false);
-                  notify('Đã cập nhật công thức trọng số thành công!');
+                  notify(t('toastUpdateWeights'));
                 }}
                 className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all cursor-pointer border-none shadow-xs"
               >
-                Lưu cấu hình
+                {t('saveConfigBtn')}
               </button>
             </div>
           </div>
@@ -1357,7 +1365,7 @@ export function ClassGradebookTab({
                   tune
                 </span>
                 <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
-                  Tùy chỉnh đề test phục hồi năng lực AI
+                  {t('customQuizTitle')}
                 </h3>
               </div>
               <button
@@ -1371,45 +1379,45 @@ export function ClassGradebookTab({
 
             <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
               <div>
-                <label className="font-bold block mb-1">Mục tiêu chuẩn đầu ra (PLO):</label>
+                <label className="font-bold block mb-1">{t('customQuizPloLabel')}</label>
                 <CustomSelect<string>
                   value={customQuizPlo}
                   onChange={setCustomQuizPlo}
                   options={[
-                    { value: 'PLO-03: Cây AVL, Cây Đỏ - Đen & Cây B-Tree (Khuyến nghị)', label: 'PLO-03: Cây AVL, Cây Đỏ - Đen & Cây B-Tree (Khuyến nghị)' },
-                    { value: 'PLO-01: Phân tích độ phức tạp thời gian Big-O', label: 'PLO-01: Phân tích độ phức tạp thời gian Big-O' },
-                    { value: 'PLO-02: Cấu trúc dữ liệu tuyến tính', label: 'PLO-02: Cấu trúc dữ liệu tuyến tính' },
-                    { value: 'PLO-04: Cấu trúc Đồ thị & Dijkstra', label: 'PLO-04: Cấu trúc Đồ thị & Dijkstra' },
+                    { value: 'plo03', label: t('customQuizOpt1') },
+                    { value: 'plo01', label: t('customQuizOpt2') },
+                    { value: 'plo02', label: t('customQuizOpt3') },
+                    { value: 'plo04', label: t('customQuizOpt4') },
                   ]}
                 />
               </div>
 
               <div>
-                <label className="font-bold block mb-1">Số lượng câu hỏi thích ứng:</label>
+                <label className="font-bold block mb-1">{t('customQuizCountLabel')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-300 font-bold text-blue-700 dark:text-blue-300"
                   >
-                    20 câu (Chuẩn)
+                    {t('customQuiz20')}
                   </button>
                   <button
                     type="button"
                     className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border font-medium"
                   >
-                    30 câu (Sâu)
+                    {t('customQuiz30')}
                   </button>
                   <button
                     type="button"
                     className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border font-medium"
                   >
-                    10 câu (Nhanh)
+                    {t('customQuiz10')}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="font-bold block mb-1">Đối tượng áp dụng:</label>
+                <label className="font-bold block mb-1">{t('customQuizTargetLabel')}</label>
                 <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg space-y-1.5 border">
                   <div className="flex items-center gap-2">
                     <input type="checkbox" defaultChecked className="accent-blue-600" />
@@ -1429,18 +1437,18 @@ export function ClassGradebookTab({
                 onClick={() => setIsCustomQuizModalOpen(false)}
                 className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer border-none bg-transparent transition-colors"
               >
-                Hủy bỏ
+                {t('cancelBtn')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setIsCustomQuizModalOpen(false);
-                  notify('Đã tạo và gửi đề thi phục hồi thích ứng AI tới học viên!');
+                  notify(t('toastSendCustomQuiz'));
                 }}
                 className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all flex items-center gap-1.5 cursor-pointer border-none shadow-xs"
               >
                 <span className="material-symbols-outlined text-[16px]">bolt</span>
-                Kích hoạt ngay
+                {t('activateNowBtn')}
               </button>
             </div>
           </div>
@@ -1480,19 +1488,19 @@ export function ClassGradebookTab({
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border">
-                  <div className="text-slate-500 text-[10px]">Điểm TB (GPA)</div>
+                  <div className="text-slate-500 text-[10px]">{t('profileGpaLabel')}</div>
                   <div className="font-mono font-bold text-base text-blue-600">
                     {(selectedStudentForProfile.totalGpa ?? selectedStudentForProfile.finalScore).toFixed(2)}
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border">
-                  <div className="text-slate-500 text-[10px]">Điểm chữ</div>
+                  <div className="text-slate-500 text-[10px]">{t('profileLetterLabel')}</div>
                   <div className="font-bold text-base text-slate-900 dark:text-slate-100">
                     {selectedStudentForProfile.letterGrade}
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border">
-                  <div className="text-slate-500 text-[10px]">Chuẩn PLO</div>
+                  <div className="text-slate-500 text-[10px]">{t('profilePloLabel')}</div>
                   <div className="font-mono font-bold text-base text-emerald-600">
                     {selectedStudentForProfile.ploPercent}%
                   </div>
@@ -1501,23 +1509,23 @@ export function ClassGradebookTab({
 
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2 border">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block">
-                  Đánh giá năng lực theo chuẩn đầu ra (PLO):
+                  {t('profilePloSection')}
                 </span>
                 <div className="space-y-1.5">
                   <div className="flex justify-between">
-                    <span>PLO-01 (Tư duy thuật toán):</span>
+                    <span>{t('profilePlo1')}</span>
                     <span className="font-bold font-mono">
                       {selectedStudentForProfile.plo1?.status || `${selectedStudentForProfile.ploPercent}%`}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>PLO-02 (Cấu trúc dữ liệu):</span>
+                    <span>{t('profilePlo2')}</span>
                     <span className="font-bold font-mono">
                       {selectedStudentForProfile.plo2?.status || `${selectedStudentForProfile.ploPercent}%`}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>PLO-03 (Cây AVL / Đỏ-Đen):</span>
+                    <span>{t('profilePlo3')}</span>
                     <span
                       className={`font-bold font-mono ${selectedStudentForProfile.plo3?.isHole ? 'text-rose-600' : ''
                         }`}
@@ -1526,7 +1534,7 @@ export function ClassGradebookTab({
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>PLO-04 (Thuật toán đồ thị):</span>
+                    <span>{t('profilePlo4')}</span>
                     <span className="font-bold font-mono">
                       {selectedStudentForProfile.plo4?.status || `${selectedStudentForProfile.ploPercent}%`}
                     </span>
@@ -1541,7 +1549,7 @@ export function ClassGradebookTab({
                 onClick={() => setSelectedStudentForProfile(null)}
                 className="text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer border-none bg-transparent transition-colors"
               >
-                Đóng
+                {t('closeBtn')}
               </button>
               <button
                 type="button"
@@ -1552,7 +1560,7 @@ export function ClassGradebookTab({
                 }}
                 className="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all cursor-pointer border-none shadow-xs"
               >
-                Hỗ trợ học tập cá nhân
+                {t('profilePersonalSupport')}
               </button>
             </div>
           </div>

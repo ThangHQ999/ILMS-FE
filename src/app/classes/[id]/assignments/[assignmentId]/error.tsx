@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
 import { DashboardHeader } from '@/features/dashboard/components/DashboardHeader';
 import { useCurrentUser } from '@/features/auth';
@@ -13,6 +14,7 @@ interface ErrorProps {
 }
 
 export default function ErrorPage({ error, reset }: ErrorProps) {
+  const t = useTranslations('assignments.routeErrors');
   const params = useParams<{ id?: string }>();
   const classId = params?.id;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -22,7 +24,7 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
   const userFullName =
     user?.firstName || user?.lastName
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
-      : 'Học viên ILMS';
+      : t('defaultStudentName');
 
   useEffect(() => {
     // Error captured by route boundary; avoid noisy console dumps in production
@@ -57,10 +59,10 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
             <span className="material-symbols-outlined text-3xl">error_outline</span>
           </div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            Không thể hiển thị chi tiết bài tập
+            {t('assignmentDetailTitle')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Đã phát sinh lỗi trong quá trình tải hoặc xử lý nội dung trang. Bạn có thể thử tải lại vùng nội dung này hoặc quay về danh sách bài tập của lớp.
+            {t('assignmentDetailDesc')}
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <button
@@ -68,13 +70,13 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
               onClick={() => reset()}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-[#0059BB] text-white hover:bg-[#004493] transition-colors cursor-pointer shadow-xs"
             >
-              Thử lại
+              {t('retryBtn')}
             </button>
             <Link
               href={backHref}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
             >
-              {classId ? 'Về danh sách bài tập' : 'Về danh sách lớp'}
+              {classId ? t('backToAssignmentsBtn') : t('backToClassesBtn')}
             </Link>
           </div>
         </div>

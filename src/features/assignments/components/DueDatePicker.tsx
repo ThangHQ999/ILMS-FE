@@ -72,6 +72,7 @@ export function DueDatePicker({
   showDefaultHint,
 }: DueDatePickerProps) {
   const t = useTranslations('assignments.teacher.create');
+  const tExtras = useTranslations('assignments.extras');
   const dateInputId = useId();
 
   const [fallbackHour, fallbackMinute] = useMemo(() => {
@@ -328,13 +329,13 @@ export function DueDatePicker({
               {/* Header: Month Year + Prev/Next buttons */}
               <div className="flex items-center justify-between mb-3.5">
                 <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Tháng {viewMonth + 1}, {viewYear}
+                  {tExtras('monthYearLabel', { month: viewMonth + 1, year: viewYear })}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={handlePrevMonth}
-                    title="Tháng trước"
+                    title={tExtras('prevMonthTitle')}
                     className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px]">chevron_left</span>
@@ -342,7 +343,7 @@ export function DueDatePicker({
                   <button
                     type="button"
                     onClick={handleNextMonth}
-                    title="Tháng sau"
+                    title={tExtras('nextMonthTitle')}
                     className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px]">chevron_right</span>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 
 interface AttendanceCockpitBarProps {
   totalCount: number;
@@ -27,6 +28,7 @@ export const AttendanceCockpitBar: React.FC<AttendanceCockpitBarProps> = ({
   sidebarPaddingClass,
   containerClass = 'max-w-7xl',
 }) => {
+  const t = useTranslations('lessonSessions.cockpit');
   // If class has no students, hide the cockpit floating action bar
   if (totalCount === 0) return null;
 
@@ -60,20 +62,20 @@ export const AttendanceCockpitBar: React.FC<AttendanceCockpitBarProps> = ({
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <span className="text-xs sm:text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
-                {checkedCount}/{totalCount} sinh viên
+                {t('studentCount', { checked: checkedCount, total: totalCount })}
               </span>
               {is100Percent ? (
                 <span className="font-mono text-[10px] sm:text-[11px] bg-[#C4EED0] text-[#0D652D] dark:bg-[#142E20] dark:text-[#81C995] px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
-                  ✓ 100% xong
+                  ✓ 100%
                 </span>
               ) : uncheckedCount > 0 ? (
                 <span className="font-mono text-[10px] sm:text-[11px] bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 px-2 py-0.5 rounded-full font-medium whitespace-nowrap">
-                  Còn {uncheckedCount}
+                  {t('remainingCount', { count: uncheckedCount })}
                 </span>
               ) : null}
             </div>
             <div className="text-[11px] sm:text-xs text-[#747775] dark:text-[#8E918F]">
-              Tỷ lệ: <strong className="text-[#1F1F1F] dark:text-[#E3E3E3] font-bold">{presenceRate}%</strong>
+              {t('rateLabel')} <strong className="text-[#1F1F1F] dark:text-[#E3E3E3] font-bold">{presenceRate}%</strong>
             </div>
           </div>
         </div>
@@ -85,7 +87,7 @@ export const AttendanceCockpitBar: React.FC<AttendanceCockpitBarProps> = ({
             type="button"
             className="bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3] font-medium rounded-full px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-center whitespace-nowrap transition-colors border-none shadow-none cursor-pointer"
           >
-            Quay lại
+            {t('back')}
           </button>
 
           <button
@@ -95,7 +97,7 @@ export const AttendanceCockpitBar: React.FC<AttendanceCockpitBarProps> = ({
             className="bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3] font-medium rounded-full px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-center whitespace-nowrap transition-colors flex items-center justify-center gap-1 border-none shadow-none cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[15px] sm:text-[16px]">save</span>
-            <span>Lưu</span>
+            <span>{t('save')}</span>
           </button>
 
           <button
@@ -112,7 +114,7 @@ export const AttendanceCockpitBar: React.FC<AttendanceCockpitBarProps> = ({
               {isSaving ? 'sync' : isLocked ? 'check_circle' : 'how_to_reg'}
             </span>
             <span className="truncate">
-              {isSaving ? 'Lưu...' : isLocked ? 'Đã chốt' : 'Chốt'}
+              {isSaving ? t('saving') : isLocked ? t('locked') : t('lock')}
             </span>
           </button>
         </div>

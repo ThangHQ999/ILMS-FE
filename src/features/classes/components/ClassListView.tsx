@@ -37,7 +37,7 @@ export function ClassListView({
                 {workspaceMode === 'student' ? t('learningProgress') : t('students')}
               </th>
               <th className="px-5 py-3.5">{t('enrollmentCode')}</th>
-              <th className="px-5 py-3.5 text-right">Thao tác</th>
+              <th className="px-5 py-3.5 text-right">{t('listView.actionsCol')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
@@ -81,7 +81,7 @@ export function ClassListView({
                       <span>{item.schedule?.dayOfWeek || t('scheduleFlexible')}</span>
                       <span>•</span>
                       <span className="font-medium text-foreground">
-                        {item.schedule?.room || 'Trực tuyến'}
+                        {item.schedule?.room || t('listView.onlineRoom')}
                       </span>
                     </div>
                   </td>

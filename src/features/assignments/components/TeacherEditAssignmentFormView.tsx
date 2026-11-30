@@ -306,10 +306,10 @@ export function TeacherEditAssignmentFormView({
             <span className="material-symbols-outlined text-[32px]">assignment_late</span>
           </div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-            Không tìm thấy thông tin bài tập
+            {tEdit('notFoundTitle', { defaultValue: 'Assignment not found' })}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md">
-            {assignmentError?.message || 'Bài tập không tồn tại hoặc đã bị gỡ bỏ.'}
+            {assignmentError?.message || tEdit('notFoundDesc', { defaultValue: 'This assignment does not exist or has been removed.' })}
           </p>
           <div className="flex items-center gap-3 mt-2">
             <button
@@ -324,7 +324,7 @@ export function TeacherEditAssignmentFormView({
               onClick={() => refetchAssignment()}
               className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-all"
             >
-              Thử lại
+              {tEdit('retry', { defaultValue: 'Retry' })}
             </button>
           </div>
         </div>
@@ -378,7 +378,7 @@ export function TeacherEditAssignmentFormView({
                 </label>
                 <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500 font-medium">
                   <span className="material-symbols-outlined text-[16px]">lock</span>
-                  <span>Cố định</span>
+                  <span>{tEdit('fixedBadge', { defaultValue: 'Fixed' })}</span>
                 </span>
               </div>
               <div className="relative">
@@ -397,7 +397,7 @@ export function TeacherEditAssignmentFormView({
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                 <span className="material-symbols-outlined text-[15px] text-slate-400">info</span>
-                <span>Không thể đổi môn học của bài tập đã tạo</span>
+                <span>{tEdit('readonlyCourse')}</span>
               </p>
             </div>
 

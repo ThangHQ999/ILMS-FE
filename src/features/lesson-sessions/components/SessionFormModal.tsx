@@ -38,7 +38,8 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
   defaultDate,
   defaultShift = 1,
 }) => {
-  const t = useTranslations('classes.detail');
+  const tDetail = useTranslations('classes.detail');
+  const t = useTranslations('lessonSessions.formModal');
   const isEdit = mode === 'edit' && Boolean(session);
 
   const [roomId, setRoomId] = useState<string>(() => {
@@ -109,11 +110,11 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
     setErrorMsg(null);
 
     if (endShift < startShift) {
-      setErrorMsg('Tiết kết thúc không được nhỏ hơn tiết bắt đầu');
+      setErrorMsg(t('errEndShiftBeforeStart'));
       return;
     }
     if (endTime <= startTime) {
-      setErrorMsg('Giờ kết thúc phải lớn hơn giờ bắt đầu');
+      setErrorMsg(t('errEndBeforeStart'));
       return;
     }
 
@@ -127,7 +128,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
         instructorName: 'TS. Trần Văn Minh',
         timeSlot: `${startTime} - ${endTime}`,
         date: sessionDate,
-        shifts: `Tiết ${startShift} - ${endShift}`,
+        shifts: t('shiftRange', { start: startShift, end: endShift }),
       });
       return;
     }
@@ -145,7 +146,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
       });
       onClose();
     } catch (err) {
-      setErrorMsg(getUserFriendlyErrorMessage(err, 'Có lỗi xảy ra khi lưu ca học'));
+      setErrorMsg(getUserFriendlyErrorMessage(err, t('errSaveFailed')));
     }
   };
 
@@ -158,7 +159,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
       onClose();
     } catch (err) {
       setIsDeleting(false);
-      setErrorMsg(getUserFriendlyErrorMessage(err, 'Không thể xóa ca học lúc này'));
+      setErrorMsg(getUserFriendlyErrorMessage(err, t('errDeleteFailed')));
     }
   };
 
@@ -181,10 +182,10 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
             </div>
             <div>
               <h3 className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">
-                {isEdit ? 'Chỉnh sửa Ca học' : 'Lên lịch Ca học mới'}
+                {isEdit ? t('titleEdit') : t('titleCreate')}
               </h3>
               <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                {isEdit ? `Mã ca: #${session?.lessonSessionId}` : 'Thêm ca học thủ công vào thời khóa biểu lớp'}
+                {isEdit ? t('subtitleEdit', { id: session?.lessonSessionId ?? '' }) : t('subtitleCreate')}
               </p>
             </div>
           </div>
@@ -209,7 +210,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-                Ngày học <span className="text-red-500">*</span>
+                {t('dateLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
@@ -222,8 +223,8 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5 flex items-center justify-between">
-                <span>Phòng học (Tùy chọn)</span>
-                <span className="text-[10px] text-gray-500 font-normal">Học Online / Để trống</span>
+                <span>{t('roomLabel')}</span>
+                <span className="text-[10px] text-gray-500 font-normal">{t('roomHint')}</span>
               </label>
               <CustomSelect<string>
                 value={roomId}
@@ -232,13 +233,13 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                 options={[
                   {
                     value: '',
-                    label: 'Không chọn phòng (Học Online / Chốt sau)',
+                    label: t('noRoomOption'),
                     icon: 'cloud_off',
                   },
                   ...rooms.map((r) => ({
                     value: r.roomId,
                     label: r.roomName,
-                    sublabel: r.building ? `Tòa ${r.building} • Sức chứa ${r.capacity || 40} chỗ` : undefined,
+                    sublabel: r.building ? t('roomSublabel', { building: r.building, capacity: r.capacity || 40 }) : undefined,
                     icon: 'meeting_room',
                   })),
                 ]}
@@ -248,7 +249,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                 triggerClassName="h-10 text-xs font-medium rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] border-none hover:bg-[#E1E5EA] dark:hover:bg-[#333537]"
                 popupClassName="w-full min-w-[260px]"
               />
-              {roomsLoading && <p role="status" className="mt-2 text-xs text-muted-foreground">{t('lessonRoomsLoading')}</p>}
+              {roomsLoading && <p role="status" className="mt-2 text-xs text-muted-foreground">{tDetail('lessonRoomsLoading')}</p>}
             </div>
           </div>
 
@@ -256,14 +257,14 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-                Tiết bắt đầu
+                {t('startShiftLabel')}
               </label>
               <CustomSelect<number>
                 value={startShift}
                 onChange={(val) => handleShiftChange(val, Math.max(val, endShift))}
                 options={ACADEMIC_SHIFTS.map((s) => ({
                   value: s.shift,
-                  label: `Tiết ${s.shift} (${s.timeRange.split(' - ')[0]})`,
+                  label: t('shiftOption', { shift: s.shift, time: s.timeRange.split(' - ')[0] }),
                   sublabel: s.timeRange,
                   icon: 'schedule',
                 }))}
@@ -276,14 +277,14 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-                Tiết kết thúc
+                {t('endShiftLabel')}
               </label>
               <CustomSelect<number>
                 value={endShift}
                 onChange={(val) => handleShiftChange(Math.min(startShift, val), val)}
                 options={ACADEMIC_SHIFTS.map((s) => ({
                   value: s.shift,
-                  label: `Tiết ${s.shift} (${s.timeRange.split(' - ')[1]})`,
+                  label: t('shiftOption', { shift: s.shift, time: s.timeRange.split(' - ')[1] }),
                   sublabel: s.timeRange,
                   icon: 'schedule',
                   disabled: s.shift < startShift,
@@ -301,7 +302,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-                Giờ bắt đầu
+                {t('startTimeLabel')}
               </label>
               <input
                 type="time"
@@ -313,7 +314,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-                Giờ kết thúc
+                {t('endTimeLabel')}
               </label>
               <input
                 type="time"
@@ -328,12 +329,12 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
           {/* Ghi chú */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] mb-1.5">
-              Ghi chú / Nội dung bài giảng
+              {t('noteLabel')}
             </label>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Ví dụ: Thực hành Lab 03 - Server Components. Yêu cầu sinh viên mang laptop."
+              placeholder={t('notePlaceholder')}
               rows={2}
               className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] text-gray-900 dark:text-[#E3E3E3] text-xs outline-none border border-transparent focus:border-[#0B57D0] resize-none"
             />
@@ -343,7 +344,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
           {confirmDelete && (
             <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 space-y-2">
               <p className="text-xs font-semibold text-rose-800 dark:text-rose-200">
-                Bạn có chắc chắn muốn xóa ca học này? Ca học sẽ bị gỡ khỏi thời khóa biểu của lớp.
+                {t('deleteConfirmText')}
               </p>
               <div className="flex items-center gap-2 justify-end">
                 <button
@@ -351,7 +352,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                   onClick={() => setConfirmDelete(false)}
                   className="px-3 py-1.5 rounded-full text-xs font-medium text-gray-600 dark:text-[#C4C7C5] hover:bg-gray-200 dark:hover:bg-[#282A2C] border-none cursor-pointer"
                 >
-                  Hủy
+                  {t('cancelBtn')}
                 </button>
                 <button
                   type="button"
@@ -359,7 +360,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                   onClick={handleDelete}
                   className="px-4 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition-colors border-none cursor-pointer disabled:opacity-50"
                 >
-                  {isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
+                  {isDeleting ? t('deletingBtn') : t('confirmDeleteBtn')}
                 </button>
               </div>
             </div>
@@ -374,7 +375,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                 className="px-4 py-2 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 dark:text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition-colors border-none cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">delete</span>
-                <span>Xóa ca học</span>
+                <span>{t('deleteSessionBtn')}</span>
               </button>
             ) : (
               <div />
@@ -386,7 +387,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-gray-200 dark:hover:bg-[#333538] text-xs font-semibold text-gray-800 dark:text-[#E3E3E3] transition-colors border-none cursor-pointer"
               >
-                Đóng
+                {t('closeBtn')}
               </button>
               <button
                 type="submit"
@@ -396,7 +397,7 @@ export const SessionFormModal: React.FC<SessionFormModalProps> = ({
                 <span className="material-symbols-outlined text-[16px]">
                   {isSubmitting ? 'sync' : isEdit ? 'save' : 'add'}
                 </span>
-                <span>{isSubmitting ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo ca học'}</span>
+                <span>{isSubmitting ? t('savingBtn') : isEdit ? t('saveChangesBtn') : t('createSessionBtn')}</span>
               </button>
             </div>
           </div>

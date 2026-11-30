@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import { uploadFile } from '@/lib/upload';
 import {
@@ -34,31 +35,31 @@ interface CreateClassworkDrawerProps {
 
 const TYPE_META: Record<
   ClassworkType,
-  { label: string; icon: string; badgeClass: string; submitLabel: string }
+  { icon: string; badgeClass: string; labelKey: string; submitKey: string }
 > = {
   NOTICE: {
-    label: 'Lời nhắn / Nhắc nhở',
     icon: 'campaign',
     badgeClass: 'bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300',
-    submitLabel: 'Đăng lời nhắn',
+    labelKey: 'typeNoticeLabel',
+    submitKey: 'typeNoticeSubmit',
   },
   ASSIGNMENT: {
-    label: 'Bài tập tự luận / Nộp tệp',
     icon: 'assignment',
     badgeClass: 'bg-blue-100 dark:bg-[#162B4D] text-[#0B57D0] dark:text-[#A8C7FA]',
-    submitLabel: 'Giao bài tập',
+    labelKey: 'typeAssignmentLabel',
+    submitKey: 'typeAssignmentSubmit',
   },
   QUIZ: {
-    label: 'Bài tập Trắc nghiệm (Quiz)',
     icon: 'quiz',
     badgeClass: 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300',
-    submitLabel: 'Giao bài Quiz',
+    labelKey: 'typeQuizLabel',
+    submitKey: 'typeQuizSubmit',
   },
   EXAM: {
-    label: 'Bài kiểm tra / Đề thi',
     icon: 'school',
     badgeClass: 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300',
-    submitLabel: 'Giao bài kiểm tra',
+    labelKey: 'typeExamLabel',
+    submitKey: 'typeExamSubmit',
   },
 };
 
@@ -71,6 +72,7 @@ export function CreateClassworkDrawer({
   onSuccess,
   onToast,
 }: CreateClassworkDrawerProps) {
+  const t = useTranslations('classes.detail.classwork.drawer');
   const [classworkType, setClassworkType] = useState<ClassworkType>(initialType);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -126,9 +128,9 @@ export function CreateClassworkDrawer({
       const uploaded = await uploadFile(file, 'ilms/assignments');
       setAttachmentUrl(uploaded.url);
       setAttachmentName(uploaded.originalFilename || file.name);
-      onToast(`Đã đính kèm tệp "${uploaded.originalFilename || file.name}".`);
+      onToast(t('attachedFileToast', { name: uploaded.originalFilename || file.name }));
     } catch {
-      onToast('Không thể tải tệp đính kèm lên lúc này.');
+      onToast(t('uploadErrorToast'));
     } finally {
       setIsUploadingFile(false);
     }
@@ -148,11 +150,11 @@ export function CreateClassworkDrawer({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      onToast('Vui lòng nhập tiêu đề!');
+      onToast(t('enterTitleToast'));
       return;
     }
     if (isUploadingFile) {
-      onToast('Vui lòng chờ tệp đính kèm tải lên hoàn tất.');
+      onToast(t('waitUploadToast'));
       return;
     }
 
@@ -163,7 +165,7 @@ export function CreateClassworkDrawer({
       if (classworkType === 'NOTICE') {
         const finalContent = [
           description.trim() || title.trim(),
-          attachmentUrl ? `\n\n📎 Tài liệu đính kèm: [${attachmentName || 'Tệp'}](${attachmentUrl})` : '',
+          attachmentUrl ? t('attachmentMarkdown', { name: attachmentName || t('defaultFileName'), url: attachmentUrl }) : '',
         ]
           .filter(Boolean)
           .join('');
@@ -171,7 +173,7 @@ export function CreateClassworkDrawer({
           title: title.trim(),
           content: finalContent,
         });
-        onToast('Đã đăng lời nhắn cho lớp học!');
+        onToast(t('noticePublishedToast'));
       } else if (classworkType === 'ASSIGNMENT') {
         await createAssignmentMutation.mutateAsync({
           courseId: effectiveCourseId,
@@ -183,10 +185,10 @@ export function CreateClassworkDrawer({
           allowLateSubmission,
           fileAttachmentUrl: attachmentUrl || undefined,
         });
-        onToast('Đã giao bài tập mới thành công!');
+        onToast(t('assignmentPublishedToast'));
       } else if (classworkType === 'QUIZ') {
         if (selectedQuestions.length === 0) {
-          onToast('Vui lòng chọn hoặc soạn ít nhất 1 câu hỏi cho bài Quiz.');
+          onToast(t('needQuizQuestionToast'));
           setIsSubmitting(false);
           return;
         }
@@ -213,10 +215,10 @@ export function CreateClassworkDrawer({
         if (publishNow) {
           await publishQuiz(createdQuiz.id).catch(() => {});
         }
-        onToast(`Đã tạo và giao bài Quiz (${selectedQuestions.length} câu hỏi)!`);
+        onToast(t('quizPublishedToast', { count: selectedQuestions.length }));
       } else if (classworkType === 'EXAM') {
         if (selectedQuestions.length === 0) {
-          onToast('Vui lòng chọn hoặc soạn ít nhất 1 câu hỏi cho bài kiểm tra.');
+          onToast(t('needExamQuestionToast'));
           setIsSubmitting(false);
           return;
         }
@@ -247,14 +249,14 @@ export function CreateClassworkDrawer({
         if (publishNow) {
           await publishExam(createdExam.id).catch(() => {});
         }
-        onToast(`Đã tạo và công bố bài kiểm tra (${selectedQuestions.length} câu hỏi)!`);
+        onToast(t('examPublishedToast', { count: selectedQuestions.length }));
       }
 
       resetForm();
       onSuccess(classworkType);
       onClose();
     } catch {
-      onToast('Không thể tạo nội dung giao bài lúc này. Vui lòng kiểm tra lại thông tin.');
+      onToast(t('createErrorToast'));
     } finally {
       setIsSubmitting(false);
     }
@@ -274,7 +276,7 @@ export function CreateClassworkDrawer({
               onClick={onClose}
               disabled={isSubmitting}
               className="w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-[#C4C7C5] flex items-center justify-center border-none bg-transparent cursor-pointer"
-              title="Đóng"
+              title={t('closeTitle')}
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
@@ -283,10 +285,10 @@ export function CreateClassworkDrawer({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-[#E3E3E3] truncate">
-                {meta.label}
+                {t(meta.labelKey)}
               </h3>
               <p className="text-[11px] text-gray-500 dark:text-[#8E918F] hidden sm:block">
-                Giao nội dung học tập cho lớp học theo chuẩn Google Classroom
+                {t('subtitle')}
               </p>
             </div>
           </div>
@@ -298,7 +300,7 @@ export function CreateClassworkDrawer({
               disabled={isSubmitting}
               className="px-4 py-2 rounded-full text-xs font-semibold text-gray-600 dark:text-[#C4C7C5] hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
             >
-              Hủy
+              {t('cancelBtn')}
             </button>
             <button
               type="submit"
@@ -308,12 +310,12 @@ export function CreateClassworkDrawer({
               {isSubmitting ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Đang xử lý...</span>
+                  <span>{t('processingBtn')}</span>
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[18px]">send</span>
-                  <span>{meta.submitLabel}</span>
+                  <span>{t(meta.submitKey)}</span>
                 </>
               )}
             </button>
@@ -327,7 +329,7 @@ export function CreateClassworkDrawer({
             <div className="bg-white dark:bg-[#1E1F20] rounded-3xl p-5 sm:p-6 space-y-4 shadow-xs">
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                  Tiêu đề <span className="text-red-500">*</span>
+                  {t('titleLabel')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -336,12 +338,12 @@ export function CreateClassworkDrawer({
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={
                     classworkType === 'NOTICE'
-                      ? 'Ví dụ: Nhắc nhở chuẩn bị tài liệu trước buổi Lab tuần 5...'
+                      ? t('placeholderNotice')
                       : classworkType === 'QUIZ'
-                        ? 'Ví dụ: Quiz 02 - Cấu trúc dữ liệu Cây nhị phân...'
+                        ? t('placeholderQuiz')
                         : classworkType === 'EXAM'
-                          ? 'Ví dụ: Kiểm tra giữa kỳ - Giải thuật & Đồ thị...'
-                          : 'Ví dụ: Lab 03 - Cài đặt thuật toán Dijkstra...'
+                          ? t('placeholderExam')
+                          : t('placeholderAssignment')
                   }
                   className="w-full px-4 py-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] border-none outline-none"
                 />
@@ -349,13 +351,13 @@ export function CreateClassworkDrawer({
 
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                  {classworkType === 'NOTICE' ? 'Nội dung lời nhắn' : 'Hướng dẫn & Yêu cầu chi tiết'}
+                  {classworkType === 'NOTICE' ? t('contentLabelNotice') : t('contentLabelDefault')}
                 </label>
                 <textarea
                   rows={classworkType === 'QUIZ' || classworkType === 'EXAM' ? 3 : 5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Nhập mô tả, yêu cầu định dạng bài nộp hoặc ghi chú cho học viên..."
+                  placeholder={t('contentPlaceholder')}
                   className="w-full p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] border-none outline-none resize-none leading-relaxed"
                 />
               </div>
@@ -379,12 +381,12 @@ export function CreateClassworkDrawer({
                       <span className="material-symbols-outlined text-[18px] text-[#0B57D0] dark:text-[#A8C7FA]">
                         attach_file
                       </span>
-                      <span>{isUploadingFile ? 'Đang tải tệp...' : 'Đính kèm tệp tài liệu'}</span>
+                      <span>{isUploadingFile ? t('uploadingFileBtn') : t('attachFileBtn')}</span>
                     </button>
                     {attachmentUrl && (
                       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
                         <span className="material-symbols-outlined text-[15px]">description</span>
-                        <span className="max-w-[180px] truncate">{attachmentName || 'Tệp đính kèm'}</span>
+                        <span className="max-w-[180px] truncate">{attachmentName || t('attachedDefaultName')}</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -416,22 +418,22 @@ export function CreateClassworkDrawer({
           <div className="lg:col-span-4 flex flex-col gap-4">
             <div className="bg-white dark:bg-[#1E1F20] rounded-3xl p-5 space-y-4 shadow-xs">
               <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-[#8E918F]">
-                Cấu hình giao bài
+                {t('configSectionTitle')}
               </h4>
 
               {/* Switch Type quickly */}
               <div>
                 <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                  Loại nội dung
+                  {t('contentTypeLabel')}
                 </label>
                 <CustomSelect<ClassworkType>
                   value={classworkType}
                   onChange={setClassworkType}
                   options={[
-                    { value: 'NOTICE', label: 'Lời nhắn / Nhắc nhở', icon: 'campaign' },
-                    { value: 'ASSIGNMENT', label: 'Bài tập tự luận / Nộp tệp', icon: 'assignment' },
-                    { value: 'QUIZ', label: 'Bài tập Trắc nghiệm (Quiz)', icon: 'quiz' },
-                    { value: 'EXAM', label: 'Bài kiểm tra / Đề thi', icon: 'school' },
+                    { value: 'NOTICE', label: t('typeNoticeLabel'), icon: 'campaign' },
+                    { value: 'ASSIGNMENT', label: t('typeAssignmentLabel'), icon: 'assignment' },
+                    { value: 'QUIZ', label: t('typeQuizLabel'), icon: 'quiz' },
+                    { value: 'EXAM', label: t('typeExamLabel'), icon: 'school' },
                   ]}
                   triggerClassName="h-10 text-xs font-medium rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none"
                 />
@@ -441,7 +443,7 @@ export function CreateClassworkDrawer({
               {courses.length > 0 && (
                 <div>
                   <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                    Môn học liên kết
+                    {t('linkedCourseLabel')}
                   </label>
                   <CustomSelect<string>
                     value={courseId}
@@ -463,13 +465,13 @@ export function CreateClassworkDrawer({
               {classworkType === 'ASSIGNMENT' && lessons.length > 0 && (
                 <div>
                   <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                    Chủ đề / Bài học
+                    {t('topicLessonLabel')}
                   </label>
                   <CustomSelect<string>
                     value={lessonId}
                     onChange={setLessonId}
                     options={[
-                      { value: '', label: 'Không gắn bài học cụ thể' },
+                      { value: '', label: t('noSpecificLesson') },
                       ...lessons.map((l) => ({
                         value: l.id,
                         label: l.title,
@@ -484,13 +486,13 @@ export function CreateClassworkDrawer({
               {classworkType === 'NOTICE' ? (
                 <div className="p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] text-xs text-gray-600 dark:text-[#8E918F] flex items-center gap-2">
                   <span className="material-symbols-outlined text-[18px]">info</span>
-                  <span>Lời nhắn không tạo cột điểm trong Bảng điểm.</span>
+                  <span>{t('noticeNoGradeNote')}</span>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                      Thang điểm
+                      {t('maxScoreLabel')}
                     </label>
                     <input
                       type="number"
@@ -504,7 +506,7 @@ export function CreateClassworkDrawer({
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                      Hạn nộp
+                      {t('dueDateLabel')}
                     </label>
                     <input
                       type="datetime-local"
@@ -520,7 +522,7 @@ export function CreateClassworkDrawer({
               {classworkType === 'ASSIGNMENT' && (
                 <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] cursor-pointer">
                   <span className="text-xs font-medium text-gray-800 dark:text-[#E3E3E3]">
-                    Cho phép nộp muộn
+                    {t('allowLateLabel')}
                   </span>
                   <input
                     type="checkbox"
@@ -537,7 +539,7 @@ export function CreateClassworkDrawer({
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                        Thời lượng (phút)
+                        {t('durationLabel')}
                       </label>
                       <input
                         type="number"
@@ -551,7 +553,7 @@ export function CreateClassworkDrawer({
                     {classworkType === 'QUIZ' ? (
                       <div>
                         <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                          Số lần làm tối đa
+                          {t('maxAttemptsLabel')}
                         </label>
                         <input
                           type="number"
@@ -565,15 +567,15 @@ export function CreateClassworkDrawer({
                     ) : (
                       <div>
                         <label className="text-xs font-semibold text-gray-700 dark:text-[#C4C7C5] block mb-1.5">
-                          Loại kỳ thi
+                          {t('examTypeLabel')}
                         </label>
                         <CustomSelect<'QUIZ' | 'MIDTERM' | 'FINAL'>
                           value={examType}
                           onChange={setExamType}
                           options={[
-                            { value: 'QUIZ', label: 'Kiểm tra' },
-                            { value: 'MIDTERM', label: 'Giữa kỳ' },
-                            { value: 'FINAL', label: 'Cuối kỳ' },
+                            { value: 'QUIZ', label: t('examQuiz') },
+                            { value: 'MIDTERM', label: t('examMidterm') },
+                            { value: 'FINAL', label: t('examFinal') },
                           ]}
                           triggerClassName="h-10 text-xs font-medium rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none"
                         />
@@ -585,7 +587,7 @@ export function CreateClassworkDrawer({
                     <>
                       <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] cursor-pointer">
                         <span className="text-xs font-medium text-gray-800 dark:text-[#E3E3E3]">
-                          Xáo trộn thứ tự câu hỏi
+                          {t('shuffleQuestions')}
                         </span>
                         <input
                           type="checkbox"
@@ -596,7 +598,7 @@ export function CreateClassworkDrawer({
                       </label>
                       <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] cursor-pointer">
                         <span className="text-xs font-medium text-gray-800 dark:text-[#E3E3E3]">
-                          Xáo trộn đáp án A/B/C/D
+                          {t('shuffleOptions')}
                         </span>
                         <input
                           type="checkbox"
@@ -610,7 +612,7 @@ export function CreateClassworkDrawer({
 
                   <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] cursor-pointer">
                     <span className="text-xs font-medium text-gray-800 dark:text-[#E3E3E3]">
-                      Công bố ngay cho học viên
+                      {t('publishImmediately')}
                     </span>
                     <input
                       type="checkbox"

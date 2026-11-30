@@ -33,6 +33,7 @@ export function ClassSubjectsTab({
   onToast,
 }: ClassSubjectsTabProps) {
   const t = useTranslations('classes.detail');
+  const tSub = useTranslations('classes.detail.subjects');
 
   const [courseList, setCourseList] = useState<ClassCourse[]>(initialCourses);
 
@@ -110,7 +111,7 @@ export function ClassSubjectsTab({
     if (onAssignCourse) {
       onAssignCourse(course.id);
     } else {
-      notify(`Đã thêm môn "${course.name}" vào lớp!`);
+      notify(tSub('addedCourseToast', { name: course.name }));
     }
     setIsAllTemplatesOpen(false);
   };
@@ -253,10 +254,10 @@ export function ClassSubjectsTab({
             <span className="material-symbols-outlined text-2xl">search_off</span>
           </div>
           <h4 className="font-semibold text-gray-900 dark:text-[#E3E3E3] text-base">
-            Không tìm thấy môn học phù hợp
+            {tSub('notFoundTitle')}
           </h4>
           <p className="text-xs text-gray-500 dark:text-[#8E918F] max-w-sm mx-auto">
-            Thử thay đổi từ khóa tìm kiếm hoặc đặt lại các bộ lọc học kỳ, giảng viên.
+            {tSub('notFoundDesc')}
           </p>
           <button
             type="button"
@@ -267,7 +268,7 @@ export function ClassSubjectsTab({
             }}
             className="px-4 py-2 rounded-full text-xs font-semibold bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] hover:opacity-85 border-none cursor-pointer"
           >
-            Đặt lại bộ lọc
+            {tSub('resetFiltersBtn')}
           </button>
         </div>
       ) : viewMode === 'grid' ? (
@@ -314,32 +315,32 @@ export function ClassSubjectsTab({
                         {t('credits', { count: c.credits || 4 })}
                       </span>
                       <span className="whitespace-nowrap text-xs px-3 py-1 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] font-semibold border-none">
-                        {c.currentWeek || 'Tuần 9/15'}
+                        {c.currentWeek || tSub('defaultWeek')}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-gray-500 dark:text-[#8E918F]">
                       <span className="flex items-center gap-1.5 whitespace-nowrap">
                         <span className="material-symbols-outlined text-[16px]">person</span>
-                        {c.instructorName || 'Ban Giảng huấn CNTT'}
+                        {c.instructorName || tSub('defaultFaculty')}
                       </span>
                       <span>•</span>
                       <span className="whitespace-nowrap">
                         <strong className="text-gray-900 dark:text-[#E3E3E3] font-semibold">
                           {c.studentsCount ?? 0}
                         </strong>{' '}
-                        Sinh viên
+                        {tSub('studentsLabel')}
                       </span>
                       <span>•</span>
                       <span className="whitespace-nowrap">
                         <strong className="text-gray-900 dark:text-[#E3E3E3] font-semibold">
                           {c.knowledgeNodesCount || 115}
                         </strong>{' '}
-                        Node Tri thức
+                        {tSub('knowledgeNodesLabel')}
                       </span>
                       <span>•</span>
                       <span className="whitespace-nowrap">
-                        ĐTB:{' '}
+                        {tSub('avgScoreLabel')}{' '}
                         <strong className="text-emerald-600 dark:text-[#81C995] font-semibold">
                           {c.classAvgScore || 8.4}
                         </strong>
@@ -353,7 +354,7 @@ export function ClassSubjectsTab({
                     href={`/courses/${c.id}`}
                     className="px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs transition-all border-none flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <span>Vào môn học</span>
+                    <span>{tSub('enterSubjectBtn')}</span>
                     <ArrowRightIcon size={14} />
                   </Link>
                 </div>
@@ -393,7 +394,7 @@ export function ClassSubjectsTab({
         {/* Shared / Available Courses Grid */}
         {availableCourses.length === 0 ? (
           <div className="p-6 rounded-2xl bg-gray-50 dark:bg-[#131314] text-center text-xs text-gray-500 dark:text-[#8E918F]">
-            Không có môn học chuẩn dùng chung khả dụng nào để gán thêm vào lớp.
+            {tSub('noTemplatesAvailable')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
@@ -426,7 +427,7 @@ export function ClassSubjectsTab({
                     </h4>
 
                     <p className="text-xs text-gray-500 dark:text-[#8E918F] line-clamp-2 leading-relaxed">
-                      {course.description || 'Môn học chuẩn dùng chung trong hệ thống ILMS.'}
+                      {course.description || tSub('defaultTemplateDesc')}
                     </p>
                   </div>
 
@@ -435,7 +436,7 @@ export function ClassSubjectsTab({
                       <span className="material-symbols-outlined text-[16px]">
                         library_books
                       </span>
-                      <span className="truncate">{course.instructorName || 'Môn dùng chung'}</span>
+                      <span className="truncate">{course.instructorName || tSub('sharedCourseFallback')}</span>
                     </div>
 
                     {currentRole !== 'student' && (
@@ -445,7 +446,7 @@ export function ClassSubjectsTab({
                         className="px-3.5 py-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] font-semibold text-xs transition-all inline-flex items-center gap-1.5 border-none cursor-pointer shrink-0"
                       >
                         <span className="material-symbols-outlined text-[15px]">add</span>
-                        <span>Thêm vào lớp</span>
+                        <span>{tSub('addToClassBtn')}</span>
                       </button>
                     )}
                   </div>
@@ -467,10 +468,10 @@ export function ClassSubjectsTab({
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                    Danh sách Môn học Chuẩn Dùng chung ({availableCourses.length})
+                    {tSub('allTemplatesTitle', { count: availableCourses.length })}
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                    Chọn môn học khả dụng từ hệ thống để gắn trực tiếp vào lớp học
+                    {tSub('allTemplatesDesc')}
                   </p>
                 </div>
               </div>
@@ -495,14 +496,14 @@ export function ClassSubjectsTab({
                 type="text"
                 value={templateSearch}
                 onChange={(e) => setTemplateSearch(e.target.value)}
-                placeholder="Tìm kiếm theo tên môn học hoặc mã môn..."
+                placeholder={tSub('searchTemplatesPlaceholder')}
                 className="w-full pl-10 pr-9 py-2.5 rounded-full bg-gray-100 dark:bg-[#131314] text-xs sm:text-sm text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border border-transparent focus:border-blue-500 dark:focus:border-[#A8C7FA] focus:outline-none transition-colors"
               />
               {templateSearch && (
                 <button
                   type="button"
                   onClick={() => setTemplateSearch('')}
-                  aria-label="Xóa tìm kiếm"
+                  aria-label={tSub('clearSearchAria')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full hover:bg-gray-200 dark:hover:bg-[#282A2C] text-gray-400 flex items-center justify-center border-none bg-transparent cursor-pointer text-xs"
                 >
                   ✕
@@ -513,19 +514,19 @@ export function ClassSubjectsTab({
             <div className="overflow-y-auto space-y-3 pr-1 flex-1">
               {availableCourses.length === 0 ? (
                 <div className="p-8 text-center text-xs text-gray-500 dark:text-[#8E918F]">
-                  Không có môn học khả dụng nào.
+                  {tSub('noAvailableCourses')}
                 </div>
               ) : filteredAvailableCourses.length === 0 ? (
                 <div className="p-8 text-center space-y-2">
                   <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                    Không tìm thấy môn học nào khớp với &ldquo;{templateSearch}&rdquo;.
+                    {tSub('noMatchingTemplates', { query: templateSearch })}
                   </p>
                   <button
                     type="button"
                     onClick={() => setTemplateSearch('')}
                     className="px-4 py-1.5 rounded-full text-xs font-semibold bg-gray-100 dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] hover:opacity-85 border-none cursor-pointer"
                   >
-                    Xóa tìm kiếm
+                    {tSub('clearSearchBtn')}
                   </button>
                 </div>
               ) : (
@@ -548,14 +549,14 @@ export function ClassSubjectsTab({
                             {course.code}
                           </span>
                           <span className="text-xs font-mono font-semibold text-gray-500">
-                            {course.credits} Tín chỉ
+                            {tSub('creditsCount', { count: course.credits })}
                           </span>
                         </div>
                         <h5 className="text-sm font-semibold text-gray-900 dark:text-[#E3E3E3]">
                           {course.name}
                         </h5>
                         <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                          {course.description || 'Môn học chuẩn dùng chung trong hệ thống.'}
+                          {course.description || tSub('defaultTemplateShortDesc')}
                         </p>
                       </div>
                       {currentRole !== 'student' && (
@@ -565,7 +566,7 @@ export function ClassSubjectsTab({
                           className="relative z-10 px-4 py-2 rounded-full bg-blue-100 dark:bg-[#A8C7FA] text-blue-900 dark:text-[#062E6F] font-semibold text-xs inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 border-none cursor-pointer hover:opacity-90"
                         >
                           <span className="material-symbols-outlined text-[16px]">add</span>
-                          <span>Thêm vào lớp</span>
+                          <span>{tSub('addToClassBtn')}</span>
                         </button>
                       )}
                     </div>
@@ -583,7 +584,7 @@ export function ClassSubjectsTab({
                 }}
                 className="px-5 py-2 rounded-full text-xs font-semibold bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] hover:opacity-85 border-none cursor-pointer"
               >
-                Đóng
+                {tSub('closeBtn')}
               </button>
             </div>
           </div>
@@ -601,17 +602,17 @@ export function ClassSubjectsTab({
             </div>
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-gray-900 dark:text-[#E3E3E3]">
-                Đang bóc tách thực thể AI...
+                {tSub('aiExtractingTitle')}
               </h3>
               <p className="text-xs text-gray-500 dark:text-[#8E918F]">
-                Môn học: <strong className="text-gray-900 dark:text-[#E3E3E3]">{extractingCourse.code} - {extractingCourse.name}</strong>
+                {tSub('extractingSubjectLabel')} <strong className="text-gray-900 dark:text-[#E3E3E3]">{extractingCourse.code} - {extractingCourse.name}</strong>
               </p>
             </div>
             <div className="w-full bg-[#E1E5EA] dark:bg-[#282A2C] rounded-full h-1.5 overflow-hidden">
               <div className="h-full bg-[#007BFF] dark:bg-[#A8C7FA] rounded-full animate-pulse w-3/4" />
             </div>
             <p className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-              Hệ thống đang trích xuất các Node Tri thức và ánh xạ vào Cây năng lực PLO.
+              {tSub('aiExtractingDesc')}
             </p>
           </div>
         </div>

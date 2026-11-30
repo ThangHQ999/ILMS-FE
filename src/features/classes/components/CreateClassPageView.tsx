@@ -127,15 +127,15 @@ export function CreateClassPageView({ userFullName }: CreateClassPageViewProps) 
         fullName: userFullName || tCreate('scheduleDefaultTeacher'),
       },
       schedule: {
-        room: scheduleRows.length > 0 ? tCreate('scheduleDefaultOnlineRoom') : 'Chưa xếp phòng',
+        room: scheduleRows.length > 0 ? tCreate('scheduleDefaultOnlineRoom') : t('card.roomDefault'),
         dayOfWeek:
           scheduleRows.length > 0
             ? tCreate(`days.${scheduleRows[0].dayOfWeek}`)
-            : 'Chưa xếp lịch',
+            : t('card.unscheduled'),
         timeSlot:
           scheduleRows.length > 0 && scheduleRows[0].startTime && scheduleRows[0].endTime
             ? `${scheduleRows[0].startTime} - ${scheduleRows[0].endTime}`
-            : 'Linh hoạt',
+            : t('card.flexibleTime'),
       },
     }),
     [watched, backgroundUrl, scheduleRows, userFullName, tCreate]

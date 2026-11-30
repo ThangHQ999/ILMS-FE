@@ -84,13 +84,12 @@ export function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModa
     } catch (err: unknown) {
       let msg = getUserFriendlyErrorMessage(
         err,
-        'Có lỗi xảy ra khi gửi yêu cầu tới máy chủ.'
+        t('modals.createServerError')
       );
       if (typeof err === 'object' && err !== null) {
         const anyErr = err as { httpStatus?: number };
         if (anyErr.httpStatus === 401) {
-          msg =
-            'Lỗi 401 Unauthorized: Bạn cần đăng nhập tài khoản Giảng viên / Quản trị viên để thực hiện tạo lớp học!';
+          msg = t('modals.createUnauthorizedError');
         }
       }
       setApiError(msg);
@@ -144,13 +143,15 @@ export function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModa
                 {(apiError.includes('hạn mức') ||
                   apiError.includes('CLASS_CREATION_LIMIT') ||
                   apiError.includes('nâng cấp') ||
-                  apiError.includes('tối đa')) && (
+                  apiError.includes('tối đa') ||
+                  apiError.toLowerCase().includes('limit') ||
+                  apiError.toLowerCase().includes('upgrade')) && (
                   <Link
                     href="/pricing"
                     onClick={onClose}
                     className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground font-semibold whitespace-nowrap shadow-xs shrink-0 self-start sm:self-auto hover:opacity-90 active:scale-95 transition-all"
                   >
-                    <span>Nâng cấp gói</span>
+                    <span>{t('modals.upgradePlan')}</span>
                     <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                   </Link>
                 )}
@@ -227,7 +228,7 @@ export function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModa
                 list="create-modal-majors-list"
                 value={formData.major || ''}
                 onChange={handleChange}
-                placeholder="Ví dụ: Khoa học Máy tính"
+                placeholder={t('modals.majorPlaceholder')}
                 className="w-full h-11 px-4 rounded-xl bg-muted/50 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 border border-border/50 transition-all"
               />
               <datalist id="create-modal-majors-list">

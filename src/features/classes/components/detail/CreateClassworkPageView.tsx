@@ -69,6 +69,7 @@ export function CreateClassworkPageView({
   const router = useRouter();
   const coverageGate = useCoverageGate();
   const t = useTranslations('classworkFlow');
+  const tCreate = useTranslations('classes.detail.classwork.createPage');
   const queryClient = useQueryClient();
   const apiClassId = normalizeClassApiId(classId);
   const { data: currentUser } = useCurrentUser();
@@ -165,10 +166,16 @@ export function CreateClassworkPageView({
   const { data: lessons = [] } = useCourseLessons(courseId || undefined);
 
   const notify = (msg: string) => {
+    const lower = msg.toLowerCase();
     const isErr =
-      msg.toLowerCase().includes('không thể') ||
-      msg.toLowerCase().includes('vui lòng') ||
-      msg.toLowerCase().includes('lỗi');
+      lower.includes('không thể') ||
+      lower.includes('vui lòng') ||
+      lower.includes('lỗi') ||
+      lower.includes('error') ||
+      lower.includes('unable') ||
+      lower.includes('please') ||
+      lower.includes('cannot') ||
+      lower.includes('failed');
     if (isErr) toast.error(msg);
     else toast.success(msg);
   };
@@ -603,11 +610,11 @@ export function CreateClassworkPageView({
                 <div className="bg-white dark:bg-[#1E1F20] rounded-3xl p-5 shadow-xs space-y-3 border border-gray-100 dark:border-[#333537]">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-[#C4C7C5]">
-                      Danh sách câu hỏi
+                      {tCreate('questionListTitle')}
                     </h4>
                     <span className="text-xs font-semibold text-primary">
-                      {selectedQuestions.length} câu •{' '}
-                      {Math.round(selectedQuestions.reduce((acc, q) => acc + q.point, 0) * 100) / 100}/{maxScore} đ
+                      {tCreate('questionCountSummary', { count: selectedQuestions.length })}{' '}
+                      {Math.round(selectedQuestions.reduce((acc, q) => acc + q.point, 0) * 100) / 100}/{maxScore} {tCreate('pointUnit')}
                     </span>
                   </div>
                   <div className="grid grid-cols-5 gap-1.5 max-h-56 overflow-y-auto pr-1">
@@ -616,7 +623,7 @@ export function CreateClassworkPageView({
                         key={q.id}
                         type="button"
                         onClick={() => handleScrollToBuilderQuestion(q.id)}
-                        title={`Câu ${idx + 1} (${q.point} đ)`}
+                        title={tCreate('questionChipTitle', { index: idx + 1, point: q.point })}
                         className="h-9 rounded-lg border border-gray-200 dark:border-[#333537] bg-[#F8FAFC] dark:bg-[#131314] hover:border-primary hover:bg-primary/10 hover:text-primary text-xs font-bold text-gray-700 dark:text-[#E3E3E3] transition-colors cursor-pointer tabular-nums"
                       >
                         {String(idx + 1).padStart(2, '0')}

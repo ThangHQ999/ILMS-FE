@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AttendanceStatus, Student } from '../types';
 import { AttendanceTableRow } from './AttendanceTableRow';
 import { AttendanceStudentCard } from './AttendanceStudentCard';
@@ -20,6 +21,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   onNoteChange,
   onBack,
 }) => {
+  const t = useTranslations('lessonSessions.attendanceTable');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<'ALL' | AttendanceStatus | 'UNCHECKED'>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,10 +35,10 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
           <span className="material-symbols-outlined text-3xl">group_off</span>
         </div>
         <h3 className="text-base sm:text-lg font-bold text-[#1F1F1F] dark:text-[#E3E3E3] mb-1.5">
-          Lớp học chưa có sinh viên nào
+          {t('emptyTitle')}
         </h3>
         <p className="text-xs sm:text-sm text-[#747775] dark:text-[#8E918F] max-w-md mb-6 leading-relaxed">
-          Ca học này hiện chưa có danh sách sinh viên để điểm danh. Bạn có thể thêm học viên vào lớp ở tab &ldquo;Thành viên&rdquo; hoặc quay lại danh sách ca học.
+          {t('emptyDesc')}
         </p>
         {onBack && (
           <button
@@ -45,7 +47,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 transition-all cursor-pointer border-none shadow-xs"
           >
             <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-            <span>Quay lại danh sách ca học</span>
+            <span>{t('backToSessions')}</span>
           </button>
         )}
       </div>
@@ -109,7 +111,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
           <input
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Tìm theo tên hoặc mã SV..."
+            placeholder={t('searchPlaceholder')}
             className="w-full bg-[#F0F4F9] hover:bg-[#E1E5EA] focus:bg-[#E1E5EA] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:focus:bg-[#333537] pl-9 pr-12 py-2.5 rounded-full text-[#1F1F1F] dark:text-[#E3E3E3] text-xs sm:text-sm placeholder-[#8E918F] outline-none border-none transition-all"
             type="text"
           />
@@ -129,7 +131,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                 : 'text-[#444746] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C]'
             }`}
           >
-            <span>Tất cả</span>
+            <span>{t('filterAll')}</span>
             <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-white/70 text-[#041E49] dark:bg-[#282A2C] dark:text-[#A8C7FA] font-bold">
               {students.length}
             </span>
@@ -143,7 +145,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                 : 'text-[#444746] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C]'
             }`}
           >
-            <span>Có mặt</span>
+            <span>{t('filterPresent')}</span>
             <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#0D652D]/15 dark:bg-[#81C995]/20 text-[#0D652D] dark:text-[#81C995] font-bold">
               {presentCount}
             </span>
@@ -157,7 +159,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                 : 'text-[#444746] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C]'
             }`}
           >
-            <span>Đi muộn</span>
+            <span>{t('filterLate')}</span>
             <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#725200]/15 dark:bg-[#FFB784]/20 text-[#725200] dark:text-[#FFB784] font-bold">
               {lateCount}
             </span>
@@ -171,7 +173,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                 : 'text-[#444746] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C]'
             }`}
           >
-            <span>Vắng mặt</span>
+            <span>{t('filterAbsent')}</span>
             <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#B3261E]/15 dark:bg-[#F28B82]/20 text-[#B3261E] dark:text-[#F28B82] font-bold">
               {absentCount}
             </span>
@@ -186,7 +188,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   : 'text-[#444746] hover:text-[#1F1F1F] dark:text-[#C4C7C5] dark:hover:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C]'
               }`}
             >
-              <span>Chưa điểm danh</span>
+              <span>{t('filterUnmarked')}</span>
               <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#747775]/20 dark:bg-[#8E918F]/20 text-[#444746] dark:text-[#C4C7C5] font-bold">
                 {uncheckedCount}
               </span>
@@ -201,7 +203,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
           <div className="flex flex-col items-center justify-center gap-2">
             <span className="material-symbols-outlined text-3xl text-[#8E918F]">filter_alt_off</span>
             <p className="text-xs sm:text-sm font-medium">
-              Không tìm thấy sinh viên nào phù hợp với bộ lọc hiện tại.
+              {t('noMatch')}
             </p>
             <button
               type="button"
@@ -212,7 +214,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
               }}
               className="mt-1 text-xs text-[#0B57D0] dark:text-[#A8C7FA] hover:underline font-medium border-none bg-transparent cursor-pointer"
             >
-              Đặt lại bộ lọc &amp; tìm kiếm
+              {t('resetFilters')}
             </button>
           </div>
         </div>
@@ -242,10 +244,10 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F0F4F9] dark:bg-[#282A2C]/60 text-[#747775] dark:text-[#8E918F] text-xs uppercase tracking-wider">
-                  <th className="py-3 px-4 w-14 text-center font-mono rounded-l-2xl">STT</th>
-                  <th className="py-3 px-4 min-w-[240px]">Học sinh &amp; Sinh viên</th>
-                  <th className="py-3 px-4 min-w-[340px] text-center">Trạng thái điểm danh (1-Click)</th>
-                  <th className="py-3 px-4 min-w-[220px]">Ghi chú cá nhân</th>
+                  <th className="py-3 px-4 w-14 text-center font-mono rounded-l-2xl">#</th>
+                  <th className="py-3 px-4 min-w-[240px]">{t('colStudent')}</th>
+                  <th className="py-3 px-4 min-w-[340px] text-center">{t('colStatus')}</th>
+                  <th className="py-3 px-4 min-w-[220px]">{t('colNote')}</th>
                   <th className="py-3 px-4 w-12 text-center rounded-r-2xl" />
                 </tr>
               </thead>
@@ -275,11 +277,13 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs text-[#747775] dark:text-[#8E918F]">
         <div className="flex items-center gap-2">
           <span>
-            Hiển thị{' '}
+            {t('showingPrefix')}{' '}
             <strong className="text-[#1F1F1F] dark:text-[#E3E3E3] font-bold">
               {totalItems === 0 ? 0 : startIndex + 1} - {Math.min(startIndex + effectivePageSize, totalItems)}
             </strong>{' '}
-            trong tổng số <strong className="text-[#1F1F1F] dark:text-[#E3E3E3] font-bold">{students.length}</strong> sinh viên
+            {t('showingSuffix')}{' '}
+            <strong className="text-[#1F1F1F] dark:text-[#E3E3E3] font-bold">{students.length}</strong>{' '}
+            {t('studentsUnit')}
           </span>
           {students.length > 10 && (
             <>
@@ -291,7 +295,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                 }}
                 className="text-[#0B57D0] dark:text-[#A8C7FA] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors border-none cursor-pointer"
               >
-                {pageSize === 'ALL' ? 'Chia trang (10 SV/trang)' : `Xem tất cả ${students.length} SV`}
+                {pageSize === 'ALL' ? t('paginateBtn') : t('viewAllBtn', { total: students.length })}
               </button>
             </>
           )}
@@ -304,7 +308,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
               disabled={safeCurrentPage === 1}
               className="px-3 py-1.5 rounded-full hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] disabled:opacity-40 whitespace-nowrap transition-colors border-none cursor-pointer"
             >
-              Trước
+              {t('prevBtn')}
             </button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
               <button
@@ -324,7 +328,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
               disabled={safeCurrentPage === totalPages}
               className="px-3 py-1.5 rounded-full hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] disabled:opacity-40 whitespace-nowrap transition-colors border-none cursor-pointer"
             >
-              Sau
+              &rarr;
             </button>
           </div>
         )}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { SelectedClassworkQuestion } from './QuizQuestionPickerPanel';
 
 interface AzotaQuizQuestionListProps {
@@ -20,6 +21,7 @@ export function AzotaQuizQuestionList({
   onMove,
   onRemove,
 }: AzotaQuizQuestionListProps) {
+  const t = useTranslations('classes.detail.classwork.azotaList');
   if (questions.length === 0) {
     return (
       <div className="rounded-3xl bg-[#F0F4F9] dark:bg-[#131314] p-10 text-center space-y-2">
@@ -27,10 +29,10 @@ export function AzotaQuizQuestionList({
           quiz
         </span>
         <p className="text-sm font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
-          Chưa có câu hỏi nào trong đề
+          {t('emptyTitle')}
         </p>
         <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">
-          Chọn từ Ngân hàng câu hỏi, dán hàng loạt kiểu Azota hoặc soạn lẻ câu mới ở các tab phía trên.
+          {t('emptyDesc')}
         </p>
       </div>
     );
@@ -48,16 +50,16 @@ export function AzotaQuizQuestionList({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center justify-center rounded-full bg-[#D3E3FD] dark:bg-[#004A77] px-3 py-1 text-xs font-bold text-[#041E49] dark:text-[#C2E7FF]">
-                Câu {index + 1}
+                {t('questionBadge', { index: index + 1 })}
               </span>
               <span className="rounded-full bg-white dark:bg-[#1E1F20] px-2.5 py-0.5 text-[11px] font-medium text-[#444746] dark:text-[#C4C7C5]">
                 {q.type === 'TRUE_FALSE'
-                  ? 'Đúng / Sai'
+                  ? t('typeTrueFalse')
                   : q.type === 'MULTIPLE_CHOICE'
-                    ? 'Nhiều đáp án'
+                    ? t('typeMultiple')
                     : q.type === 'ESSAY'
-                      ? 'Tự luận'
-                      : '1 đáp án'}
+                      ? t('typeEssay')
+                      : t('typeSingle')}
               </span>
             </div>
 
@@ -73,10 +75,10 @@ export function AzotaQuizQuestionList({
                   onChange={(e) =>
                     onPointChange(q.id, Math.max(0.1, Number(e.target.value) || 0.25))
                   }
-                  aria-label={`Điểm câu ${index + 1}`}
+                  aria-label={t('pointAria', { index: index + 1 })}
                   className="w-14 bg-transparent text-center text-xs font-bold text-[#1F1F1F] dark:text-[#E3E3E3] focus:outline-none disabled:opacity-70"
                 />
-                <span className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">đ</span>
+                <span className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">{t('pointUnit')}</span>
               </div>
 
               {/* Move up / down */}
@@ -84,7 +86,7 @@ export function AzotaQuizQuestionList({
                 type="button"
                 disabled={index === 0}
                 onClick={() => onMove(index, -1)}
-                title="Đưa lên trên"
+                title={t('moveUpTitle')}
                 className="h-8 w-8 rounded-full bg-white dark:bg-[#1E1F20] flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C] disabled:opacity-35 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
@@ -93,7 +95,7 @@ export function AzotaQuizQuestionList({
                 type="button"
                 disabled={index === questions.length - 1}
                 onClick={() => onMove(index, 1)}
-                title="Đưa xuống dưới"
+                title={t('moveDownTitle')}
                 className="h-8 w-8 rounded-full bg-white dark:bg-[#1E1F20] flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] hover:bg-[#E1E5EA] dark:hover:bg-[#282A2C] disabled:opacity-35 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
@@ -103,7 +105,7 @@ export function AzotaQuizQuestionList({
               <button
                 type="button"
                 onClick={() => onRemove(q.id)}
-                title="Xóa khỏi đề"
+                title={t('removeTitle')}
                 className="h-8 w-8 rounded-full bg-white dark:bg-[#1E1F20] flex items-center justify-center text-[#B3261E] dark:text-[#F2B8B5] hover:bg-[#F9DEDC]/60 dark:hover:bg-[#8C1D18]/40 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[17px]">close</span>
@@ -122,7 +124,7 @@ export function AzotaQuizQuestionList({
               <div className="flex items-center gap-2">
                 <div className="h-px flex-1 bg-black/10 dark:bg-white/10" />
                 <span className="text-[11px] text-[#444746] dark:text-[#C4C7C5]">
-                  Đáp án
+                  {t('answersDivider')}
                 </span>
                 <div className="h-px flex-1 bg-black/10 dark:bg-white/10" />
               </div>

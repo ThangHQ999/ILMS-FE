@@ -20,11 +20,13 @@ interface StudentAssignmentsPageViewProps {
 
 export function StudentAssignmentsPageView({
   classId,
-  userFullName = 'Học viên ILMS',
+  userFullName,
 }: StudentAssignmentsPageViewProps) {
   const router = useRouter();
   const t = useTranslations('assignments.student');
   const tClass = useTranslations('classes.detail');
+  const tExtras = useTranslations('assignments.extras');
+  const resolvedUserFullName = userFullName || tExtras('defaultStudentName');
 
   // Shell Layout States
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -38,7 +40,7 @@ export function StudentAssignmentsPageView({
   const classTitle =
     classInfo?.title ||
     hubInfo?.title ||
-    (classId === 'csdl-k22-01' ? 'Cơ sở dữ liệu — Nhóm 01' : 'Đang tải thông tin lớp...');
+    (classId === 'csdl-k22-01' ? 'Cơ sở dữ liệu — Nhóm 01' : tExtras('loadingClassInfo'));
   const classCode =
     classInfo?.name ||
     classInfo?.enrollmentKey ||
@@ -63,7 +65,7 @@ export function StudentAssignmentsPageView({
         isFocus={isFocusMode}
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleMode={() => setIsFocusMode((prev) => !prev)}
-        userFullName={userFullName}
+        userFullName={resolvedUserFullName}
         workspaceMode="student"
       />
 

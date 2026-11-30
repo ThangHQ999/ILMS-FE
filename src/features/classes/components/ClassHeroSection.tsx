@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 interface ClassHeroSectionProps {
   showExportMenu?: boolean;
@@ -15,6 +16,7 @@ export function ClassHeroSection({
   onJoinClick,
   onExportClick,
 }: ClassHeroSectionProps) {
+  const t = useTranslations('classes.hero');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +34,7 @@ export function ClassHeroSection({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <h1 className="text-3xl font-semibold text-gray-900 dark:text-[#E3E3E3] font-sans tracking-tight">
-        Các lớp học
+        {t('title')}
       </h1>
 
       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -42,7 +44,7 @@ export function ClassHeroSection({
           className="bg-white hover:bg-slate-100 dark:bg-[#1E1F20] dark:hover:bg-[#282A2C] text-gray-800 dark:text-[#E3E3E3] border border-slate-200 dark:border-[#3c4043] px-4 py-2.5 rounded-full font-medium transition-colors cursor-pointer text-sm shadow-none inline-flex items-center gap-1.5"
         >
           <span className="material-symbols-outlined text-[18px]">vpn_key</span>
-          <span>Tham gia bằng mã</span>
+          <span>{t('joinByCode')}</span>
         </button>
 
         <Link
@@ -51,7 +53,7 @@ export function ClassHeroSection({
           className="bg-[#D3E3FD] text-[#041E49] hover:bg-[#C2E7FF] dark:bg-[#A8C7FA] dark:hover:bg-[#A8C7FA]/90 dark:text-[#062E6F] px-5 py-2.5 rounded-full font-semibold transition-opacity border-none cursor-pointer text-sm shadow-none inline-flex items-center gap-1.5"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
-          <span>Tạo lớp học</span>
+          <span>{t('createClass')}</span>
         </Link>
 
         {showExportMenu && onExportClick && (
@@ -59,7 +61,7 @@ export function ClassHeroSection({
             <button
               type="button"
               onClick={() => setIsMenuOpen((prev) => !prev)}
-              aria-label="Thao tác khác"
+              aria-label={t('moreActions')}
               aria-expanded={isMenuOpen}
               className="w-10 h-10 rounded-full bg-[#E1E5EA] hover:bg-gray-300 dark:bg-[#282A2C] dark:hover:bg-[#333537] text-gray-700 dark:text-[#C4C7C5] flex items-center justify-center border-none cursor-pointer transition-colors"
             >
@@ -77,7 +79,7 @@ export function ClassHeroSection({
                   className="w-full px-4 py-2.5 text-left text-xs font-medium text-gray-800 dark:text-[#E3E3E3] hover:bg-slate-100 dark:hover:bg-[#282A2C] flex items-center gap-2 border-none bg-transparent cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">download</span>
-                  <span>Xuất báo cáo</span>
+                  <span>{t('exportReport')}</span>
                 </button>
               </div>
             )}

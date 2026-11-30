@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import type { ClassItem } from '../../schemas/class.schema';
 import type { ClassCourse, ClassMember } from '../../schemas/class-detail.schema';
@@ -30,6 +31,7 @@ export function ClassMembersTab({
   onInviteClick,
   onToast,
 }: ClassMembersTabProps) {
+  const t = useTranslations('classes.detail.members');
   const router = useRouter();
 
   // Filters & Search
@@ -54,7 +56,7 @@ export function ClassMembersTab({
   const handleOpenDirectChat = (student: ClassMember) => {
     const targetUserId = student.id?.trim();
     if (!targetUserId) {
-      notify('Không tìm thấy tài khoản học viên để bắt đầu trò chuyện.');
+      notify(t('chatNoUserToast'));
       return;
     }
     setSelectedStudentForProfile(null);
@@ -75,7 +77,7 @@ export function ClassMembersTab({
   );
 
   const maxStudentsCount = classInfo?.maxStudents ?? 60;
-  const displayClassCode = classInfo?.enrollmentKey || classInfo?.name || classCode || 'Lớp học';
+  const displayClassCode = classInfo?.enrollmentKey || classInfo?.name || classCode || t('defaultClassCode');
   const classSubtitle = [
     classInfo?.semester,
     classInfo?.academicYear,
@@ -87,13 +89,13 @@ export function ClassMembersTab({
   // Course filter options from real class courses
   const courseFilterOptions = useMemo(
     () => [
-      { value: 'all', label: `Môn học: Tất cả môn (${courses.length})` },
+      { value: 'all', label: t('subjectAllOption', { count: courses.length }) },
       ...courses.map((c) => ({
         value: c.id,
         label: c.code ? `${c.code}: ${c.name}` : c.name,
       })),
     ],
-    [courses]
+    [courses, t]
   );
 
   // Real analytics derived from approved students in class
@@ -199,23 +201,23 @@ export function ClassMembersTab({
     setStatusFilter('all');
     setSubjectFilter('all');
     setCurrentPage(1);
-    notify('Đã đặt lại bộ lọc về mặc định.');
+    notify(t('resetFiltersToast'));
   };
 
   const handleExportExcel = () => {
-    notify('Đang tạo và tải xuống danh sách học viên (DS_HocVien_CNTT-K22-01.xlsx)...');
+    notify(t('exportExcelToast'));
   };
 
   const handleSendEmailAll = () => {
-    notify('Đã mở khung soạn thảo email gửi đến toàn thể 42 sinh viên trong lớp.');
+    notify(t('sendEmailAllToast'));
   };
 
   const handleSendReminder = () => {
     if (selectedIds.length === 0) {
-      notify('Vui lòng chọn sinh viên cần gửi nhắc nhở.');
+      notify(t('selectStudentsPromptToast'));
       return;
     }
-    notify(`Đã gửi thông báo nhắc nhở làm bài tập tới ${selectedIds.length} sinh viên.`);
+    notify(t('reminderSentToast', { count: selectedIds.length }));
   };
 
   const handleTakeAttendance = () => {
@@ -235,7 +237,7 @@ export function ClassMembersTab({
         <div className="flex flex-col gap-2 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-[#E3E3E3] tracking-tight">
-              Danh sách Học viên &amp; Sĩ số lớp
+              {t('heading')}
             </h2>
             <span className="font-mono text-xs px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5] font-semibold">
               {displayClassCode}
@@ -264,7 +266,7 @@ export function ClassMembersTab({
               <span className="material-symbols-outlined text-blue-600 dark:text-[#A8C7FA] text-[19px]">
                 groups
               </span>
-              <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">Chính thức:</span>
+              <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">{t('officialLabel')}</span>
               <span className="text-sm text-gray-900 dark:text-[#E3E3E3] font-bold">
                 {approvedStudentsCount}
               </span>
@@ -279,12 +281,12 @@ export function ClassMembersTab({
                     ? 'bg-amber-100 dark:bg-amber-950/60 ring-1 ring-amber-500/40'
                     : 'bg-[#F0F4F8] dark:bg-[#131314] hover:opacity-85'
                 }`}
-                title="Bấm để xem và phê duyệt danh sách chờ vào lớp"
+                title={t('pendingTitle')}
               >
                 <span className="material-symbols-outlined text-amber-500 text-[19px]">
                   pending_actions
                 </span>
-                <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">Chờ duyệt:</span>
+                <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">{t('pendingLabel')}</span>
                 <span className="text-sm text-amber-600 dark:text-amber-400 font-bold">
                   {pendingStudentsCount}
                 </span>
@@ -294,7 +296,7 @@ export function ClassMembersTab({
                 <span className="material-symbols-outlined text-gray-400 text-[19px]">
                   pending_actions
                 </span>
-                <span className="text-xs text-gray-500 dark:text-[#8E918F]">Chờ duyệt:</span>
+                <span className="text-xs text-gray-500 dark:text-[#8E918F]">{t('pendingLabel')}</span>
                 <span className="text-sm text-amber-600 dark:text-amber-400 font-bold">
                   {pendingStudentsCount}
                 </span>
@@ -305,7 +307,7 @@ export function ClassMembersTab({
               <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[19px]">
                 how_to_reg
               </span>
-              <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">Sĩ số tối đa:</span>
+              <span className="text-xs text-gray-600 dark:text-[#C4C7C5]">{t('maxCapacityLabel')}</span>
               <span className="text-sm text-gray-900 dark:text-[#E3E3E3] font-bold">
                 {maxStudentsCount}
               </span>
@@ -321,7 +323,7 @@ export function ClassMembersTab({
             className="flex items-center gap-1.5 px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold transition-colors cursor-pointer border-none bg-transparent"
           >
             <span className="material-symbols-outlined text-[17px]">file_download</span>
-            <span>Xuất Excel</span>
+            <span>{t('exportExcelBtn')}</span>
           </button>
 
           <button
@@ -330,7 +332,7 @@ export function ClassMembersTab({
             className="flex items-center gap-1.5 px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold transition-colors cursor-pointer border-none bg-transparent"
           >
             <span className="material-symbols-outlined text-[17px]">mail</span>
-            <span>Gửi email</span>
+            <span>{t('sendEmailBtn')}</span>
           </button>
 
           {currentRole !== 'student' && onInviteClick && (
@@ -340,7 +342,7 @@ export function ClassMembersTab({
               className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold shadow-sm transition-all cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-[18px]">person_add</span>
-              <span>+ Thêm học viên</span>
+              <span>{t('addStudentBtn')}</span>
             </button>
           )}
         </div>
@@ -357,26 +359,24 @@ export function ClassMembersTab({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-transparent text-xs text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-500 dark:placeholder:text-[#8E918F] outline-none border-none"
-              placeholder="Tìm theo Tên, MSSV, Email..."
+              placeholder={t('searchPlaceholder')}
               type="text"
             />
           </div>
 
-          {/* Filter 1: Trạng thái học tập */}
           <CustomSelect<'all' | 'good' | 'attention' | 'risk'>
             variant="pill"
             value={statusFilter}
             onChange={(val) => setStatusFilter(val)}
             options={[
-              { value: 'all', label: 'Trạng thái: Tất cả' },
-              { value: 'good', label: 'Đang học tốt' },
-              { value: 'attention', label: 'Cần chú ý' },
-              { value: 'risk', label: 'Nguy cơ trượt môn' },
+              { value: 'all', label: t('statusAll') },
+              { value: 'good', label: t('statusGood') },
+              { value: 'attention', label: t('statusAttention') },
+              { value: 'risk', label: t('statusRisk') },
             ]}
             className="min-w-[165px]"
           />
 
-          {/* Filter 2: Môn học */}
           <CustomSelect<string>
             variant="pill"
             value={subjectFilter}
@@ -389,7 +389,7 @@ export function ClassMembersTab({
             type="button"
             onClick={handleResetFilters}
             className="p-2 rounded-full text-gray-500 dark:text-[#8E918F] hover:text-gray-900 dark:hover:text-[#E3E3E3] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-            title="Đặt lại bộ lọc"
+            title={t('resetFiltersTitle')}
           >
             <span className="material-symbols-outlined text-[19px]">filter_alt_off</span>
           </button>
@@ -398,7 +398,7 @@ export function ClassMembersTab({
         {/* Batch Actions Trigger */}
         <div className="flex items-center gap-2 shrink-0 pt-2 lg:pt-0">
           <span className="text-xs font-semibold text-gray-500 dark:text-[#8E918F] hidden md:inline">
-            Thao tác chọn ({selectedIds.length}):
+            {t('selectedCountLabel', { count: selectedIds.length })}
           </span>
 
           <button
@@ -407,7 +407,7 @@ export function ClassMembersTab({
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5] text-xs font-semibold transition-colors cursor-pointer border-none"
           >
             <span className="material-symbols-outlined text-[17px]">notification_important</span>
-            <span>Gửi nhắc nhở</span>
+            <span>{t('sendReminderBtn')}</span>
           </button>
 
           {currentRole !== 'student' && (
@@ -417,7 +417,7 @@ export function ClassMembersTab({
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold transition-all cursor-pointer shadow-xs border-none"
             >
               <span className="material-symbols-outlined text-[17px]">fact_check</span>
-              <span>Điểm danh hôm nay</span>
+              <span>{t('attendanceTodayBtn')}</span>
             </button>
           )}
         </div>
@@ -441,25 +441,25 @@ export function ClassMembersTab({
                   />
                 </th>
                 <th className="py-4 px-4 min-w-[240px] align-middle" scope="col">
-                  Học viên
+                  {t('colLearner')}
                 </th>
                 <th className="py-4 px-4 w-[220px] min-w-[170px] align-middle whitespace-nowrap" scope="col">
-                  Email Sinh viên
+                  {t('colEmail')}
                 </th>
                 <th className="py-4 px-3 w-[120px] text-center align-middle whitespace-nowrap" scope="col">
-                  Chuyên cần
+                  {t('colAttendance')}
                 </th>
                 <th className="py-4 px-4 w-[180px] min-w-[150px] align-middle whitespace-nowrap" scope="col">
-                  Đồ thị Tri thức (Nodes)
+                  {t('colKnowledgeGraph')}
                 </th>
                 <th className="py-4 px-3 w-[120px] text-center align-middle whitespace-nowrap" scope="col">
-                  Điểm GPA / PLO
+                  {t('colGpa')}
                 </th>
                 <th className="py-4 px-4 w-[160px] min-w-[130px] align-middle whitespace-nowrap" scope="col">
-                  Trạng thái
+                  {t('colStatus')}
                 </th>
                 <th className="py-4 px-4 text-right pr-6 w-[120px] align-middle whitespace-nowrap" scope="col">
-                  Thao tác
+                  {t('colActions')}
                 </th>
               </tr>
             </thead>
@@ -470,10 +470,10 @@ export function ClassMembersTab({
                     <div className="flex flex-col items-center justify-center gap-2">
                       <span className="material-symbols-outlined text-4xl text-gray-400">group_off</span>
                       <p className="text-sm font-semibold text-gray-700 dark:text-[#C4C7C5]">
-                        {search.trim() ? 'Không tìm thấy học viên nào phù hợp' : 'Chưa có sinh viên trong lớp học'}
+                        {search.trim() ? t('emptySearchTitle') : t('emptyListTitle')}
                       </p>
                       <p className="text-xs text-gray-400">
-                        {search.trim() ? 'Hãy thử tìm kiếm với từ khóa khác' : 'Dữ liệu thành viên của lớp học này đang trống (0 sinh viên)'}
+                        {search.trim() ? t('emptySearchDesc') : t('emptyListDesc')}
                       </p>
                     </div>
                   </td>
@@ -504,7 +504,7 @@ export function ClassMembersTab({
                       <div
                         onClick={() => setSelectedStudentForProfile(student)}
                         className="flex items-center gap-3 cursor-pointer group"
-                        title="Xem hồ sơ &amp; tiến độ chi tiết"
+                        title={t('viewProfileTitle')}
                       >
                         <div className="relative shrink-0">
                           {student.avatarUrl ? (
@@ -524,7 +524,7 @@ export function ClassMembersTab({
                           {student.leaderBadge && (
                             <span
                               className="absolute -bottom-1 -right-1 px-1.5 py-0.5 bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] rounded-full text-[9px] font-bold whitespace-nowrap"
-                              title="Lớp trưởng"
+                              title={t('classLeaderTitle')}
                             >
                               {student.leaderBadge}
                             </span>
@@ -594,7 +594,7 @@ export function ClassMembersTab({
                           </div>
                         </div>
                       ) : (
-                        <span className="text-xs font-mono text-gray-400 dark:text-[#8E918F]">Chưa có dữ liệu</span>
+                        <span className="text-xs font-mono text-gray-400 dark:text-[#8E918F]">{t('noDataText')}</span>
                       )}
                     </td>
 
@@ -622,27 +622,27 @@ export function ClassMembersTab({
                       {student.status === 'PENDING' ? (
                         <span className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-semibold border-none">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                          <span>Chờ phê duyệt</span>
+                          <span>{t('statusPendingBadge')}</span>
                         </span>
                       ) : student.learningStatus === 'EXCELLENT' ? (
                         <span className="whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 dark:bg-[#142E20] text-emerald-800 dark:text-[#81C995] text-xs font-semibold border-none">
-                          <span>{student.statusBadge || 'Top 1 Xuất sắc'}</span>
+                          <span>{student.statusBadge || t('statusExcellentDefault')}</span>
                         </span>
                       ) : student.learningStatus === 'ACTIVE' ? (
                         <span className="whitespace-nowrap inline-flex items-center px-3 py-1 rounded-full bg-blue-100 dark:bg-[#162B4D] text-blue-800 dark:text-[#A8C7FA] text-xs font-semibold border-none">
-                          {student.statusBadge || 'Tích cực'}
+                          {student.statusBadge || t('statusActiveDefault')}
                         </span>
                       ) : student.learningStatus === 'NEED_HELP' ? (
                         <span className="whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 dark:bg-[#2E1F00] text-amber-800 dark:text-[#FFB784] text-xs font-semibold border-none">
-                          <span>{student.statusBadge || 'Cần trợ giúp'}</span>
+                          <span>{student.statusBadge || t('statusNeedHelpDefault')}</span>
                         </span>
                       ) : student.learningStatus === 'AT_RISK' ? (
                         <span className="whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-100 dark:bg-[#3C1919] text-red-800 dark:text-[#F28B82] text-xs font-semibold border-none">
-                          <span>{student.statusBadge || 'Nguy cơ trượt'}</span>
+                          <span>{student.statusBadge || t('statusAtRiskDefault')}</span>
                         </span>
                       ) : (
                         <span className="whitespace-nowrap inline-flex items-center px-3 py-1 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] text-xs font-medium border-none">
-                          {student.statusBadge || 'Bình thường'}
+                          {student.statusBadge || t('statusNormalDefault')}
                         </span>
                       )}
                     </td>
@@ -657,7 +657,7 @@ export function ClassMembersTab({
                             className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer border-none"
                           >
                             <span className="material-symbols-outlined text-[15px]">check</span>
-                            <span>Phê duyệt</span>
+                            <span>{t('approveBtn')}</span>
                           </button>
                           <button
                             type="button"
@@ -665,7 +665,7 @@ export function ClassMembersTab({
                             className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold transition-colors cursor-pointer border-none"
                           >
                             <span className="material-symbols-outlined text-[15px]">close</span>
-                            <span>Từ chối</span>
+                            <span>{t('rejectBtn')}</span>
                           </button>
                         </div>
                       ) : (
@@ -675,7 +675,7 @@ export function ClassMembersTab({
                           type="button"
                           onClick={() => setSelectedStudentForProfile(student)}
                           className="p-2 rounded-full text-gray-400 hover:text-gray-900 dark:hover:text-[#E3E3E3] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-                          title="Xem hồ sơ cá nhân"
+                          title={t('viewProfileBtnTitle')}
                         >
                           <span className="material-symbols-outlined text-[18px]">badge</span>
                         </button>
@@ -685,7 +685,7 @@ export function ClassMembersTab({
                           type="button"
                           onClick={() => handleOpenDirectChat(student)}
                           className="p-2 rounded-full text-gray-400 hover:text-gray-900 dark:hover:text-[#E3E3E3] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-                          title="Nhắn tin riêng"
+                          title={t('directChatTitle')}
                         >
                           <span className="material-symbols-outlined text-[18px]">chat</span>
                         </button>
@@ -696,10 +696,10 @@ export function ClassMembersTab({
                             type="button"
                             onClick={() => {
                               setSelectedStudentForProfile(student);
-                              notify(`Đã kích hoạt gợi ý lộ trình AI ôn tập cho sinh viên ${student.name}`);
+                              notify(t('aiPathActivatedToast', { name: student.name }));
                             }}
                             className="p-2 rounded-full text-amber-700 dark:text-[#FFB784] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-                            title="Gợi ý lộ trình AI ôn tập"
+                            title={t('aiPathTitle')}
                           >
                             <span className="material-symbols-outlined text-[18px]">psychology</span>
                           </button>
@@ -709,9 +709,9 @@ export function ClassMembersTab({
                         {isRisk && (
                           <button
                             type="button"
-                            onClick={() => notify(`Đã gửi thư cảnh báo học tập tới ${student.name} và phụ huynh!`)}
+                            onClick={() => notify(t('warningSentToast', { name: student.name }))}
                             className="p-2 rounded-full text-red-700 dark:text-[#F28B82] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-                            title="Gửi cảnh báo học tập"
+                            title={t('warningBtnTitle')}
                           >
                             <span className="material-symbols-outlined text-[18px]">warning</span>
                           </button>
@@ -725,7 +725,7 @@ export function ClassMembersTab({
                               setActiveMenuId(activeMenuId === student.id ? null : student.id)
                             }
                             className="p-1.5 rounded-full text-gray-400 hover:text-gray-900 dark:hover:text-[#E3E3E3] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none bg-transparent"
-                            title="Tùy chọn vai trò"
+                            title={t('roleOptionsTitle')}
                           >
                             <span className="material-symbols-outlined text-[18px]">more_vert</span>
                           </button>
@@ -741,28 +741,28 @@ export function ClassMembersTab({
                                   type="button"
                                   onClick={() => {
                                     setActiveMenuId(null);
-                                    notify(`Đã chỉ định ${student.name} làm Lớp phó học tập!`);
+                                    notify(t('appointedLeaderToast', { name: student.name }));
                                   }}
                                   className="w-full px-4 py-2 text-left hover:bg-black/5 dark:hover:bg-white/5 text-gray-800 dark:text-[#C4C7C5] flex items-center gap-2 border-none bg-transparent cursor-pointer"
                                 >
                                   <span className="material-symbols-outlined text-[16px]">
                                     military_tech
                                   </span>
-                                  <span>Bổ nhiệm cán sự</span>
+                                  <span>{t('appointLeaderBtn')}</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setActiveMenuId(null);
                                     if (onRejectMember) onRejectMember(student);
-                                    notify(`Đã xóa học viên ${student.name} khỏi lớp.`);
+                                    notify(t('removedMemberToast', { name: student.name }));
                                   }}
                                   className="w-full px-4 py-2 text-left hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-[#F28B82] flex items-center gap-2 border-none bg-transparent cursor-pointer"
                                 >
                                   <span className="material-symbols-outlined text-[16px]">
                                     person_remove
                                   </span>
-                                  <span>Xóa khỏi lớp</span>
+                                  <span>{t('removeFromClassBtn')}</span>
                                 </button>
                               </div>
                             </>
@@ -781,15 +781,15 @@ export function ClassMembersTab({
         {/* Pagination Footer */}
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-none">
           <span className="text-gray-500 dark:text-[#8E918F]">
-            Hiển thị{' '}
+            {t('showingPrefix')}{' '}
             <strong className="text-gray-900 dark:text-[#E3E3E3] font-semibold">
               {showingFrom} - {showingTo}
             </strong>{' '}
-            trên tổng số{' '}
+            {t('showingOf')}{' '}
             <strong className="text-gray-900 dark:text-[#E3E3E3] font-semibold">
               {filteredStudents.length}
             </strong>{' '}
-            học viên
+            {t('learnersUnit')}
           </span>
 
           <div className="flex items-center gap-1.5">
@@ -835,20 +835,20 @@ export function ClassMembersTab({
           </div>
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-semibold text-gray-500 dark:text-[#8E918F] uppercase tracking-wide">
-              Chuẩn đầu ra đợt 1
+              {t('ploCardTitle')}
             </span>
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-xl font-bold text-gray-900 dark:text-[#E3E3E3] font-mono">
                 {memberAnalytics.passed}/{memberAnalytics.total}
               </span>
               <span className="text-xs font-semibold text-blue-600 dark:text-[#A8C7FA]">
-                {memberAnalytics.passRate}% Đạt
+                {t('ploPassPercent', { rate: memberAnalytics.passRate })}
               </span>
             </div>
             <span className="text-xs text-gray-500 dark:text-[#8E918F] truncate mt-0.5">
               {memberAnalytics.total === 0
-                ? 'Chưa có dữ liệu học viên trong lớp'
-                : `${memberAnalytics.needReview} sinh viên cần ôn tập thêm`}
+                ? t('ploEmptyDesc')
+                : t('ploNeedReviewDesc', { count: memberAnalytics.needReview })}
             </span>
           </div>
         </div>
@@ -860,20 +860,20 @@ export function ClassMembersTab({
           </div>
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-semibold text-gray-500 dark:text-[#8E918F] uppercase tracking-wide">
-              Điểm chuyên cần trung bình
+              {t('avgAttendanceTitle')}
             </span>
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-xl font-bold text-gray-900 dark:text-[#E3E3E3] font-mono">
                 {memberAnalytics.avgAttendance !== null ? `${memberAnalytics.avgAttendance}%` : '--'}
               </span>
               <span className="text-xs font-medium text-gray-500 dark:text-[#8E918F]">
-                Tỷ lệ có mặt
+                {t('attendanceRateLabel')}
               </span>
             </div>
             <span className="text-xs text-gray-500 dark:text-[#8E918F] truncate mt-0.5">
               {memberAnalytics.withAttendanceCount > 0
-                ? `Tính trên ${memberAnalytics.withAttendanceCount}/${memberAnalytics.total} học viên`
-                : 'Chưa có dữ liệu điểm danh'}
+                ? t('attendanceCalculatedDesc', { withCount: memberAnalytics.withAttendanceCount, total: memberAnalytics.total })
+                : t('attendanceEmptyDesc')}
             </span>
           </div>
         </div>
@@ -884,21 +884,21 @@ export function ClassMembersTab({
             <div className="flex items-center gap-1.5 text-blue-600 dark:text-[#A8C7FA]">
               <span className="material-symbols-outlined text-[19px]">smart_toy</span>
               <span className="text-[11px] font-semibold uppercase tracking-wide">
-                Khuyến nghị AI
+                {t('aiRecommendTitle')}
               </span>
             </div>
             <span className="text-sm font-semibold text-gray-900 dark:text-[#E3E3E3] mt-1">
-              {memberAnalytics.atRiskStudents.length} Sinh viên cần can thiệp
+              {t('atRiskCount', { count: memberAnalytics.atRiskStudents.length })}
             </span>
             <span className="text-xs text-gray-500 dark:text-[#8E918F] line-clamp-1 mt-0.5">
               {memberAnalytics.atRiskStudents.length === 0
-                ? 'Chưa ghi nhận sinh viên có nguy cơ.'
+                ? t('noAtRiskDesc')
                 : `${memberAnalytics.atRiskStudents
                     .slice(0, 2)
                     .map((s) => s.name)
                     .join(' & ')}${
                     memberAnalytics.atRiskStudents.length > 2
-                      ? ` và ${memberAnalytics.atRiskStudents.length - 2} người khác`
+                      ? t('andOthersSuffix', { count: memberAnalytics.atRiskStudents.length - 2 })
                       : ''
                   }`}
             </span>
@@ -909,12 +909,12 @@ export function ClassMembersTab({
               if (memberAnalytics.atRiskStudents.length > 0) {
                 setStatusFilter('risk');
               } else {
-                notify('Hiện chưa có sinh viên nào thuộc nhóm cần can thiệp.');
+                notify(t('noInterventionToast'));
               }
             }}
             className="px-4 py-2 rounded-full text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold shrink-0 transition-colors cursor-pointer border-none bg-transparent"
           >
-            Chi tiết
+            {t('detailsBtn')}
           </button>
         </div>
       </div>

@@ -187,7 +187,7 @@ export function TeacherCreateAssignmentFormView({
                     }`}
                 >
                   <option value="">
-                    {isLoadingCourses ? 'Đang tải danh sách môn học...' : t('fields.coursePlaceholder')}
+                    {isLoadingCourses ? t('fields.loadingCourses', { defaultValue: 'Loading courses...' }) : t('fields.coursePlaceholder')}
                   </option>
                   {activeCourses.map((c) => (
                     <option key={c.id} value={c.id}>

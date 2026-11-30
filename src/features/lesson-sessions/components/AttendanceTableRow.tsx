@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { AttendanceStatus, Student } from '../types';
 
 interface AttendanceTableRowProps {
@@ -20,6 +21,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
   onStatusChange,
   onNoteChange,
 }) => {
+  const t = useTranslations('lessonSessions.tableRow');
   const initials = student.studentName
     .split(' ')
     .slice(-2)
@@ -58,7 +60,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
                 : 'text-[#747775] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] font-medium'
             }`}
           >
-            Có mặt
+            {t('present')}
           </button>
           <button
             type="button"
@@ -69,7 +71,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
                 : 'text-[#747775] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] font-medium'
             }`}
           >
-            Đi muộn
+            {t('late')}
           </button>
           <button
             type="button"
@@ -80,7 +82,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
                 : 'text-[#747775] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] font-medium'
             }`}
           >
-            Vắng
+            {t('absent')}
           </button>
           <button
             type="button"
@@ -91,7 +93,7 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
                 : 'text-[#747775] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] font-medium'
             }`}
           >
-            Phép
+            {t('excused')}
           </button>
         </div>
       </td>
@@ -100,14 +102,14 @@ export const AttendanceTableRow: React.FC<AttendanceTableRowProps> = ({
           type="text"
           value={note}
           onChange={(e) => onNoteChange(student.studentId, e.target.value)}
-          placeholder="Thêm ghi chú..."
+          placeholder={t('notePlaceholder')}
           className="w-full bg-[#F0F4F9] hover:bg-[#E1E5EA] focus:bg-[#E1E5EA] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:focus:bg-[#333537] px-4 py-2 rounded-full text-xs text-[#1F1F1F] dark:text-[#E3E3E3] placeholder-[#8E918F] outline-none border-none transition-all"
         />
       </td>
       <td className="py-3 px-4 text-center">
         <button
           type="button"
-          title="Lịch sử điểm danh"
+          title={t('historyTitle')}
           className="text-[#747775] dark:text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] p-1.5 rounded-full hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors border-none cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">history</span>
