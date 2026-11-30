@@ -1331,6 +1331,12 @@
     "quickPrompt3": "📐 Tree balancing theorem summary"
   },
   "aiTutor": {
+    "classPrefix": "Class: {name}",
+    "chooseClass": "Choose a class",
+    "loadingClasses": "Loading classes",
+    "noClass": "No classes yet",
+    "classesError": "Could not load classes",
+    "retryClasses": "Retry",
     "streamStages": {
       "understanding_request": "Understanding your request…",
       "retrieving_materials": "Finding relevant materials…",
@@ -4455,6 +4461,43 @@
       "uploadAttachmentError": "Unable to upload attachment.",
       "uploadGroupAvatarError": "Unable to update group photo.",
       "uploadNewGroupAvatarError": "Unable to upload group photo."
+    }
+  },
+  "proctoring": {
+    "title": "Exam monitoring",
+    "subtitle": "Quiz attempts in the classes you teach, refreshed every 10 seconds.",
+    "unsupported": "Camera monitoring, tab switch detection, IP addresses, browser lockdown and room announcements are not supported yet. This board shows recorded attempts only; exams are not included.",
+    "classLabel": "Class",
+    "quizLabel": "Quiz",
+    "refresh": "Refresh",
+    "loading": "Loading",
+    "error": "Could not load the data. Press Refresh to try again.",
+    "noClass": "You do not run any class yet.",
+    "noQuiz": "This class has no published quiz.",
+    "noAttempt": "No student has attempted this quiz.",
+    "truncated": "Showing {shown} of {total} attempts; the status counts cover the shown ones only.",
+    "updated": "Updated at {time}",
+    "minutes": "{count} min",
+    "summary": {
+      "total": "Attempts",
+      "inProgress": "In progress",
+      "submitted": "Submitted",
+      "expired": "Timed out"
+    },
+    "columns": {
+      "student": "Student",
+      "attempt": "No.",
+      "status": "Status",
+      "started": "Started",
+      "submittedAt": "Submitted",
+      "timeLeft": "Time left",
+      "score": "Score"
+    },
+    "status": {
+      "IN_PROGRESS": "In progress",
+      "SUBMITTED": "Submitted",
+      "EXPIRED": "Timed out",
+      "WAITING_FOR_RESULTS": "Waiting for release"
     }
   },
   "mastery": {

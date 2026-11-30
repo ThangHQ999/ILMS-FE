@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
-import { DEFAULT_SUBJECTS, AI_TUTOR_STORAGE_KEYS } from '../constants';
-import { CourseSubject, ChatMessage, SocraticSessionSidebarItem } from '../types';
+import { AI_TUTOR_STORAGE_KEYS } from '../constants';
+import { useTutorClasses } from '../hooks/useTutorClasses';
+import { ChatMessage, SocraticSessionSidebarItem } from '../types';
 import {
   useSocraticSessions,
   useSocraticSessionDetail,
@@ -34,7 +35,8 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
     ? `${user.lastName || ''} ${user.middleName || ''} ${user.firstName || ''}`.trim()
     : '';
 
-  const [currentSubject, setCurrentSubject] = useState<CourseSubject>(DEFAULT_SUBJECTS[0]);
+  const tutorClasses = useTutorClasses(user?.id ? String(user.id) : undefined);
+  const { currentClass, subjectCode } = tutorClasses;
   const [activeSessionId, setActiveSessionId] = useState<string | null>(routeSessionId);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [inputText, setInputText] = useState('');
@@ -110,7 +112,7 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
       setActiveSessionId(newId);
       window.history.replaceState(null, '', `/ai-tutor/${newId}`);
     },
-    subject: currentSubject.code,
+    subject: subjectCode,
   });
 
   // Restore sidebar collapse state & automatically collapse on small screens (< 1024px)
@@ -261,7 +263,7 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
     const lines = [
       `# BIÊN BẢN HỌC TẬP: ${title}`,
       `Thời gian: ${new Date().toLocaleString('vi-VN')}`,
-      `Môn học: ${currentSubject.name} (${currentSubject.code})`,
+      `Lớp học: ${currentClass ? currentClass.name : '—'}`,
       `==========================================\n`,
     ];
     messages.forEach((msg) => {
@@ -276,7 +278,7 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
     a.download = `${title.replace(/[^\w\s\u00C0-\u1EF9]/g, '')}.md`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [sessionDetail, currentSubject, messages]);
+  }, [sessionDetail, currentClass, messages]);
 
   const isNewChat = !activeSessionId;
   const isWaitingSessionMessages = Boolean(activeSessionId && isLoadingDetail && messages.length === 0);
@@ -298,8 +300,12 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
 
       <main className="flex-1 flex flex-col h-full bg-white dark:bg-[#131314] relative overflow-hidden">
         <AiTutorHeader
-          currentSubject={currentSubject}
-          onSelectSubject={setCurrentSubject}
+          classes={tutorClasses.classes}
+          currentClass={currentClass}
+          isLoadingClasses={tutorClasses.isLoading}
+          isClassError={tutorClasses.isError}
+          onRetryClasses={tutorClasses.retry}
+          onSelectClass={tutorClasses.selectClass}
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
           onExportSession={handleExportTranscript}

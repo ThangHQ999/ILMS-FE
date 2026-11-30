@@ -69,10 +69,6 @@ export function getLocalQuiz(id: string): QuizItem | undefined {
   return getLocalQuizzes().find((q) => q.id === id);
 }
 
-// ============================================================================
-// RESILIENT MOCK DATA (Matches Teacher Dashboard & Exam Management Specs)
-// ============================================================================
-
 export interface QuizLifecycleInfo {
   status: 'live' | 'upcoming' | 'completed' | 'complaints' | 'draft';
   badgeLabel: string;
@@ -84,11 +80,11 @@ export interface QuizLifecycleInfo {
 
 /**
  * So sánh ngày bắt đầu, ngày kết thúc và trạng thái để tự động xác định vòng đời bài quiz:
- * - DRAFT: Bản nháp AI / bản nháp riêng tư
+ * - DRAFT: Bản nháp riêng tư
  * - COMPLAINTS: Đang có khiếu nại của sinh viên cần xử lý
  * - UPCOMING: now < startTime (Sắp diễn ra • Bắt đầu sau X)
  * - LIVE: startTime <= now <= endTime (Đang trực tuyến • Live)
- * - COMPLETED: now > endTime (Đã hoàn thành • Đã công bố điểm)
+ * - COMPLETED: now > endTime (Đã hoàn thành)
  */
 export function determineQuizLifecycle(quiz: {
   status?: string;
@@ -105,7 +101,7 @@ export function determineQuizLifecycle(quiz: {
   if (isDraftStatus) {
     return {
       status: 'draft',
-      badgeLabel: 'Bản nháp AI Generated • 20 câu tự động bóc tách',
+      badgeLabel: 'Bản nháp',
       badgeType: 'purple',
       formattedTimeText: 'Đang ở chế độ nháp riêng tư',
     };
@@ -172,336 +168,11 @@ export function determineQuizLifecycle(quiz: {
   // 3. Đã hoàn thành (Completed)
   return {
     status: 'completed',
-    badgeLabel: 'Đã hoàn thành • Đã công bố điểm',
+    badgeLabel: 'Đã hoàn thành',
     badgeType: 'emerald',
     formattedTimeText: 'Đã hoàn thành',
   };
 }
-
-export const MOCK_QUIZ_STATS: QuizStatsSummary = {
-  totalCount: 14,
-  quizCount: 9,
-  examCount: 3,
-  publishedCount: 2,
-  liveCount: 1,
-  liveSubmittedStudents: 54,
-  liveTotalStudents: 60,
-  avgScore: 7.82,
-  avgScoreDiff: 0.4,
-  ploPassRate: 84.5,
-  complaintsCount: 3,
-  complaintsUrgentCount: 1,
-};
-
-export const MOCK_QUIZZES: QuizItem[] = [
-  {
-    id: 'quiz-04',
-    code: 'QUIZ-CS202-04',
-    className: 'Lớp: CS202.CLC01',
-    classId: 'cs-202',
-    title: 'Quiz 04: Tầng Mạng & Giao thức Định tuyến OSPF/BGP',
-    type: 'quiz',
-    status: 'live',
-    badgeLabel: 'Đang trực tuyến • Live',
-    badgeType: 'red',
-    durationMinutes: 30,
-    questionCount: 20,
-    attemptsInfo: '4 mã đề tự động',
-    securityInfo: 'Giám sát Tab & IP',
-    submittedCount: 54,
-    totalStudents: 60,
-    remainingTime: 'Còn 12:45',
-    startTime: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-    endTime: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'quiz-05',
-    code: 'QUIZ-CS202-05',
-    className: 'Lớp: CS202.CLC01',
-    classId: 'cs-202',
-    title: 'Quiz 05: Giao thức BGP & Định tuyến liên miền',
-    type: 'quiz',
-    status: 'upcoming',
-    badgeLabel: 'Sắp diễn ra • Bắt đầu sau 2 giờ',
-    badgeType: 'blue',
-    durationMinutes: 45,
-    questionCount: 25,
-    attemptsInfo: 'Safe Exam Browser',
-    securityInfo: 'Safe Exam Browser',
-    submittedCount: 0,
-    totalStudents: 60,
-    startTime: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
-    endTime: new Date(Date.now() + (2 * 3600 + 45 * 60) * 1000).toISOString(),
-  },
-  {
-    id: 'quiz-03',
-    code: 'QUIZ-CS202-03',
-    className: 'Lớp: CS202.CLC01',
-    classId: 'cs-202',
-    title: 'Quiz 03: Tầng Giao vận & Cơ chế bắt tay TCP',
-    type: 'quiz',
-    status: 'completed',
-    badgeLabel: 'Đã hoàn thành • Đã công bố điểm',
-    badgeType: 'emerald',
-    durationMinutes: 30,
-    questionCount: 20,
-    attemptsInfo: '58/58 SV nộp (100%)',
-    securityInfo: 'Chống gian lận AI',
-    submittedCount: 58,
-    totalStudents: 58,
-    avgScore: 8.2,
-    maxScore: 10,
-    ploRate: 88,
-    discriminationIndex: 0.74,
-    startTime: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-    endTime: new Date(Date.now() - (48 * 3600 - 30 * 60) * 1000).toISOString(),
-  },
-  {
-    id: 'quiz-02',
-    code: 'QUIZ-CS202-02',
-    className: 'Lớp: CS202.CLC01',
-    classId: 'cs-202',
-    title: 'Quiz 02: Tầng Liên kết dữ liệu & Giao thức CSMA/CD',
-    type: 'quiz',
-    status: 'complaints',
-    badgeLabel: 'Có 2 khiếu nại cần xử lý',
-    badgeType: 'red',
-    durationMinutes: 35,
-    questionCount: 25,
-    attemptsInfo: '2 lần thử',
-    securityInfo: 'Xáo trộn đề & đáp án',
-    submittedCount: 56,
-    totalStudents: 60,
-    avgScore: 8.1,
-    maxScore: 10,
-    ploRate: 82,
-    complaintCount: 2,
-    complaintNote: '2 SV khiếu nại câu hỏi #14 về tính toán Backoff time trong mạng Ethernet',
-    startTime: new Date(Date.now() - 72 * 3600 * 1000).toISOString(),
-    endTime: new Date(Date.now() - (72 * 3600 - 35 * 60) * 1000).toISOString(),
-  },
-  {
-    id: 'exam-midterm',
-    code: 'EXAM-CS202-MID',
-    className: 'Lớp: CS202.CLC01',
-    classId: 'cs-202',
-    title: 'Đề thi Giữa kỳ: Mạng máy tính & Kiến trúc TCP/IP',
-    type: 'exam',
-    status: 'completed',
-    badgeLabel: 'Đã hoàn thành • Đã công bố điểm',
-    badgeType: 'emerald',
-    durationMinutes: 60,
-    questionCount: 40,
-    attemptsInfo: '1 lần duy nhất',
-    securityInfo: 'Khóa toàn màn hình & giám sát webcam',
-    submittedCount: 60,
-    totalStudents: 60,
-    avgScore: 7.65,
-    maxScore: 10,
-    ploRate: 81.5,
-    startTime: '2026-10-15T07:30:00Z',
-    endTime: '2026-10-15T08:30:00Z',
-  },
-  {
-    id: 'quiz-draft-01',
-    code: 'AI-DRAFT-APP',
-    className: 'Lớp: CS202.CLC01',
-    classId: 'cs-202',
-    title: 'Quiz 06: Tầng Ứng dụng & Dịch vụ Mạng DNS/HTTP/SSH',
-    type: 'draft',
-    status: 'draft',
-    badgeLabel: 'Bản nháp AI Generated • 20 câu tự động bóc tách',
-    badgeType: 'purple',
-    durationMinutes: 25,
-    questionCount: 20,
-    attemptsInfo: 'Dự thảo',
-    securityInfo: 'Chưa công bố',
-    startTime: new Date(Date.now() + 7 * 86400 * 1000).toISOString(),
-    endTime: new Date(Date.now() + (7 * 86400 + 1800) * 1000).toISOString(),
-  },
-];
-
-export const MOCK_QUESTION_BANK: QuestionResponseDTO[] = [
-  {
-    id: 'q-bank-01',
-    content: 'Giao thức nào sau đây thuộc tầng Giao vận (Transport Layer) trong mô hình OSI?',
-    questionType: 'SINGLE_CHOICE',
-    difficultyLevel: 'EASY',
-    bloomLevel: 'REMEMBER',
-    explanation: 'TCP (Transmission Control Protocol) và UDP là 2 giao thức cốt lõi của tầng Giao vận.',
-    answers: [
-      { id: 'ans-1', content: 'HTTP', isCorrect: false },
-      { id: 'ans-2', content: 'TCP', isCorrect: true },
-      { id: 'ans-3', content: 'IP', isCorrect: false },
-      { id: 'ans-4', content: 'Ethernet', isCorrect: false },
-    ],
-    conceptIds: ['transport-layer-core'],
-    ploId: 'plo-02',
-  },
-  {
-    id: 'q-bank-02',
-    content: 'Cơ chế bắt tay 3 bước (3-way Handshake) của TCP sử dụng các cờ nào theo đúng thứ tự?',
-    questionType: 'SINGLE_CHOICE',
-    difficultyLevel: 'MEDIUM',
-    bloomLevel: 'UNDERSTAND',
-    explanation: 'Quá trình thiết lập kết nối TCP: 1. SYN, 2. SYN-ACK, 3. ACK.',
-    codeSnippet: '// TCP Header Flag SYN=1 -> SYN=1, ACK=1 -> ACK=1',
-    codeLanguage: 'c',
-    answers: [
-      { id: 'ans-5', content: 'SYN -> ACK -> SYN-ACK', isCorrect: false },
-      { id: 'ans-6', content: 'SYN -> SYN-ACK -> ACK', isCorrect: true },
-      { id: 'ans-7', content: 'ACK -> SYN -> ACK', isCorrect: false },
-      { id: 'ans-8', content: 'FIN -> ACK -> FIN-ACK', isCorrect: false },
-    ],
-    conceptIds: ['tcp-handshake'],
-    ploId: 'plo-03',
-  },
-  {
-    id: 'q-bank-03',
-    content: 'Địa chỉ IP Multicast mặc định nào được giao thức OSPF sử dụng để gửi gói tin Hello đến AllSPFRouters trên mạng broadcast?',
-    questionType: 'SINGLE_CHOICE',
-    difficultyLevel: 'MEDIUM',
-    bloomLevel: 'UNDERSTAND',
-    explanation: 'Địa chỉ 224.0.0.5 dành cho AllSPFRouters và 224.0.0.6 dành cho AllDRouters (DR/BDR).',
-    answers: [
-      { id: 'ans-31', content: '224.0.0.1', isCorrect: false },
-      { id: 'ans-32', content: '224.0.0.5', isCorrect: true },
-      { id: 'ans-33', content: '224.0.0.9', isCorrect: false },
-      { id: 'ans-34', content: '255.255.255.255', isCorrect: false },
-    ],
-    conceptIds: ['ospf-multicast'],
-    ploId: 'plo-03',
-  },
-  {
-    id: 'q-bank-04',
-    content: 'Trong giải thuật định tuyến Dijkstra (Link-State), cấu trúc dữ liệu nào được sử dụng để trích xuất đỉnh có khoảng cách ngắn nhất với độ phức tạp O(log V)?',
-    questionType: 'SINGLE_CHOICE',
-    difficultyLevel: 'HARD',
-    bloomLevel: 'APPLY',
-    explanation: 'Hàng đợi ưu tiên (Min-Priority Queue / Min-Heap) cho phép trích xuất đỉnh có chi phí nhỏ nhất trong O(log V).',
-    answers: [
-      { id: 'ans-41', content: 'Min-Heap (Hàng đợi ưu tiên)', isCorrect: true },
-      { id: 'ans-42', content: 'Stack (Ngăn xếp LIFO)', isCorrect: false },
-      { id: 'ans-43', content: 'Circular Queue (Hàng đợi vòng)', isCorrect: false },
-      { id: 'ans-44', content: 'Hash Table (Bảng băm)', isCorrect: false },
-    ],
-    conceptIds: ['dijkstra-heap'],
-    ploId: 'plo-03',
-  },
-  {
-    id: 'q-bank-05',
-    content: 'Mặt nạ mạng con (Subnet Mask) tương ứng với tiền tố định tuyến CIDR /27 là gì?',
-    questionType: 'SINGLE_CHOICE',
-    difficultyLevel: 'EASY',
-    bloomLevel: 'REMEMBER',
-    explanation: '/27 gồm 24 bit mạng + 3 bit subnet: 128 + 64 + 32 = 224 -> 255.255.255.224.',
-    answers: [
-      { id: 'ans-51', content: '255.255.255.192', isCorrect: false },
-      { id: 'ans-52', content: '255.255.255.224', isCorrect: true },
-      { id: 'ans-53', content: '255.255.255.240', isCorrect: false },
-      { id: 'ans-54', content: '255.255.255.248', isCorrect: false },
-    ],
-    conceptIds: ['subnetting-cidr'],
-    ploId: 'plo-01',
-  },
-  {
-    id: 'q-bank-06',
-    content: 'Giao thức BGP (Border Gateway Protocol) hoạt động dựa trên cơ chế định tuyến nào sau đây?',
-    questionType: 'SINGLE_CHOICE',
-    difficultyLevel: 'HARD',
-    bloomLevel: 'ANALYZE',
-    explanation: 'BGP là giao thức định tuyến liên vùng (Inter-AS) thuộc loại Path-Vector Protocol.',
-    answers: [
-      { id: 'ans-61', content: 'Distance-Vector', isCorrect: false },
-      { id: 'ans-62', content: 'Link-State', isCorrect: false },
-      { id: 'ans-63', content: 'Path-Vector', isCorrect: true },
-      { id: 'ans-64', content: 'Source-Routing', isCorrect: false },
-    ],
-    conceptIds: ['bgp-path-vector'],
-    ploId: 'plo-05',
-  },
-];
-
-export const MOCK_PROCTOR_SESSIONS: ProctorSessionDTO[] = [
-  {
-    attemptId: 'att-01',
-    studentId: 'st-01',
-    studentName: '',
-    studentCode: 'B21DCCN001',
-    ipAddress: '192.168.1.45',
-    status: 'ONLINE',
-    tabSwitchCount: 0,
-    answeredQuestions: 18,
-    totalQuestions: 20,
-    lastActiveAt: new Date().toISOString(),
-  },
-  {
-    attemptId: 'att-02',
-    studentId: 'st-02',
-    studentName: 'Nguyễn Văn An',
-    studentCode: 'B21DCCN015',
-    ipAddress: '192.168.1.88',
-    status: 'WARNING',
-    tabSwitchCount: 2,
-    answeredQuestions: 14,
-    totalQuestions: 20,
-    lastActiveAt: new Date().toISOString(),
-  },
-  {
-    attemptId: 'att-03',
-    studentId: 'st-03',
-    studentName: 'Lê Thị Thu',
-    studentCode: 'B21DCCN089',
-    ipAddress: '192.168.1.102',
-    status: 'SUBMITTED',
-    tabSwitchCount: 0,
-    answeredQuestions: 20,
-    totalQuestions: 20,
-    lastActiveAt: new Date().toISOString(),
-  },
-];
-
-export const MOCK_COMPLAINTS: QuizComplaintDTO[] = [
-  {
-    id: 'comp-01',
-    quizId: 'quiz-02',
-    attemptId: 'att-201',
-    studentId: 'st-04',
-    studentName: 'Phạm Đức Duy',
-    questionId: 'q-14',
-    questionContent: 'Câu hỏi #14: Tính toán Backoff time trong CSMA/CD sau 3 lần va chạm liên tiếp.',
-    reason: 'Theo sách giáo trình Kurose tr.412, khoảng giá trị k là [0, 2^3 - 1] = [0, 7]. Đề thi ghi đáp án đúng là [0, 8].',
-    status: 'PENDING',
-    currentScore: 8.0,
-    createdAt: '2026-10-26T09:30:00Z',
-  },
-  {
-    id: 'comp-02',
-    quizId: 'quiz-02',
-    attemptId: 'att-202',
-    studentId: 'st-05',
-    studentName: 'Vũ Quốc Hùng',
-    questionId: 'q-14',
-    questionContent: 'Câu hỏi #14: Tính toán Backoff time trong CSMA/CD sau 3 lần va chạm liên tiếp.',
-    reason: 'Em chọn k nằm trong 0..7 theo chuẩn IEEE 802.3 nhưng hệ thống báo sai.',
-    status: 'PENDING',
-    currentScore: 8.2,
-    createdAt: '2026-10-26T10:15:00Z',
-  },
-  {
-    id: 'comp-03',
-    quizId: 'exam-midterm',
-    attemptId: 'att-301',
-    studentId: 'st-06',
-    studentName: 'Đặng Mai Lan',
-    questionId: 'q-28',
-    questionContent: 'Câu hỏi #28: Kích thước MTU mặc định của Ethernet frame.',
-    reason: 'Câu trả lời 1500 bytes đã bị trừ điểm nhầm sang 1518 bytes (bao gồm cả Header).',
-    status: 'PENDING',
-    currentScore: 7.5,
-    createdAt: '2026-10-16T14:00:00Z',
-  },
-];
 
 // ============================================================================
 // SECTION 10: QUIZ SERVICE IMPLEMENTATION (docs/api-spec.md Section 10)
@@ -679,39 +350,9 @@ export async function removeQuestionFromQuiz(quizId: string, questionId: string)
 }
 
 export async function generateQuizByAi(payload: QuizGenerateAiRequestDTO): Promise<QuizResponseDTO> {
-  try {
-    const { data } = await api.post<ApiResponse<QuizResponseDTO>>('/quizzes/generate-ai', payload);
-    if (data?.data) {
-      return data.data;
-    }
-  } catch (error) {
-    console.warn('POST /quizzes/generate-ai fallback', error);
-  }
-
-  return {
-    id: `quiz-ai-${Date.now()}`,
-    classId: payload.classId,
-    title: `Đề thi AI Blueprint: ${payload.prompt.slice(0, 35)}...`,
-    description: `Sinh tự động bởi AI từ ${payload.documentSourceUrl || 'ma trận Bloom'}`,
-    status: 'DRAFT',
-    chapter: 'Chương trình giảng dạy',
-    durationMinutes: 30,
-    maxAttempts: 2,
-    passingScore: 5.0,
-    scoringStrategy: 'HIGHEST_SCORE',
-    shuffleQuestions: true,
-    shuffleAnswers: true,
-    fullscreenLock: true,
-    tabSwitchLimit: 3,
-    lockAnswersUntilDeadline: true,
-    proctoringEnabled: true,
-    ploIds: ['plo-03'],
-    startTime: new Date().toISOString(),
-    endTime: new Date(Date.now() + 7 * 86400000).toISOString(),
-    totalQuestions: payload.questionCount,
-    totalPoints: 10,
-    questions: MOCK_QUESTION_BANK,
-  };
+  // No sample fallback: a failed generation must reach the caller as a failure.
+  const { data } = await api.post<ApiResponse<QuizResponseDTO>>('/quizzes/generate-ai', payload);
+  return data.data;
 }
 
 /**
@@ -719,60 +360,14 @@ export async function generateQuizByAi(payload: QuizGenerateAiRequestDTO): Promi
  * Nhập đề thi từ file Excel (.xlsx) hoặc Moodle XML
  */
 export async function importQuizFile(file: File, classId: string): Promise<QuizResponseDTO> {
-  try {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('classId', classId);
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('classId', classId);
 
-    const { data } = await api.post<ApiResponse<QuizResponseDTO>>('/quizzes/import', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    if (data?.data) {
-      return data.data;
-    }
-  } catch (error) {
-    console.warn('POST /quizzes/import fallback', error);
-  }
-
-  return {
-    id: `quiz-import-${Date.now()}`,
-    classId,
-    title: `Đề thi nhập từ ${file.name}`,
-    description: 'Nhập thành công từ tệp tin ngoại vi',
-    status: 'DRAFT',
-    durationMinutes: 30,
-    maxAttempts: 1,
-    passingScore: 5.0,
-    scoringStrategy: 'HIGHEST_SCORE',
-    shuffleQuestions: true,
-    shuffleAnswers: true,
-    fullscreenLock: false,
-    tabSwitchLimit: 3,
-    lockAnswersUntilDeadline: true,
-    proctoringEnabled: false,
-    ploIds: [],
-    startTime: new Date().toISOString(),
-    endTime: new Date(Date.now() + 7 * 86400000).toISOString(),
-    totalQuestions: 20,
-    totalPoints: 10,
-    questions: MOCK_QUESTION_BANK,
-  };
-}
-
-/**
- * 10.1 GET /api/v1/quizzes/{id}/export
- * Xuất đề thi hoặc bảng điểm
- */
-export async function exportQuiz(quizId: string, format: 'xlsx' | 'pdf' = 'xlsx'): Promise<Blob> {
-  try {
-    const response = await api.get(`/quizzes/${quizId}/export`, {
-      params: { format },
-      responseType: 'blob',
-    });
-    return response.data;
-  } catch {
-    return new Blob(['Mock exported file'], { type: 'application/octet-stream' });
-  }
+  const { data } = await api.post<ApiResponse<QuizResponseDTO>>('/quizzes/import', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data.data;
 }
 
 /**
@@ -780,44 +375,12 @@ export async function exportQuiz(quizId: string, format: 'xlsx' | 'pdf' = 'xlsx'
  * Sinh các mã đề hoán vị 100% (101, 102, 103, 104)
  */
 export async function generateQuizVariants(quizId: string, count: number = 4): Promise<QuizResponseDTO[]> {
-  try {
-    const { data } = await api.post<ApiResponse<QuizResponseDTO[]>>(
-      `/quizzes/${quizId}/generate-variants`,
-      null,
-      { params: { count } }
-    );
-    if (data?.data) {
-      return data.data;
-    }
-  } catch (error) {
-    console.warn('POST /quizzes/{id}/generate-variants fallback', error);
-  }
-
-  // Fallback mock variants
-  const codes = ['101', '102', '103', '104'];
-  return codes.slice(0, count).map((code) => ({
-    id: `variant-${quizId}-${code}`,
-    classId: 'current-class',
-    title: `Đề thi hoán vị [Mã đề ${code}]`,
-    description: `Mã đề hoán vị ngẫu nhiên câu hỏi và đáp án ${code}`,
-    status: 'DRAFT',
-    durationMinutes: 30,
-    maxAttempts: 1,
-    passingScore: 5.0,
-    scoringStrategy: 'HIGHEST_SCORE',
-    shuffleQuestions: true,
-    shuffleAnswers: true,
-    fullscreenLock: true,
-    tabSwitchLimit: 3,
-    lockAnswersUntilDeadline: true,
-    proctoringEnabled: true,
-    ploIds: ['plo-03'],
-    startTime: new Date().toISOString(),
-    endTime: new Date(Date.now() + 7 * 86400000).toISOString(),
-    totalQuestions: 20,
-    totalPoints: 10,
-    questions: MOCK_QUESTION_BANK,
-  }));
+  const { data } = await api.post<ApiResponse<QuizResponseDTO[]>>(
+    `/quizzes/${quizId}/generate-variants`,
+    null,
+    { params: { count } }
+  );
+  return data.data;
 }
 
 export interface QuizPaperExportData {
@@ -839,31 +402,8 @@ export interface QuizPaperExportData {
  * Xuất bản in đề thi giấy và bảng đáp án cho giám thị
  */
 export async function exportQuizPaper(quizId: string): Promise<QuizPaperExportData> {
-  try {
-    const { data } = await api.get<ApiResponse<QuizPaperExportData>>(`/quizzes/${quizId}/export/paper`);
-    if (data?.data) {
-      return data.data;
-    }
-  } catch (error) {
-    console.warn('GET /quizzes/{id}/export/paper fallback', error);
-  }
-
-  return {
-    quizId,
-    title: 'Đề thi trắc nghiệm học phần (Bản in)',
-    durationMinutes: 30,
-    totalQuestions: MOCK_QUESTION_BANK.length,
-    questions: MOCK_QUESTION_BANK.map((q, idx) => ({
-      orderIndex: idx + 1,
-      questionText: q.content,
-      score: 1.0,
-      options: q.answers.map((ans, aIdx) => ({
-        label: String.fromCharCode(65 + aIdx),
-        text: ans.content,
-      })),
-    })),
-    answerKey: { 1: 'A', 2: 'B', 3: 'A', 4: 'C' },
-  };
+  const { data } = await api.get<ApiResponse<QuizPaperExportData>>(`/quizzes/${quizId}/export/paper`);
+  return data.data;
 }
 
 /**
@@ -938,28 +478,15 @@ export async function getQuizResult(quizId: string, attemptId: string): Promise<
 // ============================================================================
 
 export async function getProctorSessions(quizId: string): Promise<ProctorSessionDTO[]> {
-  try {
-    const { data } = await api.get<ApiResponse<ProctorSessionDTO[]>>(
-      `/quizzes/${quizId}/proctor/sessions`
-    );
-    if (data?.data) {
-      return data.data;
-    }
-  } catch {
-    // Fallback
-  }
-  return MOCK_PROCTOR_SESSIONS;
+  const { data } = await api.get<ApiResponse<ProctorSessionDTO[]>>(`/quizzes/${quizId}/proctor/sessions`);
+  return data.data;
 }
 
 export async function logProctorEvent(
   quizId: string,
   payload: ProctorViolationEventDTO
 ): Promise<void> {
-  try {
-    await api.post<ApiResponse<void>>(`/quizzes/${quizId}/proctor/events`, payload);
-  } catch (error) {
-    console.warn('logProctorEvent fallback', error);
-  }
+  await api.post<ApiResponse<void>>(`/quizzes/${quizId}/proctor/events`, payload);
 }
 
 // ============================================================================
@@ -967,26 +494,15 @@ export async function logProctorEvent(
 // ============================================================================
 
 export async function getQuizComplaints(quizId: string): Promise<QuizComplaintDTO[]> {
-  try {
-    const { data } = await api.get<ApiResponse<QuizComplaintDTO[]>>(`/quizzes/${quizId}/complaints`);
-    if (data?.data) {
-      return data.data;
-    }
-  } catch {
-    // Fallback
-  }
-  return MOCK_COMPLAINTS.filter((c) => c.quizId === quizId || quizId === 'all');
+  const { data } = await api.get<ApiResponse<QuizComplaintDTO[]>>(`/quizzes/${quizId}/complaints`);
+  return data.data;
 }
 
 export async function resolveComplaint(
   complaintId: string,
   payload: ResolveComplaintRequestDTO
 ): Promise<void> {
-  try {
-    await api.post<ApiResponse<void>>(`/complaints/${complaintId}/resolve`, payload);
-  } catch (error) {
-    console.warn(`resolveComplaint(${complaintId}) fallback`, error);
-  }
+  await api.post<ApiResponse<void>>(`/quizzes/complaints/${complaintId}/resolve`, payload);
 }
 
 // ============================================================================
@@ -1055,77 +571,36 @@ export interface QuestionBankQueryParams {
 export async function searchQuestionBank(
   params: QuestionBankQueryParams = {}
 ): Promise<QuestionResponseDTO[]> {
-  try {
-    const { data } = await api.get<ApiResponse<PaginatedResponse<QuestionResponseDTO>>>(
-      '/questions',
-      {
-        params: {
-          search: params.search || '',
-          difficultyLevel: params.difficultyLevel,
-          conceptId: params.conceptId,
-          page: params.page ?? 1,
-          size: params.size ?? 20,
-          sort: params.sort || 'createdAt,desc',
-        },
-      }
-    );
-    if (data?.data?.items) {
-      return data.data.items.map((q: any) => {
-        const answers =
-          Array.isArray(q.answers) && q.answers.length > 0
-            ? q.answers
-            : [
-              q.optionA && { id: `${q.id}-a`, content: q.optionA, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'A' },
-              q.optionB && { id: `${q.id}-b`, content: q.optionB, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'B' },
-              q.optionC && { id: `${q.id}-c`, content: q.optionC, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'C' },
-              q.optionD && { id: `${q.id}-d`, content: q.optionD, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'D' },
-            ].filter(Boolean);
-
-        return {
-          ...q,
-          answers:
-            answers.length > 0
-              ? answers
-              : [
-                { id: `${q.id}-a`, content: 'Phương án A', isCorrect: true },
-                { id: `${q.id}-b`, content: 'Phương án B', isCorrect: false },
-                { id: `${q.id}-c`, content: 'Phương án C', isCorrect: false },
-                { id: `${q.id}-d`, content: 'Phương án D', isCorrect: false },
-              ],
-        };
-      });
-    }
-  } catch {
-    // Fallback
-  }
-  return MOCK_QUESTION_BANK;
+  const { data } = await api.get<ApiResponse<PaginatedResponse<QuestionResponseDTO>>>('/questions', {
+    params: {
+      search: params.search || '',
+      difficultyLevel: params.difficultyLevel,
+      conceptId: params.conceptId,
+      page: params.page ?? 1,
+      size: params.size ?? 20,
+      sort: params.sort || 'createdAt,desc',
+    },
+  });
+  return data.data.items.map(withAnswers);
 }
 
 export async function getQuestionById(id: string): Promise<QuestionResponseDTO> {
   const { data } = await api.get<ApiResponse<QuestionResponseDTO>>(`/questions/${id}`);
-  const q: any = data.data;
-  const answers =
-    Array.isArray(q.answers) && q.answers.length > 0
-      ? q.answers
-      : [
-        q.optionA && { id: `${q.id}-a`, content: q.optionA, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'A' },
-        q.optionB && { id: `${q.id}-b`, content: q.optionB, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'B' },
-        q.optionC && { id: `${q.id}-c`, content: q.optionC, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'C' },
-        q.optionD && { id: `${q.id}-d`, content: q.optionD, isCorrect: String(q.correctAnswer || '').toUpperCase() === 'D' },
-      ].filter(Boolean);
+  return withAnswers(data.data);
+}
 
-  return {
-    ...q,
-    answers:
-      answers.length > 0
-        ? answers
-        : [
-          { id: `${q.id}-a`, content: 'Phương án A', isCorrect: true },
-          { id: `${q.id}-b`, content: 'Phương án B', isCorrect: false },
-          { id: `${q.id}-c`, content: 'Phương án C', isCorrect: false },
-          { id: `${q.id}-d`, content: 'Phương án D', isCorrect: false },
-        ],
-  };
+/** Builds `answers` from the A–D columns; a question without options keeps an empty list. */
+function withAnswers(question: any): QuestionResponseDTO {
+  if (Array.isArray(question.answers) && question.answers.length > 0) return question;
+  const correct = String(question.correctAnswer || '').toUpperCase();
+  const answers = ['A', 'B', 'C', 'D']
+    .filter((letter) => question[`option${letter}`])
+    .map((letter) => ({
+      id: `${question.id}-${letter.toLowerCase()}`,
+      content: question[`option${letter}`],
+      isCorrect: correct === letter,
+    }));
+  return { ...question, answers };
 }
 
 export async function createQuestion(payload: QuestionRequestDTO): Promise<QuestionResponseDTO> {
@@ -1154,18 +629,11 @@ export async function getClassExams(
   classId: string,
   params: { courseId?: string; examType?: string; status?: string; page?: number; size?: number } = {}
 ): Promise<ExamResponseDTO[]> {
-  try {
-    const { data } = await api.get<ApiResponse<PaginatedResponse<ExamResponseDTO>>>(
-      `/classes/${classId}/exams`,
-      { params: { page: params.page ?? 0, size: params.size ?? 10, ...params } }
-    );
-    if (data?.data?.items) {
-      return data.data.items;
-    }
-  } catch {
-    // Fallback
-  }
-  return [];
+  const { data } = await api.get<ApiResponse<PaginatedResponse<ExamResponseDTO>>>(
+    `/classes/${classId}/exams`,
+    { params: { page: params.page ?? 0, size: params.size ?? 10, ...params } }
+  );
+  return data.data.items;
 }
 
 export async function publishExam(id: string): Promise<void> {
@@ -1180,36 +648,25 @@ export async function unpublishExam(id: string): Promise<void> {
  * Get summary stats for the top cards of TeacherExamManagementView
  */
 export async function getQuizStatsSummary(classId: string = 'cs-202'): Promise<QuizStatsSummary> {
-  try {
-    const quizzes = await getQuizzes({ classId });
-    if (quizzes.length > 0) {
-      const live = quizzes.filter((q) => q.status === 'live');
-      const completed = quizzes.filter((q) => q.status === 'completed');
-      const complaints = quizzes.reduce((sum, q) => sum + (q.complaintCount || 0), 0);
+  const quizzes = await getQuizzes({ classId });
+  const live = quizzes.filter((q) => q.status === 'live');
+  const completed = quizzes.filter((q) => q.status === 'completed');
+  const sum = (items: QuizItem[], pick: (q: QuizItem) => number | undefined) =>
+    items.reduce((total, q) => total + (pick(q) || 0), 0);
 
-      return {
-        totalCount: quizzes.length,
-        quizCount: quizzes.filter((q) => q.type === 'quiz').length,
-        examCount: quizzes.filter((q) => q.type === 'exam').length,
-        publishedCount: quizzes.filter((q) => q.status !== 'draft').length,
-        liveCount: live.length,
-        liveSubmittedStudents: live.reduce((acc, q) => acc + (q.submittedCount || 0), 0) || 54,
-        liveTotalStudents: live.reduce((acc, q) => acc + (q.totalStudents || 0), 0) || 60,
-        avgScore: completed.length
-          ? Number(
-            (
-              completed.reduce((acc, q) => acc + (q.avgScore || 0), 0) / completed.length
-            ).toFixed(2)
-          )
-          : 7.82,
-        avgScoreDiff: 0.4,
-        ploPassRate: 84.5,
-        complaintsCount: complaints || 3,
-        complaintsUrgentCount: 1,
-      };
-    }
-  } catch {
-    // Fallback
-  }
-  return MOCK_QUIZ_STATS;
+  return {
+    totalCount: quizzes.length,
+    quizCount: quizzes.filter((q) => q.type === 'quiz').length,
+    examCount: quizzes.filter((q) => q.type === 'exam').length,
+    publishedCount: quizzes.filter((q) => q.status !== 'draft').length,
+    liveCount: live.length,
+    liveSubmittedStudents: sum(live, (q) => q.submittedCount),
+    liveTotalStudents: sum(live, (q) => q.totalStudents),
+    avgScore: completed.length ? Number((sum(completed, (q) => q.avgScore) / completed.length).toFixed(2)) : 0,
+    // The list API carries none of the following, so they are zero rather than invented.
+    avgScoreDiff: 0,
+    ploPassRate: 0,
+    complaintsCount: sum(quizzes, (q) => q.complaintCount),
+    complaintsUrgentCount: 0,
+  };
 }

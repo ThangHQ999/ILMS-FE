@@ -38,7 +38,7 @@ export default function ProctoringPage() {
   const userFullName =
     user?.firstName || user?.lastName
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
-      : 'TS. Lê Hoàng Nam';
+      : '';
 
   return <TeacherLiveProctoringView userFullName={userFullName} />;
 }

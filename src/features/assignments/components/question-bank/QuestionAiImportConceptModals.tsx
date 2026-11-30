@@ -54,9 +54,9 @@ export function AiGenerateQuestionsModal({
 
   if (!isOpen) return null;
 
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
     if (prompt.trim().length < 3) return;
-    const res = await generateMutation.mutateAsync({
+    generateMutation.mutate({
       prompt: prompt.trim(),
       questionType,
       difficultyLevel,
@@ -66,8 +66,7 @@ export function AiGenerateQuestionsModal({
       classId: defaultClassId && defaultClassId !== 'ALL' ? defaultClassId : '',
       // The generation request takes canonical codes; saved questions send `concepts`.
       conceptIds: selectedConcepts.map((item) => item.conceptId),
-    });
-    setDrafts(res);
+    }, { onSuccess: setDrafts });
   };
 
   const handleSaveAll = async () => {

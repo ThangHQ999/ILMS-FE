@@ -126,14 +126,14 @@ export function TimetableHeaderControls({
           </button>
 
           {/* Swap Room / Make-up request */}
-          <button
+          {/* <button
             type="button"
             onClick={onOpenSwapRoomModal}
             className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B57D0] text-white dark:bg-[#A8C7FA] dark:text-[#062E6F] hover:opacity-90 text-xs font-semibold transition-opacity border-none cursor-pointer whitespace-nowrap font-sans"
           >
             <span className="material-symbols-outlined text-[17px]">event_repeat</span>
             <span>{t('swapRoomBtn')}</span>
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -147,11 +147,10 @@ export function TimetableHeaderControls({
                 key={tab.type}
                 type="button"
                 onClick={() => onFilterChange(tab.type)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all border-none cursor-pointer font-sans whitespace-nowrap ${
-                  isActive
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all border-none cursor-pointer font-sans whitespace-nowrap ${isActive
                     ? 'bg-[#0B57D0] text-white dark:bg-[#A8C7FA] dark:text-[#062E6F] shadow-sm'
                     : 'bg-gray-100 dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] hover:opacity-80'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>

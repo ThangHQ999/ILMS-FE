@@ -310,7 +310,10 @@ export async function generateQuestionsAi(
   if (payload.classId && payload.classId !== 'ALL') body.classId = payload.classId;
   if (payload.conceptIds.length > 0) body.conceptIds = payload.conceptIds;
 
-  const { data } = await api.post<ApiResponse<unknown>>('/questions/generate-ai', body);
+  // Longer than the backend's own limit for the model, so its error reaches the user.
+  const { data } = await api.post<ApiResponse<unknown>>('/questions/generate-ai', body, {
+    timeout: 90_000,
+  });
   return extractArray(data?.data ?? data)
     .map(normalizeQuestion)
     .filter((item): item is BankQuestionItem => item !== null);

@@ -301,35 +301,8 @@ export function AiExamBlueprintStudioModal({
         onClose();
       }, 800);
     } catch (err) {
-      console.warn('AI Exam Generation API Fallback:', err);
-      // Fallback local generator for 4 shuffled codes
-      const examCodes = ['101', '102', '103', '104'];
-      examCodes.forEach((codeSuffix) => {
-        saveLocalQuiz({
-          id: `quiz-ai-${Date.now()}-${codeSuffix}`,
-          code: `DE-${activeClass.code || 'EXAM'}-${codeSuffix}`,
-          className: `Lớp: ${activeClass.label || activeClass.code}`,
-          classId: selectedClassId,
-          title: `Đề thi ${activeClass.title || activeClass.code} — Mã đề ${codeSuffix} (Hoán vị AI)`,
-          type: 'exam',
-          status: 'upcoming',
-          badgeLabel: `Mã đề ${codeSuffix} • Hoán vị 100%`,
-          badgeType: 'blue',
-          durationMinutes,
-          questionCount,
-          attemptsInfo: '1 lần duy nhất',
-          securityInfo: antiCheatEnabled ? 'Giám sát Tab & IP + Safe Browser' : 'Tiêu chuẩn',
-          submittedCount: 0,
-          totalStudents: 60,
-          startTime: new Date().toISOString(),
-          endTime: new Date(Date.now() + 3 * 86400000).toISOString(),
-        });
-      });
-
-      showToast(`Đã sinh thành công bộ 4 mã đề thi cho lớp ${activeClass.code}!`);
-      setTimeout(() => {
-        onClose();
-      }, 800);
+      // Nothing was generated, so nothing is saved and the modal stays open.
+      showToast(err instanceof Error ? err.message : 'AI chưa thể tạo đề lúc này.');
     }
   };
 

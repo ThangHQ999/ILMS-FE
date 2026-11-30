@@ -1331,6 +1331,12 @@
     "quickPrompt3": "📐 Tóm tắt định lý cân bằng cây"
   },
   "aiTutor": {
+    "classPrefix": "Lớp: {name}",
+    "chooseClass": "Chọn lớp học",
+    "loadingClasses": "Đang tải lớp học",
+    "noClass": "Chưa tham gia lớp nào",
+    "classesError": "Không tải được lớp",
+    "retryClasses": "Thử tải lại",
     "streamStages": {
       "understanding_request": "Đang xác định nội dung bạn muốn tìm hiểu…",
       "retrieving_materials": "Đang tìm học liệu liên quan…",
@@ -4455,6 +4461,43 @@
       "uploadAttachmentError": "Không thể tải tệp lên.",
       "uploadGroupAvatarError": "Không thể đổi ảnh nhóm.",
       "uploadNewGroupAvatarError": "Không thể tải ảnh nhóm lên."
+    }
+  },
+  "proctoring": {
+    "title": "Giám sát phòng thi",
+    "subtitle": "Theo dõi lượt làm bài quiz của lớp bạn dạy, tự cập nhật mỗi 10 giây.",
+    "unsupported": "Chưa hỗ trợ giám sát camera, phát hiện chuyển tab, địa chỉ IP, khóa trình duyệt và phát thông báo phòng thi. Bảng này chỉ hiển thị lượt làm bài đã được ghi nhận; đề thi (exam) chưa nằm trong bảng.",
+    "classLabel": "Lớp học",
+    "quizLabel": "Bài quiz",
+    "refresh": "Cập nhật",
+    "loading": "Đang tải",
+    "error": "Không tải được dữ liệu. Bấm Cập nhật để thử lại.",
+    "noClass": "Bạn chưa phụ trách lớp nào.",
+    "noQuiz": "Lớp này chưa có quiz đã công bố.",
+    "noAttempt": "Chưa có sinh viên nào làm bài này.",
+    "truncated": "Đang hiển thị {shown} trên {total} lượt làm; các số theo trạng thái chỉ tính phần đang hiển thị.",
+    "updated": "Cập nhật lúc {time}",
+    "minutes": "{count} phút",
+    "summary": {
+      "total": "Tổng lượt làm",
+      "inProgress": "Đang làm",
+      "submitted": "Đã nộp",
+      "expired": "Hết giờ chưa nộp"
+    },
+    "columns": {
+      "student": "Sinh viên",
+      "attempt": "Lần",
+      "status": "Trạng thái",
+      "started": "Bắt đầu",
+      "submittedAt": "Nộp lúc",
+      "timeLeft": "Còn lại",
+      "score": "Điểm"
+    },
+    "status": {
+      "IN_PROGRESS": "Đang làm",
+      "SUBMITTED": "Đã nộp",
+      "EXPIRED": "Hết giờ",
+      "WAITING_FOR_RESULTS": "Chờ công bố"
     }
   },
   "mastery": {

@@ -1,4 +1,4 @@
-import { ChatSession, CourseSubject, SuggestionTopic } from './types';
+import { ChatSession, SuggestionTopic } from './types';
 
 export const AI_TUTOR_STORAGE_KEYS = {
   ACTIVE_SESSION_ID: 'ilms_ai_tutor_active_session',
@@ -20,27 +20,6 @@ export const socraticKeys = {
     [...socraticKeys.all, 'sessions', params] as const,
   detail: (sessionId: string) => [...socraticKeys.all, 'session', sessionId] as const,
 };
-
-export const DEFAULT_SUBJECTS: CourseSubject[] = [
-  {
-    id: 'dsa',
-    name: 'Cấu trúc dữ liệu & Thuật toán',
-    code: 'CS-201',
-    plo: 'PLO 04: Giải thuật tối ưu',
-  },
-  {
-    id: 'icpc',
-    name: 'Luyện thi Thuật toán ICPC',
-    code: 'CS-305',
-    plo: 'PLO 05: Thuật toán nâng cao',
-  },
-  {
-    id: 'oop',
-    name: 'Lập trình hướng đối tượng C++',
-    code: 'CS-102',
-    plo: 'PLO 02: Kỹ thuật lập trình',
-  },
-];
 
 export const SUGGESTION_TOPICS: SuggestionTopic[] = [
   {
