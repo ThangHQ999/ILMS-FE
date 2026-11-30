@@ -60,7 +60,7 @@ export function useWeeklyTimetable() {
     refetchOnWindowFocus: false,
   });
 
-  const rawTimetable = timetableQuery.data;
+  const rawTimetable = timetableQuery.isError ? undefined : timetableQuery.data;
 
   // Mutation to create a new session
   const createSessionMutation = useMutation({
@@ -127,15 +127,10 @@ export function useWeeklyTimetable() {
         weekNumber: currentWeek,
         startDate: '',
         endDate: '',
-        semesterName: 'Học kỳ 1 (2026-2027)',
-        facultyName: 'Khoa Công nghệ Thông tin',
         kpis: {
           totalSessions: 0,
           totalPeriods: 0,
           labSessions: 0,
-          peakDay: 'Thứ 2',
-          peakConsecutive: 0,
-          syncTimeText: 'Đang tải...',
         },
         days: [],
       };
@@ -158,6 +153,8 @@ export function useWeeklyTimetable() {
     timetableData,
     isLoading: timetableQuery.isLoading,
     isFetching: timetableQuery.isFetching,
+    isError: timetableQuery.isError,
+    error: timetableQuery.error,
     refetch: timetableQuery.refetch,
     selectedSession,
     isDetailModalOpen,

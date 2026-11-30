@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorState } from '@/components/shared';
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useConfirm } from '@/components/shared';
@@ -23,7 +24,7 @@ export function ManageStorageFilesModal({
   const [fileType, setFileType] = useState('ALL');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { data: files = [], isLoading } = useStorageFiles(
+  const { data: files = [], isLoading, isError, error, refetch } = useStorageFiles(
     {
       search: search || undefined,
       fileType: fileType !== 'ALL' ? fileType : undefined,
@@ -165,6 +166,8 @@ export function ManageStorageFilesModal({
             <div className="p-12 flex items-center justify-center">
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#0B57D0] dark:border-[#A8C7FA] border-t-transparent" />
             </div>
+          ) : isError ? (
+            <ErrorState error={error} onRetry={() => void refetch()} />
           ) : files.length === 0 ? (
             <div className="p-10 text-center flex flex-col items-center justify-center gap-2">
               <span className="material-symbols-outlined text-slate-400 text-[36px]">

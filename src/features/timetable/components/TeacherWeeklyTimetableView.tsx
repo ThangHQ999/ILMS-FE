@@ -3,6 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { ErrorState } from '@/components/shared';
 import { useUserRole } from '@/hooks/useUserRole';
 import { useClasses } from '@/features/classes/hooks/useClasses';
 import { useWeeklyTimetable } from '../hooks/useWeeklyTimetable';
@@ -11,7 +12,6 @@ import { TimetableHeaderControls } from './TimetableHeaderControls';
 import { TimetableGridMatrix } from './TimetableGridMatrix';
 import { TimetableClassStudentsModal } from './TimetableClassStudentsModal';
 import { TimetableSwapRoomModal } from './TimetableSwapRoomModal';
-import { TimetableExportModal } from './TimetableExportModal';
 import { TimetableCreateSessionModal } from './TimetableCreateSessionModal';
 
 interface TeacherWeeklyTimetableViewProps {
@@ -20,7 +20,7 @@ interface TeacherWeeklyTimetableViewProps {
 }
 
 export function TeacherWeeklyTimetableView({
-  userFullName = 'TS. Nguyễn Văn An',
+  userFullName = '',
   onBack,
 }: TeacherWeeklyTimetableViewProps) {
   const router = useRouter();
@@ -37,13 +37,14 @@ export function TeacherWeeklyTimetableView({
     timetableData,
     isLoading,
     isFetching,
+    isError,
+    error,
+    refetch,
     selectedSession,
     isDetailModalOpen,
     isSwapRoomModalOpen,
-    isExportModalOpen,
     isCreateModalOpen,
     setIsSwapRoomModalOpen,
-    setIsExportModalOpen,
     setIsCreateModalOpen,
     createSessionMutation,
     openSessionDetail,
@@ -62,19 +63,6 @@ export function TeacherWeeklyTimetableView({
     }
   };
 
-  const handleExport = (format: 'ics' | 'pdf') => {
-    showToast(t('exportModal.exportingToast'));
-    setTimeout(() => {
-      const fileName = `thoi-khoa-bieu-tuan-${currentWeek}.${format}`;
-      const dummyContent = format === 'ics' ? 'BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR' : 'PDF';
-      const blob = new Blob([dummyContent], { type: format === 'ics' ? 'text/calendar' : 'application/pdf' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = fileName;
-      link.click();
-    }, 400);
-  };
-
   return (
     <div className="flex flex-col w-full max-w-7xl mx-auto font-sans antialiased text-gray-900 dark:text-[#E3E3E3] transition-colors duration-200">
       {/* 1. Top Navigation & Context Bar */}
@@ -90,10 +78,6 @@ export function TeacherWeeklyTimetableView({
               {t('backToOverview')}
             </span>
           </button>
-          <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-200 dark:bg-[#282A2C] text-gray-700 dark:text-[#C4C7C5] text-xs font-medium font-sans">
-            <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span>{t('termPill')}</span>
-          </div>
         </div>
 
         <div className="flex items-center gap-3">
@@ -114,7 +98,6 @@ export function TeacherWeeklyTimetableView({
         onFilterChange={setFilterType}
         onNavigateWeek={navigateWeek}
         onGoToCurrentWeek={goToCurrentWeek}
-        onOpenExportModal={() => setIsExportModalOpen(true)}
         onOpenSwapRoomModal={() => setIsSwapRoomModalOpen(true)}
         onOpenCreateModal={() => setIsCreateModalOpen(true)}
         selectedClassId={selectedClassId}
@@ -125,10 +108,18 @@ export function TeacherWeeklyTimetableView({
 
       {/* 3. 2D Academic Schedule Grid Matrix (Time/Shifts on Y-axis, Days on X-axis) */}
       <div className={`transition-opacity duration-200 ${isFetching && !isLoading ? 'opacity-70' : 'opacity-100'}`}>
-        <TimetableGridMatrix
-          days={timetableData.days}
-          onSelectSession={openSessionDetail}
-        />
+        {isError ? (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        ) : (
+          <>
+            {!isLoading && timetableData.kpis.totalSessions === 0 && (
+              <p role="status" className="mb-3 rounded-2xl bg-white dark:bg-[#1E1F20] p-4 text-center text-sm">
+                {t('emptyWeek')}
+              </p>
+            )}
+            <TimetableGridMatrix days={timetableData.days} onSelectSession={openSessionDetail} />
+          </>
+        )}
       </div>
 
       {/* 4. Class Students Roster Modal (Shown when clicking any class block) */}
@@ -144,13 +135,6 @@ export function TeacherWeeklyTimetableView({
         sessions={timetableData.days.flatMap((d) => d.sessions)}
         onClose={() => setIsSwapRoomModalOpen(false)}
         onSubmitSuccess={(msg) => showToast(msg)}
-      />
-
-      {/* 6. Export Schedule Modal */}
-      <TimetableExportModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-        onExport={handleExport}
       />
 
       {/* 7. Create Lesson Session Modal (Teachers only) */}

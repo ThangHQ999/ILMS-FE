@@ -34,8 +34,6 @@ export interface WeeklyTimetableData {
   weekNumber: number;
   startDate: string;
   endDate: string;
-  semesterName: string;
-  facultyName: string;
   kpis: TimetableKpis;
   days: DaySchedule[];
 }

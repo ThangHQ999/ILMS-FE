@@ -925,16 +925,11 @@ export function ClassMembersTab({
         isOpen={!!selectedStudentForProfile}
         onClose={() => setSelectedStudentForProfile(null)}
         student={selectedStudentForProfile}
+        classId={classInfo?.id}
         classCode={classCode}
+        canManage={canManageMembers}
         onSendMessage={handleOpenDirectChat}
-        onUnenroll={(s) => {
-          if (onRejectMember) onRejectMember(s);
-          notify(`Đã xử lý rút học viên ${s.name} khỏi lớp ${classCode}.`);
-        }}
-        onSaveNote={(sId, note) =>
-          notify(`Đã lưu ghi chú học vụ cho sinh viên ID ${sId}`)
-        }
-        onToast={notify}
+        onUnenroll={onRejectMember}
       />
     </>
   );

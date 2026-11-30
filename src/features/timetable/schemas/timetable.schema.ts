@@ -26,9 +26,6 @@ export const timetableKpisSchema = z.object({
   totalSessions: z.number().int(),
   totalPeriods: z.number().int(),
   labSessions: z.number().int(),
-  peakDay: z.string(),
-  peakConsecutive: z.number().int(),
-  syncTimeText: z.string(),
 });
 
 export const swapRoomRequestSchema = z.object({

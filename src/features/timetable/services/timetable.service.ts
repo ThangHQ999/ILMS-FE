@@ -8,12 +8,6 @@ import {
   RawLessonSessionResponse,
   CreateLessonSessionRequest,
 } from '../types';
-import {
-  EVEN_WEEK_SESSIONS_TEMPLATE,
-  ODD_WEEK_SESSIONS_TEMPLATE,
-} from '../constants';
-
-const SESSIONS_STORAGE_KEY = 'ilms_timetable_sessions_cache_v1';
 
 function padZero(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
@@ -127,7 +121,7 @@ export function mapRawSessionToTimetableSession(
     roomName: room,
     roomShort: roomShort || room,
     note: raw.note || undefined,
-    studentsCount: raw.studentsCount ?? raw.totalStudents ?? 45,
+    studentsCount: raw.studentsCount ?? raw.totalStudents ?? 0,
     status,
     sessionType,
     tag: raw.note?.includes('Kiểm tra') ? 'Kiểm tra' : undefined,
@@ -137,6 +131,14 @@ export function mapRawSessionToTimetableSession(
     startShift,
     endShift,
   };
+}
+
+type SessionsBody = ApiResponse<RawLessonSessionResponse[]> | RawLessonSessionResponse[];
+
+function readSessions(body: SessionsBody): RawLessonSessionResponse[] {
+  const items = Array.isArray(body) ? body : body?.data;
+  if (!Array.isArray(items)) throw new Error('Invalid timetable response');
+  return items;
 }
 
 /**
@@ -149,17 +151,8 @@ export async function fetchMyTimetable(params?: {
   classId?: string;
   courseId?: string;
 }): Promise<RawLessonSessionResponse[]> {
-  try {
-    const { data: res } = await api.get<ApiResponse<RawLessonSessionResponse[]> | RawLessonSessionResponse[]>(
-      '/users/me/timetable',
-      { params }
-    );
-    if (Array.isArray(res)) return res;
-    if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-  } catch (err) {
-    console.warn('API /users/me/timetable unavailable, fallback to local/cached data:', err);
-  }
-  return [];
+  const { data } = await api.get<SessionsBody>('/users/me/timetable', { params });
+  return readSessions(data);
 }
 
 /**
@@ -170,27 +163,8 @@ export async function fetchClassLessonSessions(
   classId: string,
   params?: { startDate?: string; endDate?: string; courseId?: string }
 ): Promise<RawLessonSessionResponse[]> {
-  try {
-    const { data: res } = await api.get<ApiResponse<RawLessonSessionResponse[]> | RawLessonSessionResponse[]>(
-      `/classes/${classId}/lesson-sessions`,
-      { params }
-    );
-    if (Array.isArray(res)) return res;
-    if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-  } catch {
-    // Try alias endpoint if hyphenated endpoint fails
-    try {
-      const { data: res } = await api.get<ApiResponse<RawLessonSessionResponse[]> | RawLessonSessionResponse[]>(
-        `/classes/${classId}/lessonSessions`,
-        { params }
-      );
-      if (Array.isArray(res)) return res;
-      if (res && 'data' in res && Array.isArray(res.data)) return res.data;
-    } catch {
-      // ignore
-    }
-  }
-  return [];
+  const { data } = await api.get<SessionsBody>(`/classes/${classId}/lesson-sessions`, { params });
+  return readSessions(data);
 }
 
 /**
@@ -201,102 +175,31 @@ export async function createLessonSession(
   classId: string,
   payload: CreateLessonSessionRequest
 ): Promise<RawLessonSessionResponse> {
-  try {
-    const { data: res } = await api.post<ApiResponse<RawLessonSessionResponse> | RawLessonSessionResponse>(
-      `/classes/${classId}/lesson-sessions`,
-      payload
-    );
-    const rawData =
-      res && typeof res === 'object' && 'data' in res && res.data
-        ? (res as ApiResponse<RawLessonSessionResponse>).data
-        : (res as RawLessonSessionResponse);
-
-    const fallbackItem: RawLessonSessionResponse = {
-      id: `sess-${Date.now()}`,
-      classId,
-      sessionDate: payload.sessionDate,
-      startShift: payload.startShift,
-      endShift: payload.endShift,
-      startTime: payload.startTime,
-      endTime: payload.endTime,
-      roomId: payload.roomId,
-      roomName: payload.roomName,
-      note: payload.note,
-    };
-    const item: RawLessonSessionResponse = Object.assign({}, fallbackItem, rawData);
-    saveLocalSession(item);
-    return item;
-  } catch (err: unknown) {
-    // Try alias endpoint
-    try {
-      const { data: res } = await api.post<ApiResponse<RawLessonSessionResponse> | RawLessonSessionResponse>(
-        `/classes/${classId}/lessonSessions`,
-        payload
-      );
-      const rawData =
-        res && typeof res === 'object' && 'data' in res && res.data
-          ? (res as ApiResponse<RawLessonSessionResponse>).data
-          : (res as RawLessonSessionResponse);
-
-      const fallbackItem: RawLessonSessionResponse = {
-        id: `sess-${Date.now()}`,
-        classId,
-        sessionDate: payload.sessionDate,
-        startShift: payload.startShift,
-        endShift: payload.endShift,
-        startTime: payload.startTime,
-        endTime: payload.endTime,
-        roomId: payload.roomId,
-        roomName: payload.roomName,
-        note: payload.note,
-      };
-      const item: RawLessonSessionResponse = Object.assign({}, fallbackItem, rawData);
-      saveLocalSession(item);
-      return item;
-    } catch (innerErr: unknown) {
-      // Check 409 conflict
-      const anyErr = innerErr as { response?: { status?: number; data?: { error?: string; message?: string } } };
-      if (anyErr?.response?.status === 409 || anyErr?.response?.data?.error === 'ROOM_SCHEDULE_CONFLICT') {
-        throw new Error(
-          anyErr.response.data?.message ||
-            'Trùng lịch phòng học vào thời gian đã chọn! Vui lòng chọn phòng hoặc khung giờ khác.'
-        );
-      }
-      throw innerErr;
-    }
-  }
+  // A conflict or any other refusal reaches the caller with the server's own message.
+  const { data } = await api.post<ApiResponse<RawLessonSessionResponse>>(
+    `/classes/${classId}/lesson-sessions`,
+    payload
+  );
+  return data.data;
 }
 
-function getLocalStoredSessions(): RawLessonSessionResponse[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalSession(session: RawLessonSessionResponse) {
-  if (typeof window === 'undefined') return;
-  try {
-    const list = getLocalStoredSessions();
-    localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify([session, ...list]));
-  } catch {
-    // ignore
-  }
+/** Rooms that actually exist; the server rejects any other room id. */
+export async function getTimetableRooms(): Promise<{ id: string; name: string }[]> {
+  const { data } = await api.get<ApiResponse<Array<Record<string, unknown>>>>('/rooms');
+  return data.data.flatMap((room) => {
+    const id = String(room.id ?? room.roomId ?? '');
+    return id ? [{ id, name: String(room.name ?? room.roomName ?? id) }] : [];
+  });
 }
 
 /**
  * Fetch and construct WeeklyTimetableData for a given week and optional filters.
  */
 export async function getWeeklyTimetable(
-  weekNumber = 9,
+  weekNumber: number,
   filters?: { classId?: string; courseId?: string }
 ): Promise<WeeklyTimetableData> {
   const weekStartDate = getWeekStartDate(weekNumber);
-  const isEven = weekNumber % 2 === 0;
-
   const daysInfo = [
     { dayOfWeek: 1, dayNameKey: 'monday' },
     { dayOfWeek: 2, dayNameKey: 'tuesday' },
@@ -345,41 +248,10 @@ export async function getWeeklyTimetable(
     });
   }
 
-  // Combine with locally saved created sessions
-  const localCreated = getLocalStoredSessions().filter((s) => {
-    if (s.sessionDate < startDateIso || s.sessionDate > endDateIso) return false;
-    if (filters?.classId && s.classId !== filters.classId) return false;
-    return true;
-  });
+  const mappedSessions: TimetableSession[] = rawApiSessions.map((raw, idx) =>
+    mapRawSessionToTimetableSession(raw, (idx % 6) + 1)
+  );
 
-  const existingIds = new Set(rawApiSessions.map((s) => s.lessonSessionId || s.id));
-  const mergedRaw = [
-    ...rawApiSessions,
-    ...localCreated.filter((s) => !existingIds.has(s.lessonSessionId || s.id)),
-  ];
-
-  let mappedSessions: TimetableSession[] = [];
-
-  if (mergedRaw.length > 0) {
-    mappedSessions = mergedRaw.map((raw, idx) =>
-      mapRawSessionToTimetableSession(raw, (idx % 6) + 1)
-    );
-  } else {
-    // If backend returns empty (e.g. no schedule in DB for this range yet),
-    // use academic template with synchronous dates to maintain full UX experience
-    const templates = isEven ? EVEN_WEEK_SESSIONS_TEMPLATE : ODD_WEEK_SESSIONS_TEMPLATE;
-    mappedSessions = templates.map((tpl, idx) => {
-      const matchedDay = dayDates.find((d) => d.dayOfWeek === tpl.dayOfWeek);
-      const sessionDate = matchedDay ? matchedDay.fullDate : formatDateIso(weekStartDate);
-      return {
-        ...tpl,
-        lessonSessionId: `SES-W${weekNumber}-${tpl.classId}-${tpl.startShift}-${idx}`,
-        sessionDate,
-      };
-    });
-  }
-
-  // Distribute sessions into 7 days
   const days: DaySchedule[] = dayDates.map((day) => ({
     dayOfWeek: day.dayOfWeek,
     dayNameKey: day.dayNameKey,
@@ -405,15 +277,10 @@ export async function getWeeklyTimetable(
     weekNumber,
     startDate: startDateSlash,
     endDate: endDateSlash,
-    semesterName: `Học kỳ 1 (${weekStartDate.getFullYear()}-${weekStartDate.getFullYear() + 1})`,
-    facultyName: 'Khoa Công nghệ Thông tin',
     kpis: {
       totalSessions,
       totalPeriods,
       labSessions,
-      peakDay: isEven ? 'Thứ 5' : 'Thứ 4',
-      peakConsecutive: isEven ? 4 : 3,
-      syncTimeText: 'Vừa đồng bộ từ hệ thống đào tạo',
     },
     days,
   };

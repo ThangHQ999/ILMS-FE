@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorState } from '@/components/shared';
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useStorageSummary, useStorageBreakdown, useStorageFiles } from '../../hooks/useStorage';
@@ -14,10 +15,14 @@ export function CloudStorageCard({ onSuccessToast }: CloudStorageCardProps) {
   const t = useTranslations('settings');
   const [isManageOpen, setIsManageOpen] = useState(false);
 
-  const { data: summary, isLoading: isLoadingSummary } = useStorageSummary();
+  const { data: summary, isLoading: isLoadingSummary, isError, error, refetch } = useStorageSummary();
   const { data: breakdown, isLoading: isLoadingBreakdown } = useStorageBreakdown();
   const { data: mySub } = useMySubscription();
   const { data: filesData = [] } = useStorageFiles();
+
+  if (isError) {
+    return <ErrorState error={error} onRetry={() => void refetch()} />;
+  }
 
   if (isLoadingSummary || !summary) {
     return (

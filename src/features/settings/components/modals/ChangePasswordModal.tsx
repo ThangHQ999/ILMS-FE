@@ -46,8 +46,9 @@ export function ChangePasswordModal({
       await changeUserPassword({ currentPassword, newPassword, confirmPassword });
       onSuccess();
       onClose();
-    } catch {
-      setError(t('errPasswordChangeFailed'));
+    } catch (failure) {
+      // The server says why, for example that the current password is wrong.
+      setError(failure instanceof Error && failure.message ? failure.message : t('errPasswordChangeFailed'));
     } finally {
       setIsSubmitting(false);
     }

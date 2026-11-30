@@ -50,19 +50,12 @@ function formatTeacherDueDate(dueDate?: string | null): string {
   return `${hours}:${minutes} – ${day}/${month}/${year}`;
 }
 
-function formatCreatedDate(createdDate?: string | null, fallbackIndex = 0): string {
-  if (createdDate) {
-    const d = new Date(createdDate);
-    if (!isNaN(d.getTime())) {
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const year = d.getFullYear();
-      return `${day}/${month}/${year}`;
-    }
-  }
-  // Mẫu ngày mặc định cho demo data khớp Stitch
-  const mockDates = ['01/11/2024', '20/10/2024', '25/10/2024', '27/10/2024', '30/10/2024'];
-  return mockDates[fallbackIndex % mockDates.length];
+/** Returns nothing when the server sent no usable date. */
+function formatCreatedDate(createdDate?: string | null): string | null {
+  if (!createdDate) return null;
+  const d = new Date(createdDate);
+  if (isNaN(d.getTime())) return null;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
 function getAssignmentVisuals(item: AssignmentItem, index: number) {
@@ -70,7 +63,6 @@ function getAssignmentVisuals(item: AssignmentItem, index: number) {
   if (title.includes('chuẩn hóa') || title.includes('tuần 6')) {
     return {
       icon: 'terminal',
-      courseCode: 'HỌC PHẦN CS-202',
       colorBg: 'bg-blue-50 dark:bg-blue-950/60',
       colorText: 'text-blue-600 dark:text-blue-400',
     };
@@ -78,7 +70,6 @@ function getAssignmentVisuals(item: AssignmentItem, index: number) {
   if (title.includes('lược đồ') || title.includes('erd') || title.includes('tuần 7')) {
     return {
       icon: 'schema',
-      courseCode: 'HỌC PHẦN CS-202',
       colorBg: 'bg-indigo-50 dark:bg-indigo-950/60',
       colorText: 'text-indigo-600 dark:text-indigo-400',
     };
@@ -86,7 +77,6 @@ function getAssignmentVisuals(item: AssignmentItem, index: number) {
   if (title.includes('sql') || title.includes('truy vấn')) {
     return {
       icon: 'database',
-      courseCode: 'HỌC PHẦN CS-202',
       colorBg: 'bg-purple-50 dark:bg-purple-950/60',
       colorText: 'text-purple-600 dark:text-purple-400',
     };
@@ -94,7 +84,6 @@ function getAssignmentVisuals(item: AssignmentItem, index: number) {
   if (title.includes('bcnf') || title.includes('phụ thuộc hàm') || title.includes('tuần 8')) {
     return {
       icon: 'account_tree',
-      courseCode: 'HỌC PHẦN CS-202',
       colorBg: 'bg-sky-50 dark:bg-sky-950/60',
       colorText: 'text-sky-600 dark:text-sky-400',
     };
@@ -102,7 +91,6 @@ function getAssignmentVisuals(item: AssignmentItem, index: number) {
   if (item.type === 'QUIZ' || title.includes('trắc nghiệm') || title.includes('quiz')) {
     return {
       icon: 'quiz',
-      courseCode: 'HỌC PHẦN CS-202',
       colorBg: 'bg-slate-800 dark:bg-slate-700',
       colorText: 'text-white',
     };
@@ -110,9 +98,9 @@ function getAssignmentVisuals(item: AssignmentItem, index: number) {
 
   // Fallback palette cycling
   const palettes = [
-    { icon: 'assignment', courseCode: 'HỌC PHẦN CS-202', colorBg: 'bg-blue-50 dark:bg-blue-950/60', colorText: 'text-blue-600 dark:text-blue-400' },
-    { icon: 'terminal', courseCode: 'HỌC PHẦN CS-202', colorBg: 'bg-indigo-50 dark:bg-indigo-950/60', colorText: 'text-indigo-600 dark:text-indigo-400' },
-    { icon: 'code', courseCode: 'HỌC PHẦN CS-202', colorBg: 'bg-purple-50 dark:bg-purple-950/60', colorText: 'text-purple-600 dark:text-purple-400' },
+    { icon: 'assignment', colorBg: 'bg-blue-50 dark:bg-blue-950/60', colorText: 'text-blue-600 dark:text-blue-400' },
+    { icon: 'terminal', colorBg: 'bg-indigo-50 dark:bg-indigo-950/60', colorText: 'text-indigo-600 dark:text-indigo-400' },
+    { icon: 'code', colorBg: 'bg-purple-50 dark:bg-purple-950/60', colorText: 'text-purple-600 dark:text-purple-400' },
   ];
   return palettes[index % palettes.length];
 }
@@ -727,12 +715,11 @@ export function TeacherAssignmentsTableView({
                     }
                     subtitle={
                       <div className="flex items-center flex-wrap gap-x-2 mt-1">
-                        <span className="text-xs font-bold tracking-wider uppercase text-blue-300">
-                          {getAssignmentVisuals(featuredItem, 0).courseCode}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          • {t('featured.createdPrefix')} {formatCreatedDate(featuredItem.createdAt, 0)}
-                        </span>
+                        {formatCreatedDate(featuredItem.createdAt) && (
+                          <span className="text-[11px] text-slate-400">
+                            • {t('featured.createdPrefix')} {formatCreatedDate(featuredItem.createdAt)}
+                          </span>
+                        )}
                       </div>
                     }
                     badges={
@@ -984,12 +971,11 @@ export function TeacherAssignmentsTableView({
                           }
                           subtitle={
                             <div className="flex items-center flex-wrap gap-x-2 mt-1">
-                              <span className="text-xs font-bold tracking-wider uppercase text-slate-600 dark:text-slate-300">
-                                {visuals.courseCode}
-                              </span>
-                              <span className="text-[11px] text-slate-400">
-                                • {t('card.createdPrefix')} {formatCreatedDate(item.createdAt, cardIndex)}
-                              </span>
+                              {formatCreatedDate(item.createdAt) && (
+                                <span className="text-[11px] text-slate-400">
+                                  • {t('card.createdPrefix')} {formatCreatedDate(item.createdAt)}
+                                </span>
+                              )}
                             </div>
                           }
                           badges={

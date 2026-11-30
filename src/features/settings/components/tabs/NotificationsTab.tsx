@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorState } from '@/components/shared';
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -13,23 +14,14 @@ interface NotificationsTabProps {
 
 export function NotificationsTab({ onSuccessToast }: NotificationsTabProps) {
   const t = useTranslations('settings');
-  const { data: settings, isLoading } = useNotificationSettings();
+  const { data: settings, isLoading, isError, error, refetch } = useNotificationSettings();
   const updateMutation = useUpdateNotificationSettings(onSuccessToast);
 
-  const channels = settings?.channels ?? {
-    push: true,
-    email: true,
-    sms: false,
-  };
+  if (isError && !settings) {
+    return <ErrorState error={error} onRetry={() => void refetch()} />;
+  }
 
-  const categories = settings?.categories ?? {
-    tutorAndAiMessages: true,
-    deadlineReminders: true,
-    streaksAndRankings: true,
-    webinarsAndPromotions: false,
-  };
-
-  if (isLoading && !settings) {
+  if (isLoading || !settings) {
     return (
       <div className="p-8 flex items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-secondary border-t-transparent" />
@@ -37,8 +29,11 @@ export function NotificationsTab({ onSuccessToast }: NotificationsTabProps) {
     );
   }
 
+  const { channels, categories } = settings;
+
   const toggleChannel = (channelKey: 'push' | 'email' | 'sms') => {
     updateMutation.mutate({
+      categories,
       channels: {
         ...channels,
         [channelKey]: !channels[channelKey],
@@ -54,6 +49,7 @@ export function NotificationsTab({ onSuccessToast }: NotificationsTabProps) {
       | 'webinarsAndPromotions'
   ) => {
     updateMutation.mutate({
+      channels,
       categories: {
         ...categories,
         [catKey]: !categories[catKey],

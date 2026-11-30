@@ -1,11 +1,11 @@
 'use client';
 
+import { ErrorState } from '@/components/shared';
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/auth';
 import { useProfile, useUpdateProfile, useUploadAvatar } from '../../hooks/useSettings';
 import { ChangePasswordModal } from '../modals/ChangePasswordModal';
-import { DeleteAccountModal } from '../modals/DeleteAccountModal';
 
 interface ProfileTabProps {
   onSuccessToast: () => void;
@@ -14,7 +14,7 @@ interface ProfileTabProps {
 export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
   const t = useTranslations('settings');
   const { data: currentUser } = useCurrentUser();
-  const { data: profile, isLoading } = useProfile();
+  const { data: profile, isLoading, isError, error, refetch } = useProfile();
   const updateProfileMutation = useUpdateProfile(onSuccessToast);
   const uploadAvatarMutation = useUploadAvatar();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -31,7 +31,6 @@ export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
 
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -79,6 +78,10 @@ export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
     onSuccessToast();
   };
 
+  if (isError) {
+    return <ErrorState error={error} onRetry={() => void refetch()} />;
+  }
+
   if (isLoading) {
     return (
       <div className="p-8 flex items-center justify-center">
@@ -114,9 +117,6 @@ export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
                 {initials}
               </div>
             )}
-            <span className="absolute -bottom-1 -right-1 px-2.5 py-0.5 bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-[10px] font-bold rounded-full border-none">
-              PRO
-            </span>
           </div>
           <div className="flex-1 flex flex-col items-center sm:items-start gap-1">
             <span className="text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
@@ -153,16 +153,6 @@ export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
                   {uploadAvatarMutation.isPending ? 'sync' : 'upload'}
                 </span>
                 {uploadAvatarMutation.isPending ? 'Đang tải lên...' : t('btnUploadPhoto')}
-              </button>
-              <button
-                onClick={() => {
-                  setAvatarUrl(undefined);
-                  onSuccessToast();
-                }}
-                className="px-4 py-1.5 rounded-full bg-white dark:bg-[#1E1F20] hover:bg-[#E1E5EA] dark:hover:bg-[#333537] text-[#1F1F1F] dark:text-[#C4C7C5] text-xs font-medium transition-all border-none cursor-pointer"
-                type="button"
-              >
-                {t('btnDeletePhoto')}
               </button>
             </div>
           </div>
@@ -447,11 +437,13 @@ export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
               </span>
             </div>
             <button
-              onClick={() => setIsDeleteModalOpen(true)}
-              className="px-5 py-2 rounded-full bg-[#FAD2CF] hover:bg-[#F7BCB6] text-[#B3261E] dark:bg-[#3C1919] dark:hover:bg-[#4E2222] dark:text-[#F28B82] text-xs font-medium transition-colors self-start sm:self-auto border-none cursor-pointer"
+              // There is no endpoint that deletes an account, so nothing may claim to do it.
+              disabled
+              title={t('deleteNotSupported')}
+              className="px-5 py-2 rounded-full bg-[#FAD2CF] hover:bg-[#F7BCB6] text-[#B3261E] dark:bg-[#3C1919] dark:hover:bg-[#4E2222] dark:text-[#F28B82] text-xs font-medium transition-colors self-start sm:self-auto border-none cursor-not-allowed opacity-60"
               type="button"
             >
-              {t('btnDeletePermanent')}
+              {t('deleteNotSupported')}
             </button>
           </div>
         </div>
@@ -498,10 +490,6 @@ export function ProfileTab({ onSuccessToast }: ProfileTabProps) {
         isOpen={isPasswordModalOpen}
         onClose={() => setIsPasswordModalOpen(false)}
         onSuccess={onSuccessToast}
-      />
-      <DeleteAccountModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
       />
     </div>
   );

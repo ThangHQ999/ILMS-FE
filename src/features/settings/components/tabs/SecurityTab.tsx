@@ -7,7 +7,7 @@ import {
   useUpdatePrivacy,
 } from '../../hooks/useSettings';
 import { ChangePasswordModal } from '../modals/ChangePasswordModal';
-import { CustomSelect } from '@/components/shared';
+import { CustomSelect, ErrorState } from '@/components/shared';
 
 interface SecurityTabProps {
   onSuccessToast: () => void;
@@ -16,16 +16,8 @@ interface SecurityTabProps {
 export function SecurityTab({ onSuccessToast }: SecurityTabProps) {
   const t = useTranslations('settings');
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
-  const { data: security, isLoading } = useSecuritySettings();
+  const { data: security, isLoading, error, refetch } = useSecuritySettings();
   const updatePrivacyMutation = useUpdatePrivacy(onSuccessToast);
-
-  if (isLoading || !security) {
-    return (
-      <div className="p-8 flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0B57D0] dark:border-[#A8C7FA] border-t-transparent" />
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,6 +60,13 @@ export function SecurityTab({ onSuccessToast }: SecurityTabProps) {
           <h3 className="text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
             {t('privacyTitle')}
           </h3>
+          {!security ? (
+            isLoading ? (
+              <div className="h-8 w-8 self-center animate-spin rounded-full border-2 border-[#0B57D0] dark:border-[#A8C7FA] border-t-transparent" />
+            ) : (
+              <ErrorState error={error} onRetry={() => void refetch()} />
+            )
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CustomSelect
               label={t('lblScoreVisibility')}
@@ -105,6 +104,7 @@ export function SecurityTab({ onSuccessToast }: SecurityTabProps) {
               />
             </div>
           </div>
+          )}
         </div>
       </div>
 

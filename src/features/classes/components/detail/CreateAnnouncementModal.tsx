@@ -98,8 +98,6 @@ export function CreateAnnouncementModal({
   const [isScheduling, setIsScheduling] = useState(false);
   const [scheduledDateTime, setScheduledDateTime] = useState('');
 
-  // AI polishing state
-  const [isAiPolishing, setIsAiPolishing] = useState(false);
   const [lastAutoSavedTime, setLastAutoSavedTime] = useState(() => t('justNow'));
 
   // Drag and drop state
@@ -203,28 +201,6 @@ export function CreateAnnouncementModal({
         start + prefix.length + (selected ? selected.length : t('defaultSelectedText').length)
       );
     }, 50);
-  };
-
-  // AI polishing action
-  const handleAiPolish = () => {
-    setIsAiPolishing(true);
-    notify(t('aiAnalyzingToast'));
-
-    setTimeout(() => {
-      setIsAiPolishing(false);
-      const tag = t('aiAcademicTag');
-      setTitle((prev) =>
-        prev.includes(tag)
-          ? prev
-          : `${tag} ${prev}`
-      );
-      setContent((prev) => {
-        const note = t('aiFooterNote');
-        if (prev.includes(note)) return prev;
-        return `${prev}\n\n---\n${note}`;
-      });
-      notify(t('aiPolishedToast'));
-    }, 600);
   };
 
   // File handling
@@ -716,22 +692,6 @@ export function CreateAnnouncementModal({
                   </button>
                 </div>
 
-                {/* AI Assistant Shortcut */}
-                <button
-                  type="button"
-                  disabled={isAiPolishing}
-                  onClick={handleAiPolish}
-                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs border border-blue-200/60 dark:border-blue-900 cursor-pointer disabled:opacity-50"
-                >
-                  <span
-                    className={`material-symbols-outlined text-[16px] ${
-                      isAiPolishing ? 'animate-spin' : ''
-                    }`}
-                  >
-                    {isAiPolishing ? 'sync' : 'smart_toy'}
-                  </span>
-                  <span>{isAiPolishing ? t('aiPolishingBtn') : t('aiPolishBtn')}</span>
-                </button>
               </div>
 
               {/* Editable Text Area */}

@@ -12,7 +12,7 @@ interface TimetablePageViewProps {
 }
 
 export function TimetablePageView({
-  userFullName = 'TS. Nguyễn Văn An',
+  userFullName = '',
 }: TimetablePageViewProps) {
   const router = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();

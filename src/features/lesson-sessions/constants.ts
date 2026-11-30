@@ -1,4 +1,4 @@
-import { ConflictDetails, LessonSession, Room, Student } from './types';
+import { ConflictDetails, LessonSession, Student } from './types';
 
 export const lessonSessionKeys = {
   all: ['lesson-sessions'] as const,
@@ -40,14 +40,6 @@ export function checkRoomMatch(rA?: string | null, rB?: string | null): boolean 
   const b = rB.toLowerCase().trim();
   return a === b || a.includes(b) || b.includes(a);
 }
-
-export const MOCK_ROOMS: Room[] = [
-  { roomId: 'Lab 402', roomName: 'Phòng Lab 402 - Tòa nhà Công nghệ', building: 'Tòa Công nghệ', capacity: 50 },
-  { roomId: 'Lab 401', roomName: 'Phòng Lab 401 - Tòa nhà Công nghệ', building: 'Tòa Công nghệ', capacity: 50 },
-  { roomId: 'Hội trường B2', roomName: 'Hội trường B2 - Tòa Đa Năng', building: 'Tòa Đa Năng', capacity: 80 },
-  { roomId: 'P.305-A1', roomName: 'P.305-A1 - Khu Giảng đường A', building: 'Khu A', capacity: 60 },
-  { roomId: 'Lab 301', roomName: 'Phòng Lab 301 - Tòa nhà Công nghệ', building: 'Tòa Công nghệ', capacity: 45 },
-];
 
 export const MOCK_STUDENTS: Student[] = [
   // 1-10 from HTML template

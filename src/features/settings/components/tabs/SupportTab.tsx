@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useSystemInfo } from '../../hooks/useSettings';
 
 interface SupportTabProps {
   onSuccessToast: () => void;
@@ -11,15 +10,6 @@ interface SupportTabProps {
 
 export function SupportTab({ onSuccessToast }: SupportTabProps) {
   const t = useTranslations('settings');
-  const { data: sysInfo, isLoading } = useSystemInfo();
-
-  if (isLoading || !sysInfo) {
-    return (
-      <div className="p-8 flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-secondary border-t-transparent" />
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,23 +82,6 @@ export function SupportTab({ onSuccessToast }: SupportTabProps) {
             {t('appInfoTitle')}
           </h3>
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1E1F20] border border-slate-200/60 dark:border-transparent flex flex-col gap-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#C4C7C5]">
-                {t('lblAppVersion')}
-              </span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-[#E3E3E3]">
-                {sysInfo.appVersion}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#C4C7C5]">
-                {t('lblServerStatus')}
-              </span>
-              <span className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-[#81C995]">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />{' '}
-                {t('serverOperational')} ({sysInfo.uptime})
-              </span>
-            </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500 dark:text-[#C4C7C5]">
                 {t('lblPoliciesTerms')}

@@ -1,485 +1,228 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { getStudentScores, type StudentScores } from '../../services/class-detail.service';
 import type { ClassMember } from '../../schemas/class-detail.schema';
 
 interface StudentDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   student: ClassMember | null;
+  classId?: string;
   classCode?: string;
+  /** Owner or teacher of the class: may see scores and remove members. */
+  canManage: boolean;
   onSendMessage?: (student: ClassMember) => void;
   onUnenroll?: (student: ClassMember) => void;
-  onSaveNote?: (studentId: string, note: string) => void;
-  onToast?: (message: string) => void;
 }
 
-export function StudentDetailDrawer({
-  isOpen,
-  onClose,
-  student,
-  classCode = 'CS-202',
-  onSendMessage,
-  onUnenroll,
-  onSaveNote,
-  onToast,
-}: StudentDetailDrawerProps) {
-  const t = useTranslations('classes.detail.studentDrawer');
-  const [instructorNote, setInstructorNote] = useState('');
-  const [isNoteSaved, setIsNoteSaved] = useState(false);
-  const [showUnenrollConfirm, setShowUnenrollConfirm] = useState(false);
+export function StudentDetailDrawer({ isOpen, student, classId, canManage, ...props }: StudentDetailDrawerProps) {
+  const showScores = Boolean(
+    isOpen && canManage && classId && student?.role === 'STUDENT' && student.status !== 'PENDING'
+  );
+  const scores = useQuery({
+    queryKey: ['class-detail', classId, 'student-scores', student?.id],
+    queryFn: () => getStudentScores(classId!, student!.id),
+    enabled: showScores,
+    retry: false,
+  });
 
   if (!isOpen || !student) return null;
 
-  const handleSaveNote = () => {
-    if (onSaveNote && student) {
-      onSaveNote(student.id, instructorNote);
-    }
-    setIsNoteSaved(true);
-    if (onToast) onToast(t('noteSavedToast'));
-    setTimeout(() => setIsNoteSaved(false), 2000);
-  };
+  return (
+    <StudentDetailCard
+      // Remount per person so an open confirmation never carries over.
+      key={student.id}
+      {...props}
+      student={student}
+      canManage={canManage}
+      scores={showScores ? { data: scores.data, isError: scores.isError, retry: () => void scores.refetch() } : null}
+    />
+  );
+}
 
-  const handleSendMessage = () => {
-    if (onSendMessage && student) {
-      onSendMessage(student);
-    }
-  };
+export interface StudentDetailCardProps
+  extends Pick<StudentDetailDrawerProps, 'onClose' | 'classCode' | 'canManage' | 'onSendMessage' | 'onUnenroll'> {
+  student: ClassMember;
+  /** `null` when scores do not apply to this member or viewer. `data` undefined means still loading. */
+  scores: { data: StudentScores | null | undefined; isError: boolean; retry: () => void } | null;
+}
 
-  const handleConfirmUnenroll = () => {
-    if (onUnenroll && student) {
-      onUnenroll(student);
-    }
-    setShowUnenrollConfirm(false);
-    onClose();
-  };
+const CARD = 'rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] p-4';
+const LABEL = 'text-[11px] font-medium uppercase text-gray-500 dark:text-[#8E918F]';
 
-  const gpa = student.gpa ?? 8.5;
-  const gradeClassification =
-    gpa >= 9.0
-      ? t('gradeExcellent')
-      : gpa >= 8.0
-        ? t('gradeGood')
-        : gpa >= 7.0
-          ? t('gradeFair')
-          : gpa >= 5.5
-            ? t('gradeAverage')
-            : t('gradeWarning');
+/** Server times carry no zone; the backend works in Vietnam time. */
+function parseServerTime(value?: string): number | null {
+  if (!value) return null;
+  const time = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}+07:00`);
+  return Number.isNaN(time) ? null : time;
+}
 
-  const rankLabel =
-    student.learningStatus === 'EXCELLENT'
-      ? t('rankExcellent')
-      : student.learningStatus === 'ACTIVE'
-        ? t('rankActive')
-        : student.learningStatus === 'NEED_HELP'
-          ? t('rankNeedHelp')
-          : t('rankAtRisk');
+export function StudentDetailCard({
+  student,
+  classCode,
+  canManage,
+  scores,
+  onClose,
+  onSendMessage,
+  onUnenroll,
+}: StudentDetailCardProps) {
+  const t = useTranslations('classes.detail.studentDrawer');
+  const format = useFormatter();
+  const [isConfirming, setIsConfirming] = useState(false);
+  const joinedAt = parseServerTime(student.joinedAt);
+  const canRemove = canManage && student.role !== 'OWNER' && Boolean(onUnenroll);
 
-  const firstName = student.name.trim().split(' ').pop() || student.name;
+  const scoreRows = [
+    { key: 'attendance', value: scores?.data?.attendanceScore },
+    { key: 'midterm', value: scores?.data?.midtermScore },
+    { key: 'final', value: scores?.data?.finalScore },
+  ] as const;
 
   return (
     <>
-      {/* Modal Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 transition-opacity duration-300 !m-0 !mt-0"
-        id="drawer-backdrop"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Centered Modal Container */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 pointer-events-none !m-0 !mt-0">
+      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs !m-0" onClick={onClose} aria-hidden="true" />
+      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 !m-0">
         <div
-          className="pointer-events-auto w-full max-w-xl max-h-[85vh] bg-white dark:bg-[#1E1F20] rounded-3xl shadow-2xl border-2 border-slate-300 dark:border-slate-700 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 !m-0"
-          id="student-detail-drawer"
           role="dialog"
           aria-modal="true"
           aria-labelledby="student-drawer-title"
+          className="pointer-events-auto flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border-2 border-slate-300 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#1E1F20]"
         >
-          {/* Modal Header Bar */}
-          <div className="px-5 py-3 sm:px-6 sm:py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-3.5">
-              <div className="relative shrink-0">
-                {student.avatarUrl ? (
-                  <img
-                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover shadow-sm ring-2 ring-blue-100 dark:ring-blue-900/50"
-                    src={student.avatarUrl}
-                    alt={student.name}
-                  />
-                ) : (
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-blue-100 dark:bg-[#162B4D] text-blue-700 dark:text-[#A8C7FA] flex items-center justify-center font-bold text-base sm:text-lg shadow-sm border-none ring-2 ring-blue-100 dark:ring-blue-900/50">
-                    {student.avatar || firstName.charAt(0)}
-                  </div>
-                )}
-                <span
-                  className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1E1F20]"
-                  title={t('onlineTitle')}
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2
-                    id="student-drawer-title"
-                    className="text-base sm:text-lg font-bold text-gray-900 dark:text-[#E3E3E3] tracking-tight"
-                  >
-                    {student.name}
-                  </h2>
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-[#162B4D] text-blue-700 dark:text-[#A8C7FA] text-xs flex items-center gap-1 font-semibold border-none">
-                    <span className="material-symbols-outlined text-[14px]">verified</span>
-                    {t('officialBadge')}
-                  </span>
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-6 py-3.5 dark:border-slate-800">
+            <div className="flex min-w-0 items-center gap-3.5">
+              {student.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="h-14 w-14 shrink-0 rounded-full object-cover" src={student.avatarUrl} alt="" />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-700 dark:bg-[#162B4D] dark:text-[#A8C7FA]">
+                  {student.avatar}
                 </div>
-
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="font-mono text-xs text-gray-600 dark:text-[#C4C7C5] bg-[#E1E5EA] dark:bg-[#282A2C] px-2.5 py-0.5 rounded-full font-medium">
-                    MSSV: {student.studentCode || 'B21DCCN512'}
+              )}
+              <div className="min-w-0">
+                <h2 id="student-drawer-title" className="truncate text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">
+                  {student.name}
+                </h2>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-[#C4C7C5]">
+                  <span className="rounded-full bg-blue-100 px-2.5 py-0.5 font-semibold text-blue-700 dark:bg-[#162B4D] dark:text-[#A8C7FA]">
+                    {student.status === 'PENDING' ? t('pending') : t(`roles.${student.role}`)}
                   </span>
-                  <span className="text-gray-500 dark:text-[#8E918F] text-xs">{t('cohortTag')}</span>
-                </div>
+                  {student.studentCode && <span className="font-mono">{t('studentCode', { code: student.studentCode })}</span>}
+                </p>
               </div>
             </div>
-
-            {/* Close Button [X] */}
             <button
               type="button"
               onClick={onClose}
-              aria-label={t('closeAria')}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-500 dark:text-[#8E918F] hover:text-gray-900 dark:hover:text-[#E3E3E3] hover:bg-slate-300 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer border-none"
-              id="close-drawer-btn"
+              aria-label={t('close')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E1E5EA] text-gray-600 dark:bg-[#282A2C] dark:text-[#C4C7C5]"
             >
-              <span className="material-symbols-outlined text-[18px] sm:text-[20px]">close</span>
+              <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
           </div>
 
-          {/* Modal Scrollable Body */}
-          <div className="flex-1 overflow-y-auto px-5 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-4 custom-scrollbar">
-
-            {/* Identity & Contact Information Card */}
-            <div className="bg-[#F0F4F8] dark:bg-[#131314] p-4 rounded-3xl border-none flex flex-col gap-3">
-              <div className="flex items-center justify-between pb-1 border-none">
-                <span className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-[#8E918F] font-bold">
-                  {t('contactHeading')}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="col-span-2 flex flex-col">
-                  <span className="text-gray-400 dark:text-[#8E918F] text-[11px] font-medium uppercase">
-                    Email
-                  </span>
-                  <a
-                    className="text-blue-600 dark:text-[#A8C7FA] font-medium truncate hover:underline flex items-center gap-1 mt-0.5"
-                    href={`mailto:${student.email}`}
-                  >
-                    <span className="material-symbols-outlined text-[16px]">mail</span>
-                    {student.email}
-                  </a>
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
+            <section className={CARD}>
+              <h3 className={`${LABEL} mb-3 font-bold`}>{t('contactHeading')}</h3>
+              <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <dt className={LABEL}>{t('email')}</dt>
+                  <dd className="truncate font-medium">
+                    {student.email ? (
+                      <a className="text-blue-600 hover:underline dark:text-[#A8C7FA]" href={`mailto:${student.email}`}>
+                        {student.email}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
                 </div>
-
-                <div className="flex flex-col">
-                  <span className="text-gray-400 dark:text-[#8E918F] text-[11px] font-medium uppercase">
-                    {t('phoneLabel')}
-                  </span>
-                  <span className="text-gray-900 dark:text-[#E3E3E3] font-medium flex items-center gap-1 mt-0.5">
-                    <span className="material-symbols-outlined text-[16px] text-gray-400">call</span>
-
-                  </span>
+                <div>
+                  <dt className={LABEL}>{t('joinedAt')}</dt>
+                  <dd className="font-medium text-gray-900 dark:text-[#E3E3E3]">
+                    {joinedAt === null ? '—' : format.dateTime(joinedAt, { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                  </dd>
                 </div>
+              </dl>
+            </section>
 
-                <div className="flex flex-col">
-                  <span className="text-gray-400 dark:text-[#8E918F] text-[11px] font-medium uppercase">
-                    {t('enrolledDateLabel')}
-                  </span>
-                  <span className="text-gray-900 dark:text-[#E3E3E3] font-medium flex items-center gap-1 mt-0.5">
-                    <span className="material-symbols-outlined text-[16px] text-gray-400">calendar_today</span>
-                    {student.joinedAt || t('defaultJoinedAt')}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Course Progress Statistics Section */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  {t('progressHeading', { code: classCode })}
-                </span>
-                <span className="text-xs text-blue-600 dark:text-[#A8C7FA] font-semibold">
-                  {rankLabel}
-                </span>
-              </div>
-
-              {/* Metric Grid */}
-              <div className="grid grid-cols-3 gap-3">
-                {/* Lesson Progress */}
-                <div className="bg-[#F0F4F8] dark:bg-[#131314] p-3.5 rounded-2xl border-none flex flex-col justify-between">
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">{t('theoryLabel')}</span>
-                  <div className="my-1.5">
-                    <span className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">18</span>
-                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">{t('lessonsUnit')}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-[#282A2C] h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-[#007BFF] dark:bg-[#A8C7FA] h-full rounded-full" style={{ width: '75%' }} />
-                  </div>
-                  <span className="text-xs text-blue-600 dark:text-[#A8C7FA] font-medium mt-1">
-                    {t('theoryCompleted')}
-                  </span>
-                </div>
-
-                {/* Lab Submissions */}
-                <div className="bg-[#F0F4F8] dark:bg-[#131314] p-3.5 rounded-2xl border-none flex flex-col justify-between">
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">{t('labLabel')}</span>
-                  <div className="my-1.5">
-                    <span className="text-lg font-bold text-gray-900 dark:text-[#E3E3E3]">5</span>
-                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">{t('labsUnit')}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-[#282A2C] h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-[#007BFF] dark:bg-[#A8C7FA] h-full rounded-full" style={{ width: '83%' }} />
-                  </div>
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium mt-1">
-                    {t('missingLabNote')}
-                  </span>
-                </div>
-
-                {/* GPA Score */}
-                <div className="bg-[#F0F4F8] dark:bg-[#131314] p-3.5 rounded-2xl border-none flex flex-col justify-between">
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] font-medium">{t('processAvgLabel')}</span>
-                  <div className="my-1.5 flex items-baseline gap-1">
-                    <span className="text-xl font-bold font-mono text-blue-600 dark:text-[#A8C7FA]">
-                      {gpa.toFixed(1)}
-                    </span>
-                    <span className="text-xs text-gray-500 dark:text-[#8E918F]">/10</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-blue-600 dark:text-[#A8C7FA] text-xs font-semibold">
-                    <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
-                    <span>{t('midtermDelta')}</span>
-                  </div>
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] mt-1">
-                    {gradeClassification}
-                  </span>
-                </div>
-              </div>
-
-              {/* Mini Visual Chart: Progress Breakdown */}
-              <div className="bg-[#F0F4F8] dark:bg-[#131314] p-4 rounded-2xl border-none flex items-center justify-between">
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                    {t('judgeHeading')}
-                  </span>
-                  <span className="text-xs text-gray-500 dark:text-[#8E918F] mt-0.5">
-                    {t('judgeSummary')}
-                  </span>
-                </div>
-
-                <svg className="w-12 h-12 transform -rotate-90 shrink-0" viewBox="0 0 36 36">
-                  <circle
-                    className="stroke-[#E1E5EA] dark:stroke-[#282A2C]"
-                    cx="18"
-                    cy="18"
-                    fill="none"
-                    r="15.5"
-                    strokeWidth="3"
-                  />
-                  <circle
-                    className="stroke-blue-600 dark:stroke-[#A8C7FA]"
-                    cx="18"
-                    cy="18"
-                    fill="none"
-                    r="15.5"
-                    strokeDasharray="100"
-                    strokeDashoffset="25"
-                    strokeLinecap="round"
-                    strokeWidth="3"
-                  />
-                </svg>
-              </div>
-            </div>
-
-            {/* Recent Learning History */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">
-                  {t('recentHistoryHeading')}
-                </span>
-                <span className="text-xs text-gray-400 dark:text-[#8E918F]">
-                  {t('realtimeBadge')}
-                </span>
-              </div>
-
-              <div className="relative pl-6 flex flex-col gap-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-[2px] before:bg-[#E1E5EA] dark:before:bg-[#282A2C]">
-                {/* Event 1 */}
-                <div className="relative flex flex-col gap-1">
-                  <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-[#007BFF] dark:bg-[#A8C7FA] ring-4 ring-white dark:ring-[#1E1F20]" />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      {t('activity1Title')}
-                    </span>
-                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      {t('activity1Time')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-                    {t('activity1Desc')}
+            {scores && (
+              <section className="flex flex-col gap-3">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-[#E3E3E3]">{t('scoresHeading')}</h3>
+                {scores.isError ? (
+                  <p role="alert" className="text-xs text-red-700 dark:text-[#F28B82]">
+                    {t('scoresError')}{' '}
+                    <button type="button" className="font-semibold underline" onClick={scores.retry}>
+                      {t('retry')}
+                    </button>
                   </p>
-                  <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
-                    <span className="material-symbols-outlined text-[15px]">check_circle</span>
-                    {t('activity1Score')}
-                  </span>
-                </div>
-
-                {/* Event 2 */}
-                <div className="relative flex flex-col gap-1">
-                  <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-indigo-500 ring-4 ring-white dark:ring-[#1E1F20]" />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3]">
-                      {t('activity2Title')}
-                    </span>
-                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      {t('activity2Time')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-                    {t('activity2Desc')}
+                ) : scores.data === undefined ? (
+                  <p role="status" className="text-xs text-gray-500 dark:text-[#8E918F]">
+                    {t('loading')}
                   </p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono text-[11px] text-gray-600 dark:text-[#C4C7C5] bg-[#E1E5EA] dark:bg-[#282A2C] px-2.5 py-0.5 rounded-full">
-                      commit #f48a1c9
-                    </span>
-                    <span className="text-xs text-gray-700 dark:text-[#E3E3E3] font-semibold">
-                      {t('activity2Score')}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Event 3 */}
-                <div className="relative flex flex-col gap-1">
-                  <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-gray-400 ring-4 ring-white dark:ring-[#1E1F20]" />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-800 dark:text-[#E3E3E3]">
-                      {t('activity3Title')}
-                    </span>
-                    <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                      {t('activity3Time')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-[#C4C7C5] leading-relaxed">
-                    {t('activity3Desc')}
+                ) : scores.data === null ? (
+                  <p role="status" className="text-xs text-gray-500 dark:text-[#8E918F]">
+                    {t('noScores')}
                   </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Instructor Internal Notes */}
-            <div className="flex flex-col gap-2.5 bg-[#F0F4F8] dark:bg-[#131314] p-4 rounded-3xl border-none">
-              <div className="flex items-center justify-between">
-                <label
-                  className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3] flex items-center gap-1.5"
-                  htmlFor="instructor-note"
-                >
-                  <span className="material-symbols-outlined text-[18px] text-blue-600 dark:text-[#A8C7FA]">
-                    lock
-                  </span>
-                  {t('noteHeading')}
-                </label>
-                <span className="text-[11px] text-gray-400 dark:text-[#8E918F]">
-                  {t('notePrivateHint')}
-                </span>
-              </div>
-
-              <textarea
-                id="instructor-note"
-                value={instructorNote}
-                onChange={(e) => setInstructorNote(e.target.value)}
-                className="w-full p-3.5 bg-white dark:bg-[#1E1F20] rounded-2xl text-xs text-gray-900 dark:text-[#E3E3E3] placeholder:text-gray-400 dark:placeholder:text-[#8E918F] border-none outline-none resize-none leading-relaxed"
-                placeholder={t('notePlaceholder')}
-                rows={3}
-              />
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleSaveNote}
-                  className={`px-4 py-2 text-xs font-semibold rounded-full transition-all flex items-center gap-1 cursor-pointer border-none ${isNoteSaved
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#E1E5EA] dark:bg-[#282A2C] hover:opacity-85 text-gray-800 dark:text-[#C4C7C5]'
-                    }`}
-                  id="save-note-btn"
-                >
-                  {isNoteSaved ? t('noteSavedBtn') : t('saveNoteBtn')}
-                </button>
-              </div>
-            </div>
+                ) : (
+                  <dl className="grid grid-cols-3 gap-3">
+                    {scoreRows.map((row) => (
+                      <div key={row.key} className={CARD}>
+                        <dt className="text-xs text-gray-500 dark:text-[#8E918F]">{t(`scores.${row.key}`)}</dt>
+                        <dd className="mt-1 text-xl font-bold text-gray-900 dark:text-[#E3E3E3]">
+                          {row.value == null ? '—' : format.number(row.value, { maximumFractionDigits: 2 })}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </section>
+            )}
           </div>
 
-          {/* Drawer Footer Actions */}
-          <div className="p-4 sm:p-5 bg-white dark:bg-[#1E1F20] border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2.5 sm:gap-3 shadow-lg shrink-0">
-            {/* Primary Communication Action */}
+          <div className="flex shrink-0 flex-col gap-2.5 border-t border-slate-100 p-5 dark:border-slate-800">
             <button
               type="button"
-              onClick={handleSendMessage}
-              className="w-full py-3 px-4 bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 text-xs font-semibold rounded-full flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer border-none"
+              onClick={() => onSendMessage?.(student)}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#D3E3FD] px-4 py-3 text-xs font-semibold text-[#041E49] dark:bg-[#A8C7FA] dark:text-[#062E6F]"
             >
               <span className="material-symbols-outlined text-[18px]">chat</span>
-              {t('sendMessageBtn', { name: firstName })}
+              {t('sendMessage', { name: student.name })}
             </button>
 
-            {/* Danger Zone: Expel / Unenroll with Confirmation Layer */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowUnenrollConfirm(!showUnenrollConfirm)}
-                className="w-full py-3 px-4 bg-red-100 dark:bg-[#F2B8B5] text-red-900 dark:text-[#601410] hover:brightness-95 text-xs font-semibold rounded-full transition-colors flex items-center justify-center gap-2 border-none cursor-pointer"
-                id="btn-unenroll-trigger"
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  person_remove
-                </span>
-                {t('unenrollBtn', { code: classCode })}
-              </button>
-
-              {/* Inline Popover Confirmation */}
-              {showUnenrollConfirm && (
-                <div
-                  className="absolute bottom-full left-0 right-0 mb-2 p-5 bg-white dark:bg-[#1E1F20] rounded-3xl shadow-2xl border-none flex flex-col gap-3 z-30 animate-in fade-in slide-in-from-bottom-2"
-                  id="unenroll-confirm-modal"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-[#3C1919] flex items-center justify-center text-red-700 dark:text-[#F28B82] shrink-0">
-                      <span className="material-symbols-outlined text-[18px]">warning</span>
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-gray-900 dark:text-[#E3E3E3] block">
-                        {t('unenrollConfirmTitle')}
-                      </span>
-                      <p className="text-xs text-gray-500 dark:text-[#8E918F] mt-1 leading-relaxed">
-                        {t('unenrollConfirmDescPrefix')} <strong className="text-gray-900 dark:text-[#E3E3E3]">{student.name}</strong> {t('unenrollConfirmDescSuffix', { code: classCode })}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-2 border-none">
-                    <button
-                      type="button"
-                      onClick={() => setShowUnenrollConfirm(false)}
-                      className="px-4 py-2 text-gray-700 dark:text-[#C4C7C5] hover:bg-gray-100 dark:hover:bg-[#282A2C] text-xs font-semibold rounded-full transition-colors cursor-pointer border-none bg-transparent"
-                      id="cancel-unenroll-btn"
-                    >
-                      {t('cancelBtn')}
+            {canRemove &&
+              (isConfirming ? (
+                <div className={`${CARD} flex flex-col gap-2 text-xs text-gray-700 dark:text-[#C4C7C5]`}>
+                  <p>{t('confirmRemove', { name: student.name, code: classCode ?? '' })}</p>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" className="rounded-full px-4 py-2 font-semibold" onClick={() => setIsConfirming(false)}>
+                      {t('cancel')}
                     </button>
                     <button
                       type="button"
-                      onClick={handleConfirmUnenroll}
-                      className="px-4 py-2 bg-red-100 dark:bg-[#F2B8B5] text-red-900 dark:text-[#601410] hover:brightness-95 text-xs font-semibold rounded-full shadow-sm transition-all cursor-pointer border-none"
-                      id="confirm-unenroll-btn"
+                      className="rounded-full bg-red-100 px-4 py-2 font-semibold text-red-900 dark:bg-[#F2B8B5] dark:text-[#601410]"
+                      onClick={() => {
+                        // The page performs the removal and reports whether it worked.
+                        onUnenroll?.(student);
+                        onClose();
+                      }}
                     >
-                      {t('confirmUnenrollBtn')}
+                      {t('confirmRemoveButton')}
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsConfirming(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-red-100 px-4 py-3 text-xs font-semibold text-red-900 dark:bg-[#F2B8B5] dark:text-[#601410]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">person_remove</span>
+                  {student.status === 'PENDING' ? t('rejectRequest') : t('removeFromClass')}
+                </button>
+              ))}
           </div>
         </div>
       </div>

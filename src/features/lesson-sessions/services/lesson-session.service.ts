@@ -14,7 +14,6 @@ import {
   checkTimeOverlap,
   EXTERNAL_CONFLICTS,
   MOCK_INITIAL_LESSON_SESSIONS,
-  MOCK_ROOMS,
 } from '../constants';
 import {
   fromBackendAttendanceStatus,
@@ -389,12 +388,9 @@ export async function updateLessonSession(
   }
 
   const existing = current.find((s) => s.lessonSessionId === lessonSessionId);
-  const selectedRoom = !isClearingRoom && payload.roomId ? MOCK_ROOMS.find((r) => r.roomId === payload.roomId) : undefined;
   const roomName = isClearingRoom
     ? 'Học Online / Chưa xếp phòng'
-    : selectedRoom
-    ? selectedRoom.roomName
-    : payload.roomId || existing?.roomName || 'Phòng học';
+    : existing?.roomName || 'Phòng học';
 
   const updated: LessonSession = updatedFromApi || {
     ...(existing || {
@@ -465,12 +461,7 @@ export async function createLessonSession(
   classId: string,
   payload: CreateLessonSessionRequest
 ): Promise<LessonSession> {
-  const selectedRoom = payload.roomId ? MOCK_ROOMS.find((r) => r.roomId === payload.roomId) : undefined;
-  const roomName = selectedRoom
-    ? selectedRoom.roomName
-    : payload.roomId
-    ? payload.roomId
-    : 'Học Online / Chưa xếp phòng';
+  const roomName = payload.roomId ? 'Phòng học' : 'Học Online / Chưa xếp phòng';
 
   const current = getStoredSessions();
 
@@ -949,27 +940,16 @@ export async function getTeacherTodaySessions(): Promise<TodaySessionItem[]> {
 }
 
 export async function getRooms(): Promise<Room[]> {
-  try {
-    const res = await api.get<ApiResponse<Array<Record<string, unknown>>> | Array<Record<string, unknown>>>('/rooms', {
-      timeout: 3000,
-    });
-    const raw = Array.isArray(res.data)
-      ? res.data
-      : res.data && typeof res.data === 'object' && 'data' in res.data && Array.isArray(res.data.data)
-      ? res.data.data
-      : [];
-
-    if (Array.isArray(raw) && raw.length > 0) {
-      return raw.map((r, index) => ({
-        roomId: String(r.id || r.roomId || `room-${index + 1}`),
-        roomName: String(r.name || r.roomName || `Phòng ${index + 1}`),
-        building: String(r.building || 'Tòa nhà'),
-        capacity: typeof r.capacity === 'number' ? r.capacity : 50,
-        isAvailable: typeof r.isAvailable === 'boolean' ? r.isAvailable : true,
-      }));
-    }
-  } catch {
-    // fallback
-  }
-  return MOCK_ROOMS;
+  const { data } = await api.get<ApiResponse<Array<Record<string, unknown>>>>('/rooms');
+  return data.data.flatMap((r) => {
+    const roomId = String(r.id ?? r.roomId ?? '');
+    if (!roomId) return [];
+    return [{
+      roomId,
+      roomName: String(r.name ?? r.roomName ?? roomId),
+      building: String(r.building ?? ''),
+      capacity: typeof r.capacity === 'number' ? r.capacity : 0,
+      isAvailable: typeof r.isAvailable === 'boolean' ? r.isAvailable : true,
+    }];
+  });
 }

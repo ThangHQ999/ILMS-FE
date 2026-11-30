@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { CustomSelect } from '@/components/shared';
 import { useClasses } from '@/features/classes/hooks/useClasses';
 import type { ClassItem } from '@/features/classes/types';
 import { ACADEMIC_SHIFTS } from '../constants';
 import { CreateLessonSessionRequest } from '../types';
-import { formatDateIso } from '../services/timetable.service';
+import { formatDateIso, getTimetableRooms } from '../services/timetable.service';
 
 interface TimetableCreateSessionModalProps {
   isOpen: boolean;
@@ -17,15 +18,6 @@ interface TimetableCreateSessionModalProps {
   onClose: () => void;
   onSubmit: (payload: CreateLessonSessionRequest) => void;
 }
-
-const PRESET_ROOMS = [
-  { id: '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a01', name: 'Phòng B1-204 (Lý thuyết)' },
-  { id: '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a02', name: 'Lab 302 (Thực hành Mạng)' },
-  { id: '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a03', name: 'Lab 402 (Phát triển Phần mềm)' },
-  { id: '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a04', name: 'Lab AI 501 (Trí tuệ Nhân tạo)' },
-  { id: '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a05', name: 'Phòng A2-301 (Giảng đường lớn)' },
-  { id: '1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a06', name: 'Lab H6-302 (Hệ thống Nhúng)' },
-];
 
 export function TimetableCreateSessionModal({
   isOpen,
@@ -43,8 +35,9 @@ export function TimetableCreateSessionModal({
   const [sessionDate, setSessionDate] = useState(defaultDate || formatDateIso(new Date()));
   const [startShift, setStartShift] = useState(1);
   const [endShift, setEndShift] = useState(3);
-  const [roomId, setRoomId] = useState(PRESET_ROOMS[0].id);
-  const [customRoom, setCustomRoom] = useState('');
+  const [roomId, setRoomId] = useState('');
+  const rooms = useQuery({ queryKey: ['timetable', 'rooms'], queryFn: getTimetableRooms, enabled: isOpen });
+  const roomOptions = rooms.data ?? [];
   const [note, setNote] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -85,18 +78,6 @@ export function TimetableCreateSessionModal({
     }
 
     const selectedClass = classesList.find((c: ClassItem) => c.id === classId);
-    const effectiveRoomName =
-      roomId === 'custom'
-        ? customRoom.trim()
-        : roomId
-        ? PRESET_ROOMS.find((r) => r.id === roomId)?.name
-        : 'Học Online / Chưa xếp phòng';
-
-    if (roomId === 'custom' && !customRoom.trim()) {
-      setLocalError('Vui lòng nhập tên phòng học.');
-      return;
-    }
-
     const payload: CreateLessonSessionRequest = {
       classId,
       sessionDate,
@@ -104,8 +85,8 @@ export function TimetableCreateSessionModal({
       endShift,
       startTime: `${startTimeStr}:00`,
       endTime: `${endTimeStr}:00`,
-      roomId: roomId === 'custom' ? customRoom.trim() : roomId ? roomId : undefined,
-      roomName: effectiveRoomName,
+      roomId: roomId || undefined,
+      roomName: roomOptions.find((r) => r.id === roomId)?.name,
       courseId: (selectedClass as unknown as { subjectCode?: string })?.subjectCode || undefined,
       note: note.trim() || undefined,
     };
@@ -268,29 +249,20 @@ export function TimetableCreateSessionModal({
                   label: 'Không chọn phòng (Học Online / Chốt sau)',
                   icon: 'cloud_off',
                 },
-                ...PRESET_ROOMS.map((r) => ({
+                ...roomOptions.map((r) => ({
                   value: r.id,
                   label: r.name,
                   icon: 'meeting_room',
                 })),
-                {
-                  value: 'custom',
-                  label: 'Nhập tên phòng khác...',
-                  icon: 'edit_location',
-                },
               ]}
               className="w-full"
               triggerClassName="h-10 text-xs font-medium rounded-xl bg-[#F0F4F9] dark:bg-[#282A2C] border-none hover:bg-[#E1E5EA] dark:hover:bg-[#333537]"
               popupClassName="w-full"
             />
-            {roomId === 'custom' && (
-              <input
-                type="text"
-                value={customRoom}
-                onChange={(e) => setCustomRoom(e.target.value)}
-                placeholder="Ví dụ: Phòng C1-102, Hội trường lớn..."
-                className="w-full h-9 px-3 mt-1.5 rounded-xl bg-[#F0F4F9] dark:bg-[#282A2C] border-none text-slate-900 dark:text-[#E3E3E3] text-xs outline-none"
-              />
+            {(rooms.isError || (rooms.isSuccess && roomOptions.length === 0)) && (
+              <p role="status" className="text-[11px] text-slate-500 dark:text-[#C4C7C5]">
+                {rooms.isError ? 'Không tải được danh sách phòng.' : 'Chưa có phòng học nào.'}
+              </p>
             )}
           </div>
 

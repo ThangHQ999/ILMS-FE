@@ -13,7 +13,6 @@ interface TimetableHeaderControlsProps {
   onFilterChange: (type: TimetableFilterType) => void;
   onNavigateWeek: (delta: number) => void;
   onGoToCurrentWeek: () => void;
-  onOpenExportModal: () => void;
   onOpenSwapRoomModal: () => void;
   onOpenCreateModal?: () => void;
   selectedClassId?: string;
@@ -30,7 +29,6 @@ export function TimetableHeaderControls({
   onFilterChange,
   onNavigateWeek,
   onGoToCurrentWeek,
-  onOpenExportModal,
   onOpenSwapRoomModal,
   onOpenCreateModal,
   selectedClassId,
@@ -112,18 +110,6 @@ export function TimetableHeaderControls({
               <span className="material-symbols-outlined text-[18px]">chevron_right</span>
             </button>
           </div>
-
-          {/* Export Schedule (.ics/PDF) */}
-          <button
-            type="button"
-            onClick={onOpenExportModal}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 dark:bg-[#282A2C] hover:opacity-80 text-gray-800 dark:text-[#E3E3E3] text-xs font-medium transition-opacity border-none cursor-pointer whitespace-nowrap font-sans"
-          >
-            <span className="material-symbols-outlined text-[17px] text-[#0B57D0] dark:text-[#A8C7FA]">
-              ios_share
-            </span>
-            <span>{t('exportScheduleBtn')}</span>
-          </button>
 
           {/* Swap Room / Make-up request */}
           {/* <button

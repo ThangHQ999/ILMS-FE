@@ -1034,8 +1034,10 @@ function mapClassMemberRecord(raw: unknown): ClassMember | null {
 
   const fullName =
     String(
-      rec.fullName ?? rec.name ?? rec.studentName ?? userObj?.fullName ?? userObj?.name ?? 'Thành viên'
-    ).trim() || 'Thành viên';
+      rec.fullName ?? rec.name ?? rec.studentName ?? userObj?.fullName ?? userObj?.name ??
+        // Same order as the backend's own full name.
+        [userObj?.firstName, userObj?.middleName, userObj?.lastName].filter(Boolean).join(' ')
+    ).trim() || String(userObj?.email ?? rec.email ?? 'Thành viên');
   const rawRole = String(rec.role ?? 'STUDENT').toUpperCase();
   const role: ClassMember['role'] =
     rawRole === 'OWNER' ? 'OWNER' : rawRole === 'TEACHER' || rawRole === 'TA' ? 'TEACHER' : 'STUDENT';
@@ -1302,6 +1304,32 @@ export async function rejectMember(
  * Remove a member from class.
  * Endpoint: DELETE /api/v1/classes/{classId}/members/{userId}
  */
+export interface StudentScores {
+  attendanceScore: number | null;
+  midtermScore: number | null;
+  finalScore: number | null;
+}
+
+/**
+ * Endpoint: GET /api/v1/classes/{classId}/grade-reports/users/{studentId}
+ * `null` means no score has been entered; any other failure is thrown.
+ */
+export async function getStudentScores(classId: string, studentId: string): Promise<StudentScores | null> {
+  try {
+    const { data } = await api.get<ApiResponse<Partial<StudentScores>>>(
+      `/classes/${normalizeClassApiId(classId)}/grade-reports/users/${studentId}`
+    );
+    return {
+      attendanceScore: data.data.attendanceScore ?? null,
+      midtermScore: data.data.midtermScore ?? null,
+      finalScore: data.data.finalScore ?? null,
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.errorCode === 'GRADE_REPORT_NOT_FOUND') return null;
+    throw error;
+  }
+}
+
 export async function removeMember(classId: string, userId: string): Promise<void> {
   const apiId = normalizeClassApiId(classId);
   await api.delete<ApiResponse<unknown>>(`/classes/${apiId}/members/${userId}`);

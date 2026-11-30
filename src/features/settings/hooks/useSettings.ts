@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { authKeys } from '@/features/auth';
 import {
   getUserProfile,
@@ -13,9 +14,6 @@ import {
   updateNotificationSettings,
   getSecuritySettings,
   updatePrivacySettings,
-  getBillingInfo,
-  getSystemInfo,
-  deleteUserAccount,
 } from '../services/settings.service';
 import {
   UpdateProfileInput,
@@ -30,8 +28,10 @@ export const settingsKeys = {
   preferences: () => [...settingsKeys.all, 'preferences'] as const,
   notifications: () => [...settingsKeys.all, 'notifications'] as const,
   security: () => [...settingsKeys.all, 'security'] as const,
-  billing: () => [...settingsKeys.all, 'billing'] as const,
-  system: () => [...settingsKeys.all, 'system'] as const,
+};
+
+const showError = (error: Error) => {
+  toast.error(error.message);
 };
 
 export function useProfile() {
@@ -48,6 +48,7 @@ export function useProfile() {
 export function useUpdateProfile(onSuccessToast?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: showError,
     mutationFn: (input: UpdateProfileInput) => updateUserProfile(input),
     onSuccess: (data) => {
       queryClient.setQueryData(settingsKeys.profile(), data);
@@ -70,7 +71,8 @@ export function useUploadAvatar(options?: {
       options?.onSuccess?.(data.avatarUrl);
     },
     onError: (err) => {
-      options?.onError?.(err);
+      if (options?.onError) options.onError(err);
+      else showError(err);
     },
   });
 }
@@ -104,6 +106,7 @@ export function usePreferences(options?: { enabled?: boolean }) {
 export function useUpdatePreferences(onSuccessToast?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: showError,
     mutationFn: (input: Partial<UserPreferencesDto>) => updateUserPreferences(input),
     onSuccess: (data) => {
       queryClient.setQueryData(settingsKeys.preferences(), data);
@@ -115,6 +118,7 @@ export function useUpdatePreferences(onSuccessToast?: () => void) {
 export function usePatchPreferences(onSuccessToast?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: showError,
     mutationFn: (input: Partial<UserPreferencesDto>) => patchUserPreferences(input),
     onSuccess: (data) => {
       queryClient.setQueryData(settingsKeys.preferences(), data);
@@ -137,7 +141,8 @@ export function useNotificationSettings() {
 export function useUpdateNotificationSettings(onSuccessToast?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: Partial<NotificationSettingsDto>) =>
+    onError: showError,
+    mutationFn: (input: NotificationSettingsDto) =>
       updateNotificationSettings(input),
     onSuccess: (data) => {
       queryClient.setQueryData(settingsKeys.notifications(), data);
@@ -160,39 +165,12 @@ export function useSecuritySettings() {
 export function useUpdatePrivacy(onSuccessToast?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: showError,
     mutationFn: (privacy: Partial<SecuritySettingsDto['privacy']>) =>
       updatePrivacySettings(privacy),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.security() });
       onSuccessToast?.();
     },
-  });
-}
-
-export function useBillingInfo() {
-  return useQuery({
-    queryKey: settingsKeys.billing(),
-    queryFn: getBillingInfo,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-  });
-}
-
-export function useSystemInfo() {
-  return useQuery({
-    queryKey: settingsKeys.system(),
-    queryFn: getSystemInfo,
-    staleTime: 15 * 60 * 1000,
-    gcTime: 60 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-  });
-}
-
-export function useDeleteAccount() {
-  return useMutation({
-    mutationFn: deleteUserAccount,
   });
 }

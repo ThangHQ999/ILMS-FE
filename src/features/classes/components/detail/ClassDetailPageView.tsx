@@ -386,6 +386,23 @@ export function ClassDetailPageView({
     });
   };
 
+  const handleRemoveOrReject = (m: ClassMember) => {
+    if (m.status === 'PENDING') {
+      rejectMemberMutation.mutate(
+        { userId: m.id },
+        {
+          onSuccess: () => showToast(tPage('rejectMemberToast', { name: m.name })),
+          onError: () => showToast(tPage('rejectMemberErrorToast', { name: m.name })),
+        }
+      );
+    } else {
+      removeMemberMutation.mutate(m.id, {
+        onSuccess: () => showToast(tPage('removeMemberToast', { name: m.name })),
+        onError: () => showToast(tPage('removeMemberErrorToast', { name: m.name })),
+      });
+    }
+  };
+
   const isStaffOnlyTab = rawTab === 'settings' || rawTab === 'mastery';
 
   const activeTab =
@@ -678,22 +695,7 @@ export function ClassDetailPageView({
                   currentRole={effectiveRole}
                   classCode={classInfo?.name || classInfo?.enrollmentKey || 'CS-202'}
                   onApproveMember={handleApproveMember}
-                  onRejectMember={(m) => {
-                    if (m.status === 'PENDING') {
-                      rejectMemberMutation.mutate(
-                        { userId: m.id },
-                        {
-                          onSuccess: () => showToast(tPage('rejectMemberToast', { name: m.name })),
-                          onError: () => showToast(tPage('rejectMemberErrorToast', { name: m.name })),
-                        }
-                      );
-                    } else {
-                      removeMemberMutation.mutate(m.id, {
-                        onSuccess: () => showToast(tPage('removeMemberToast', { name: m.name })),
-                        onError: () => showToast(tPage('removeMemberErrorToast', { name: m.name })),
-                      });
-                    }
-                  }}
+                  onRejectMember={handleRemoveOrReject}
                   onInviteClick={() => setIsInviteOpen(true)}
                   onToast={showToast}
                 />
@@ -773,7 +775,7 @@ export function ClassDetailPageView({
                   currentRole={effectiveRole}
                   classCode={classInfo?.name || classInfo?.enrollmentKey || 'CS-202'}
                   onApproveMember={handleApproveMember}
-                  onRejectMember={(m) => showToast(tPage('rejectMemberToast', { name: m.name }))}
+                  onRejectMember={handleRemoveOrReject}
                   onInviteClick={() => setIsInviteOpen(true)}
                   onToast={showToast}
                 />
