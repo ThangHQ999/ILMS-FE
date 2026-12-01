@@ -142,7 +142,10 @@ export function useCourseMaterials(courseId: string) {
     enabled: Boolean(courseId),
     refetchInterval: (query) => {
       const items = query.state.data;
-      const hasActive = items?.some((item) => isActiveAiIngestionStatus(item.aiIngestionStatus));
+      // The copy to Drive runs in the background too, so it has to be asked about until it ends.
+      const hasActive = items?.some(
+        (item) => item.uploadStatus === 'PROCESSING' || isActiveAiIngestionStatus(item.aiIngestionStatus)
+      );
       return hasActive ? 4000 : false;
     },
   });

@@ -6905,7 +6905,10 @@
     "openHub": "Open AI Processing Hub",
     "emptyTitle": "No course materials yet",
     "emptyFilterTitle": "No materials match your filters",
-    "resetFilters": "Reset filters"
+    "resetFilters": "Reset filters",
+    "uploadingDrive": "Uploading to Drive...",
+    "uploadFailed": "File not available",
+    "uploadFailedTeacher": "Upload to Drive failed, delete it and upload again"
   },
   "courseKg": {
     "title": "Course Knowledge Graph",

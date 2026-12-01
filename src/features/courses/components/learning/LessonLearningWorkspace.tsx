@@ -89,14 +89,13 @@ export function LessonLearningWorkspace({
   // Student users or Student preview override never see editor/authoring controls
   const effectiveCanEdit = canEdit && !(isOverridden && isStudent);
 
-  // Sync editor mode from URL ?mode=edit when allowed, or force view-only for students
+  // ?mode=edit picks the view a lesson opens in. It must not depend on isEditorMode, or it would undo the
+  // switch to the student view as soon as the teacher made it. Students are always view-only.
+  const wantsEditorMode = searchParams.get('mode') === 'edit';
   useEffect(() => {
-    if (!effectiveCanEdit) {
-      if (isEditorMode) setIsEditorMode(false);
-    } else if (searchParams.get('mode') === 'edit') {
-      setIsEditorMode(true);
-    }
-  }, [effectiveCanEdit, isEditorMode, searchParams]);
+    if (!effectiveCanEdit) setIsEditorMode(false);
+    else if (wantsEditorMode) setIsEditorMode(true);
+  }, [effectiveCanEdit, wantsEditorMode, lessonId]);
 
   // Derive real course / chapter / lesson metadata
   const resolvedCourseCode = course?.courseCode || propCourseCode || 'COURSE';
@@ -392,7 +391,11 @@ export function LessonLearningWorkspace({
         )}
 
 <div className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
-          <LessonConceptsBar courseId={courseId} lessonId={activeLesson?.id || lessonId} />
+          <LessonConceptsBar
+            courseId={courseId}
+            lessonId={activeLesson?.id || lessonId}
+            isStudentView={!(effectiveCanEdit && isEditorMode)}
+          />
           <LessonBlockCanvas
             onToast={showToast}
             lessonTitle={resolvedLessonTitle}

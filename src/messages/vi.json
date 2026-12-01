@@ -6905,7 +6905,10 @@
     "openHub": "Mở Trung tâm Xử lý AI",
     "emptyTitle": "Chưa có tài liệu học tập nào",
     "emptyFilterTitle": "Không tìm thấy tài liệu phù hợp bộ lọc",
-    "resetFilters": "Đặt lại bộ lọc"
+    "resetFilters": "Đặt lại bộ lọc",
+    "uploadingDrive": "Đang tải lên Drive...",
+    "uploadFailed": "Tệp chưa sẵn sàng",
+    "uploadFailedTeacher": "Tải lên Drive thất bại, hãy xóa và tải lại"
   },
   "courseKg": {
     "title": "Đồ thị Tri thức Môn học",

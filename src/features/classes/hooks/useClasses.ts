@@ -32,10 +32,11 @@ export function useClassKpiSummary(options?: { enabled?: boolean }) {
   return useQuery<ClassKpiSummary>({
     queryKey: classKeys.kpiSummary(),
     queryFn: () => getClassKpiSummary(),
-    staleTime: 60_000,
+    staleTime: 30_000,
     gcTime: 300_000,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
+    // New join requests should show when the teacher comes back to the page or the tab.
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
     enabled: options?.enabled ?? true,
   });
 }

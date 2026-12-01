@@ -133,7 +133,8 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
       role: 'TEACHER',
       sort: filters.sort,
       page: 0,
-      size: 12,
+      // Filtering and paging happen here, so every class taught has to be loaded.
+      size: 100,
     },
     { enabled: isTeachingActive || shouldCheckTeachingFallback }
   );
@@ -149,7 +150,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
     { enabled: isArchivedActive }
   );
 
-  const { data: kpiData } = useClassKpiSummary();
+  const { data: kpiData, refetch: refetchKpi } = useClassKpiSummary();
   const { restoreClass } = useArchiveClass();
   const confirm = useConfirm();
   const leaveWasPendingRef = useRef(false);
@@ -269,6 +270,11 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const handleKpiClick = useCallback(
     (type: string) => {
       setActiveKpi((prev) => (prev === type ? null : type));
+      if (type === 'pending') {
+        // Requests arrive from other people, so ask again instead of trusting what was loaded earlier.
+        void refetchKpi();
+        void teachingQuery.refetch();
+      }
       if (type === 'teaching') showToast(tList('kpiToastTeaching'));
       else if (type === 'students') showToast(tList('kpiToastStudents'));
       else if (type === 'pending') showToast(tList('kpiToastPending'));
@@ -276,7 +282,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
       else if (type === 'tasks') showToast(tList('kpiToastTasks'));
       else if (type === 'gpa') showToast(tList('kpiToastGpa'));
     },
-    [showToast, tList]
+    [showToast, tList, refetchKpi, teachingQuery]
   );
 
   const handleViewModeChange = useCallback(

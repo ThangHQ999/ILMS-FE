@@ -10,14 +10,24 @@ import { getCourseConcepts, getLessonConcepts, saveLessonConcepts } from '../../
 const chip = 'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold';
 
 /** Which knowledge concepts this lesson teaches; whoever teaches the course can change them. */
-export function LessonConceptsBar({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+export function LessonConceptsBar({
+  courseId,
+  lessonId,
+  isStudentView = false,
+}: {
+  courseId: string;
+  lessonId: string;
+  /** A teacher looking at the lesson the way a student would. */
+  isStudentView?: boolean;
+}) {
   const t = useTranslations('courses.lessonConcepts');
   const queryClient = useQueryClient();
   const key = ['courses', 'lesson-concepts', lessonId] as const;
   const query = useQuery({ queryKey: key, queryFn: () => getLessonConcepts(lessonId), enabled: Boolean(lessonId), retry: false });
   const [picked, setPicked] = useState<{ lessonId: string; codes: Set<string> } | null>(null);
   const [search, setSearch] = useState('');
-  const isEditing = picked?.lessonId === lessonId;
+  // An unsaved choice is kept while previewing and comes back with the editor.
+  const isEditing = !isStudentView && picked?.lessonId === lessonId;
   const catalog = useQuery({
     queryKey: ['courses', 'concept-catalog', courseId],
     queryFn: () => getCourseConcepts(courseId),
@@ -38,7 +48,8 @@ export function LessonConceptsBar({ courseId, lessonId }: { courseId: string; le
 
   // Older servers do not have the endpoint; the lesson then simply shows without this bar.
   const data = query.data;
-  if (!data || (!data.canEdit && data.concepts.length === 0)) return null;
+  const canEdit = Boolean(data?.canEdit) && !isStudentView;
+  if (!data || (!canEdit && data.concepts.length === 0)) return null;
 
   const needle = search.trim().toLocaleLowerCase();
   const options = (catalog.data ?? []).filter((item) => item.label.toLocaleLowerCase().includes(needle));
@@ -57,7 +68,7 @@ export function LessonConceptsBar({ courseId, lessonId }: { courseId: string; le
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">hub</span>
           {t('title')}
         </h2>
-        {data.canEdit && !isEditing && (
+        {canEdit && !isEditing && (
           <button
             type="button"
             onClick={() => {

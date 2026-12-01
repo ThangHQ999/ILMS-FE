@@ -861,14 +861,14 @@ export function CourseMaterialsTab({
         </div>
       ) : (
         <div
-          className={`grid grid-cols-1 md:grid-cols-2 gap-4 transition-opacity ${
-            isFetching && !isLoading ? 'opacity-80' : 'opacity-100'
-          }`}
+          className="grid grid-cols-1 md:grid-cols-2 gap-4"
         >
           {filteredMaterials.map((mat) => {
             const visual = resolveFileVisual(mat.fileType, mat.originalFileName);
             const isActiveJob = isActiveAiIngestionStatus(mat.aiIngestionStatus);
-            const isUploadingDrive = mat.uploadStatus !== 'READY';
+            const isUploadingDrive = mat.uploadStatus === 'PROCESSING';
+            const isUploadFailed = mat.uploadStatus === 'FAILED';
+            const isDriveReady = mat.uploadStatus === 'READY';
             const isRowExtracting = extractingId === mat.id;
             const isRowDeleting = deletingId === mat.id;
             const reviewHref = mat.ingestionJobId
@@ -930,10 +930,17 @@ export function CourseMaterialsTab({
                     <div className="flex flex-wrap items-center gap-2 mt-2.5">
                       {isUploadingDrive ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full">
-                          <span className="material-symbols-outlined text-[14px] animate-spin">
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                             cloud_upload
                           </span>
-                          Đang đồng bộ lên Drive...
+                          {t('uploadingDrive')}
+                        </span>
+                      ) : isUploadFailed ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-full">
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                            cloud_off
+                          </span>
+                          {t(canEdit ? 'uploadFailedTeacher' : 'uploadFailed')}
                         </span>
                       ) : canEdit || mat.aiIngestionStatus === 'SUCCESS' ? (
                         renderAiStatusBadge(mat)
@@ -1002,7 +1009,7 @@ export function CourseMaterialsTab({
                       </Link>
                     )}
 
-                    {canEdit && !isUploadingDrive && mat.aiIngestionStatus === 'SKIPPED' && (
+                    {canEdit && isDriveReady && mat.aiIngestionStatus === 'SKIPPED' && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1029,7 +1036,7 @@ export function CourseMaterialsTab({
                     )}
 
                     {canEdit &&
-                      !isUploadingDrive &&
+                      isDriveReady &&
                       (mat.aiIngestionStatus === 'NOT_EXTRACTED' ||
                         mat.aiIngestionStatus === 'FAILED') && (
                         <div className="flex items-center gap-1.5">
