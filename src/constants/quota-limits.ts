@@ -34,9 +34,9 @@ export const QUOTA_ERRORS = {
   },
   FILE_SIZE_EXCEEDED_PLAN_LIMIT: {
     code: 'FILE_SIZE_EXCEEDED_PLAN_LIMIT',
-    status: 400,
+    status: 413,
     title: 'Tệp tải lên vượt kích thước gói',
-    message: 'Kích thước tệp vượt quá giới hạn tối đa của gói tài khoản hiện tại',
+    message: 'Kích thước tệp vượt quá giới hạn tối đa của gói tài khoản hiện tại. Vui lòng nâng cấp gói cước để tải lên tệp lớn hơn.',
     actionText: 'Nâng cấp gói cước ngay',
     link: '/pricing',
     icon: 'upload_file',
@@ -119,7 +119,14 @@ export function getQuotaConfig(code?: string | null): QuotaConfig | null {
   if (upper.includes('STORAGE_QUOTA') || upper.includes('DUNG LƯỢNG LƯU TRỮ')) {
     return QUOTA_ERRORS.STORAGE_QUOTA_EXCEEDED;
   }
-  if (upper.includes('FILE_SIZE') || upper.includes('KÍCH THƯỚC TỆP')) {
+  if (
+    upper.includes('FILE_SIZE') ||
+    upper.includes('MATERIAL_FILE_TOO_LARGE') ||
+    upper.includes('KÍCH THƯỚC TỆP') ||
+    upper.includes('KÍCH THƯỚC TÀI LIỆU') ||
+    upper.includes('MAXIMUM UPLOAD SIZE') ||
+    upper.includes('PAYLOAD TOO LARGE')
+  ) {
     return QUOTA_ERRORS.FILE_SIZE_EXCEEDED_PLAN_LIMIT;
   }
   if (upper.includes('COURSE_CREATION') || upper.includes('SỐ LƯỢNG MÔN HỌC')) {

@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { ApiResponse, ApiError } from '@/types/common';
-import { getQuotaConfig, triggerQuotaUpgradeModal } from '@/constants/quota-limits';
+import { getQuotaConfig, QUOTA_ERRORS, triggerQuotaUpgradeModal } from '@/constants/quota-limits';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.ilms.page/api/v1';
 
@@ -50,7 +50,10 @@ api.interceptors.response.use(
     }
 
     // Tự động phát hiện lỗi chạm trần hạn mức (Quota Limits) và kích hoạt Modal nâng cấp
-    const quotaConfig = getQuotaConfig(errorCode || message);
+    const quotaConfig =
+      getQuotaConfig(errorCode) ??
+      getQuotaConfig(message) ??
+      (httpStatus === 413 ? QUOTA_ERRORS.FILE_SIZE_EXCEEDED_PLAN_LIMIT : null);
     if (quotaConfig) {
       triggerQuotaUpgradeModal({
         errorCode: quotaConfig.code,

@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import { api } from '@/lib/axios';
+import { QUOTA_ERRORS, triggerQuotaUpgradeModal } from '@/constants/quota-limits';
 import type { ApiResponse } from '@/types/common';
 
-const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB per docs/api-spec.md §14
+// Matches backend spring.servlet.multipart.max-file-size=500MB; per-plan limits are enforced by QuotaService.
+const MAX_SYSTEM_UPLOAD_BYTES = 500 * 1024 * 1024;
+const OVERSIZED_SYSTEM_MESSAGE =
+  'Kích thước tệp vượt quá giới hạn tối đa 500 MB mỗi lần tải lên. Vui lòng nâng cấp gói cước hoặc chọn tệp nhỏ hơn.';
 
 export const fileUploadResponseSchema = z.object({
   publicId: z.string().optional(),
@@ -30,8 +34,18 @@ export interface UploadedImageResult {
   originalFilename?: string;
 }
 
+function assertSystemFileSize(file: File): void {
+  if (file.size <= MAX_SYSTEM_UPLOAD_BYTES) return;
+  triggerQuotaUpgradeModal({
+    errorCode: QUOTA_ERRORS.FILE_SIZE_EXCEEDED_PLAN_LIMIT.code,
+    message: OVERSIZED_SYSTEM_MESSAGE,
+    status: 413,
+  });
+  throw new Error(OVERSIZED_SYSTEM_MESSAGE);
+}
+
 /**
- * Uploads an image file to Cloudinary via POST /api/v1/uploads/image.
+ * Uploads an image file via POST /api/v1/uploads/image.
  */
 export async function uploadImage(
   file: File,
@@ -41,9 +55,7 @@ export async function uploadImage(
   if (!file.type.startsWith('image/')) {
     throw new Error('Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WEBP).');
   }
-  if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    throw new Error('Kích thước ảnh vượt quá giới hạn tối đa 10 MB.');
-  }
+  assertSystemFileSize(file);
 
   const formData = new FormData();
   formData.append('file', file);
@@ -55,7 +67,7 @@ export async function uploadImage(
     headers: {
       'Content-Type': 'multipart/form-data',
     },
-    timeout: 30_000,
+    timeout: 120_000,
     signal,
   });
 
@@ -72,8 +84,6 @@ export async function uploadImage(
     originalFilename: parsed.originalFilename,
   };
 }
-
-const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25MB
 
 export interface UploadedFileResult {
   url: string;
@@ -94,9 +104,7 @@ export async function uploadFile(
   folder = 'ilms/announcements',
   signal?: AbortSignal
 ): Promise<UploadedFileResult> {
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error('Kích thước tệp vượt quá giới hạn tối đa 25 MB.');
-  }
+  assertSystemFileSize(file);
 
   const isImage = file.type.startsWith('image/');
   const isVideo = file.type.startsWith('video/');
@@ -119,7 +127,7 @@ export async function uploadFile(
     headers: {
       'Content-Type': 'multipart/form-data',
     },
-    timeout: 60_000,
+    timeout: 300_000,
     signal,
   });
 
