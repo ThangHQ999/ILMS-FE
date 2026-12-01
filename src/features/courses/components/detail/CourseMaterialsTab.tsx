@@ -584,27 +584,29 @@ export function CourseMaterialsTab({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleAutoPublish}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                  autoPublish
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
-                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/70'
-                }`}
-                title={
-                  autoPublish
-                    ? 'Chế độ hiện tại: Tự động xuất bản lên Neo4j & ChromaDB nếu không có lỗi BLOCKER. Nhấp để chuyển sang Dừng chờ duyệt tay.'
-                    : 'Chế độ hiện tại: Dừng ở trạng thái Chờ duyệt để giảng viên kiểm tra thủ công. Nhấp để chuyển sang Tự động xuất bản.'
-                }
-              >
-                <span className="material-symbols-outlined text-[16px]">
-                  {autoPublish ? 'bolt' : 'fact_check'}
-                </span>
-                <span>
-                  {autoPublish ? tHub('actions.autoPublishOn') : tHub('actions.autoPublishOff')}
-                </span>
-              </button>
+              {uploadMode !== 'RAW_STORAGE' && (
+                <button
+                  type="button"
+                  onClick={handleToggleAutoPublish}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    autoPublish
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/70'
+                  }`}
+                  title={
+                    autoPublish
+                      ? 'Chế độ hiện tại: Tự động xuất bản lên Neo4j & ChromaDB nếu không có lỗi BLOCKER. Nhấp để chuyển sang Dừng chờ duyệt tay.'
+                      : 'Chế độ hiện tại: Dừng ở trạng thái Chờ duyệt để giảng viên kiểm tra thủ công. Nhấp để chuyển sang Tự động xuất bản.'
+                  }
+                >
+                  <span className="material-symbols-outlined text-[16px]">
+                    {autoPublish ? 'bolt' : 'fact_check'}
+                  </span>
+                  <span>
+                    {autoPublish ? tHub('actions.autoPublishOn') : tHub('actions.autoPublishOff')}
+                  </span>
+                </button>
+              )}
 
               {pipelineCounts.unextracted.length > 0 && (
                 <button

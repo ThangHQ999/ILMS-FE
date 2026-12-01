@@ -6198,7 +6198,8 @@
         "savingBtn": "Đang cập nhật...",
         "toastSuccess": "Đã cập nhật giảng viên phụ trách môn học!",
         "toastError": "Không thể cập nhật giảng viên phụ trách môn học."
-      }
+      },
+      "loadErrorReason": "Chi tiết lỗi: {reason}"
     },
     "lessonConcepts": {
       "title": "Khái niệm kiến thức của bài",
@@ -6919,6 +6920,179 @@
     "actions": {
       "autoPublishOn": "Tự động xuất bản",
       "autoPublishOff": "Dừng chờ duyệt tay"
+    },
+    "reviewPreview": {
+      "title": "Duyệt bản nháp",
+      "sample": "Dữ liệu mẫu, không tải và không lưu gì",
+      "back": "Quay lại",
+      "leaveTitle": "Rời trang?",
+      "leaveMessage": "Bạn đã sửa bản nháp mà chưa lưu. Rời đi thì các thay đổi này sẽ mất.",
+      "leave": "Rời đi",
+      "stay": "Ở lại",
+      "progress": "Đã duyệt {done}/{total} khái niệm",
+      "tab": {
+        "list": "Duyệt danh sách",
+        "checks": "Kiểm tra",
+        "graph": "Xem đồ thị"
+      },
+      "publish": "Xuất bản",
+      "publishBlocked": "Duyệt hết khái niệm rồi mới xuất bản được",
+      "publishBlockedIssues": "Còn {count} lỗi chặn, xem tab Kiểm tra",
+      "approveAll": "Duyệt tất cả còn lại ({count})",
+      "approveAllTitle": "Duyệt tất cả?",
+      "approveAllMessage": "Duyệt {count} khái niệm chưa xem.",
+      "approveAllWarnings": "{count} khái niệm trong đó đang có cảnh báo mà bạn chưa xem.",
+      "approveAllBlocked": "{count} khái niệm còn lỗi chặn nên sẽ không được duyệt.",
+      "approveAllConfirm": "Duyệt tất cả",
+      "cancel": "Hủy",
+      "concepts": "Danh sách khái niệm",
+      "filter": {
+        "all": "Tất cả",
+        "pending": "Chưa duyệt",
+        "attention": "Cần chú ý"
+      },
+      "nothingLeft": "Không còn mục nào trong bộ lọc này.",
+      "noTopic": "Chưa có chủ đề",
+      "unnamed": "(chưa đặt tên)",
+      "status": {
+        "pending": "Chưa duyệt",
+        "approved": "Đã duyệt",
+        "flagged": "Cần sửa"
+      },
+      "hasBlockers": "Còn lỗi chặn",
+      "similarHint": "Có thể trùng với khái niệm khác",
+      "shortcuts": "Phím tắt: A duyệt, J mục sau, K mục trước.",
+      "empty": "Bản nháp không còn khái niệm nào.",
+      "conceptName": "Tên khái niệm",
+      "topic": "Chủ đề",
+      "similar": "Khái niệm này có thể trùng với “{name}”.",
+      "mergeInto": "Gộp vào “{name}”",
+      "kind": {
+        "definition": "Định nghĩa",
+        "example": "Ví dụ",
+        "argument": "Lập luận",
+        "process": "Quy trình",
+        "exercise": "Bài tập"
+      },
+      "fields": {
+        "definition": {
+          "content": "Nội dung định nghĩa",
+          "conditions": "Điều kiện",
+          "exceptions": "Ngoại lệ"
+        },
+        "example": {
+          "title": "Tiêu đề",
+          "explanation": "Giải thích",
+          "code_snippet": "Đoạn mã"
+        },
+        "argument": {
+          "hypothesis": "Giả thuyết",
+          "evidence": "Bằng chứng",
+          "conclusion": "Kết luận"
+        },
+        "process": {
+          "name": "Tên quy trình",
+          "description": "Mô tả"
+        },
+        "exercise": {
+          "title": "Tiêu đề",
+          "content": "Đề bài",
+          "difficulty": "Độ khó (EASY, MEDIUM, HARD)"
+        },
+        "processStep": {
+          "action": "Việc phải làm",
+          "hint_prompt": "Gợi ý"
+        },
+        "exerciseStep": {
+          "action": "Việc phải làm",
+          "expected_outcome": "Kết quả mong đợi",
+          "socratic_question": "Câu hỏi gợi mở",
+          "common_mistake": "Lỗi thường gặp"
+        }
+      },
+      "onePerLine": "mỗi dòng một mục",
+      "linkedProcess": "Nối với quy trình",
+      "noLinkedProcess": "Không nối với quy trình nào",
+      "steps": {
+        "process": "Các bước của quy trình",
+        "exercise": "Các bước của bài tập"
+      },
+      "stepNumber": "Bước {number}",
+      "stepUp": "Đưa lên",
+      "stepDown": "Đưa xuống",
+      "stepRemove": "Xóa bước",
+      "addStep": {
+        "process": "Thêm bước quy trình",
+        "exercise": "Thêm bước bài tập"
+      },
+      "edit": "Sửa",
+      "save": "Lưu",
+      "edited": "Đã sửa",
+      "drop": "Bỏ",
+      "restore": "Khôi phục",
+      "moveTo": "Chuyển sang...",
+      "addedByYou": "Bạn thêm vào, không có câu trích từ tài liệu.",
+      "addToConcept": "Thêm vào khái niệm này:",
+      "oneDefinition": "Mỗi khái niệm chỉ có một định nghĩa. Hãy sửa định nghĩa đang có.",
+      "stepsAfter": "Quy trình và bài tập thêm xong thì bấm “Thêm bước” trên mục đó.",
+      "noItems": "Khái niệm này chưa có nội dung nào.",
+      "approve": "Duyệt và sang mục sau",
+      "cannotApprove": "Còn {count} lỗi chặn, sửa xong mới duyệt được",
+      "flag": "Đánh dấu cần sửa",
+      "remove": "Xóa khái niệm",
+      "removeTitle": "Xóa khái niệm?",
+      "removeMessage": "Xóa “{name}” sẽ xóa cả {count} nội dung bên trong và các quan hệ của nó.",
+      "mergeWith": "Gộp với...",
+      "merge": "Gộp",
+      "relations": "Quan hệ",
+      "noRelations": "Chưa có quan hệ nào.",
+      "relation": {
+        "REQUIRES": "cần học trước",
+        "DEPENDS_ON": "phụ thuộc vào",
+        "IS_A": "là một loại của",
+        "PART_OF": "là một phần của",
+        "CONTRASTS_WITH": "đối lập với",
+        "USES": "sử dụng",
+        "APPLIES_TO": "được áp dụng cho"
+      },
+      "reverse": "Đảo chiều",
+      "relationType": "Loại quan hệ",
+      "removeRelation": "Xóa quan hệ",
+      "addRelation": "Thêm quan hệ",
+      "otherConcept": "Chọn khái niệm",
+      "add": "Thêm",
+      "create": "Tạo",
+      "addConcept": "Thêm khái niệm",
+      "newConceptName": "Tên khái niệm mới",
+      "graphHint": "Đây là bản nháp khi lên đồ thị. Bấm một khái niệm để quay về sửa. Viền xanh lá là đã duyệt, vàng là cần sửa.",
+      "checksTitle": "Kiểm tra trước khi xuất bản",
+      "checksIntro": "Lỗi chặn (đỏ) phải sửa mới duyệt hoặc xuất bản được. Cảnh báo (vàng) vẫn cho qua nhưng nên xem.",
+      "noIssues": "Không còn lỗi hay cảnh báo nào.",
+      "issueIn": "Khái niệm:",
+      "open": "Mở",
+      "issue": {
+        "NAME_EMPTY": "Khái niệm chưa có tên.",
+        "NAME_DUPLICATE": "Đã có một khái niệm khác tên “{name}”. Hãy gộp hai khái niệm hoặc đổi tên.",
+        "EMPTY_CONCEPT": "Khái niệm chưa có nội dung nào. Ví dụ, quy trình hay bài tập không đứng riêng được: hãy thêm nội dung vào khái niệm này hoặc xóa nó.",
+        "FIELD_REQUIRED": "{kind} đang để trống ô bắt buộc “{field}”.",
+        "STEP_REQUIRED": "Có bước của {kind} chưa ghi nội dung.",
+        "LINK_BROKEN": "Bài tập đang nối với một quy trình không còn trong khái niệm này.",
+        "NO_DEFINITION": "Chưa có định nghĩa. Vẫn duyệt được, nhưng khái niệm sẽ thiếu phần giải nghĩa.",
+        "PROCESS_WITHOUT_STEPS": "Quy trình “{name}” chưa có bước nào.",
+        "POSSIBLE_DUPLICATE": "Có thể trùng với “{name}”.",
+        "NO_TOPIC": "Chưa thuộc chủ đề nào.",
+        "ORPHAN": "Chưa nối với khái niệm nào khác.",
+        "EMPTY_GRAPH": "Bản nháp chưa có khái niệm nào.",
+        "CYCLE": "Vòng lặp “cần học trước”: {path}. Hãy đảo chiều hoặc xóa một quan hệ.",
+        "RELATION_BROKEN": "Có quan hệ nối tới khái niệm không tồn tại."
+      },
+      "readOnly": "Chỉ xem: bản nháp này không còn ở bước chờ duyệt.",
+      "loading": "Đang tải bản nháp",
+      "loadError": "Không tải được bản nháp. Tiến trình không tồn tại hoặc bạn không có quyền xem.",
+      "noDraft": "Tiến trình này chưa có bản nháp để duyệt.",
+      "subtitleJob": "Bản nháp từ: {title}",
+      "serverBlockers": "Máy chủ báo lỗi chặn",
+      "serverWarnings": "Máy chủ báo cảnh báo"
     }
   },
   "courseMaterials": {

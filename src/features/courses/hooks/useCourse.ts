@@ -110,6 +110,7 @@ export function useCourse(courseId: string) {
     chapters: chaptersQuery.data || [],
     isLoading: courseQuery.isLoading || chaptersQuery.isLoading,
     isError: courseQuery.isError || chaptersQuery.isError,
+    error: courseQuery.error ?? chaptersQuery.error,
     refetch: () => {
       courseQuery.refetch();
       chaptersQuery.refetch();

@@ -20,7 +20,6 @@ import {
   myCourseItemSchema,
   courseInstructorOptionSchema,
 } from '../schemas/course.schema';
-import { MOCK_COURSE_DETAILS, DEFAULT_MOCK_CHAPTERS } from '../constants';
 
 const CHAPTER_STORAGE_KEY = (courseId: string) => `ilms_course_chapters_${courseId}`;
 
@@ -45,124 +44,46 @@ export function saveLocalChapters(courseId: string, chapters: Chapter[]): void {
   }
 }
 
+/**
+ * Failures reach the page. A stand-in course has no owner, which took every editing control away from the
+ * course's own teacher and hid that anything had gone wrong.
+ */
 export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
-  const cleanId = decodeURIComponent(courseId || '').trim().toLowerCase();
-
-  // 1. Check known mock courses (flexible lookup by id or code)
-  const matchedKey = Object.keys(MOCK_COURSE_DETAILS).find(
-    (k) =>
-      k.toLowerCase() === cleanId ||
-      MOCK_COURSE_DETAILS[k]?.courseCode?.toLowerCase() === cleanId ||
-      k.toLowerCase().replace('course-', '') === cleanId.replace('course-', '')
-  );
-  if (matchedKey && MOCK_COURSE_DETAILS[matchedKey]) {
-    return MOCK_COURSE_DETAILS[matchedKey];
+  const { data: res } = await api.get<ApiResponse<any>>(`/courses/${courseId}`);
+  if (!res?.data) {
+    throw new Error('Backend không trả về dữ liệu môn học.');
   }
-
-  // 2. Check local class courses created by user
-  if (typeof window !== 'undefined') {
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('ilms_class_courses_')) {
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const list = JSON.parse(raw);
-            if (Array.isArray(list)) {
-              const matched = list.find((c: any) => c.id === courseId);
-              if (matched) {
-                return courseDetailSchema.parse({
-                  id: matched.id,
-                  courseCode: matched.code || 'CS-NEW',
-                  name: matched.name || 'Môn học mới',
-                  description: matched.description || 'Chương trình học tập thông minh tích hợp AI.',
-                  status: matched.status || 'ACTIVE',
-                  credits: matched.credits || 3,
-                  instructorName: matched.instructorName || '',
-                  instructorAvatar: matched.instructorAvatar || 'HN',
-                  instructorColor: matched.instructorColor || 'bg-blue-600',
-                  currentWeek: matched.currentWeek || 'Tuần 1/15',
-                  teachingProgress: matched.teachingProgress || 10,
-                  knowledgeNodesCount: matched.knowledgeNodesCount || 42,
-                  quizzesCount: matched.quizzesCount || 5,
-                  lecturesCount: matched.lecturesCount || 12,
-                  chaptersCount: matched.chaptersCount || 3,
-                  specialFeature: matched.specialFeature || 'Trợ lý AI Socratic',
-                  specialFeatureIcon: matched.specialFeatureIcon || 'auto_awesome',
-                  semester: matched.semester || 'Học kỳ II (2024-2025)',
-                  hasAiTutor: true,
-                });
-              }
-            }
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  // 3. Try to fetch from backend API
-  try {
-    const { data: res } = await api.get<ApiResponse<any>>(`/courses/${courseId}`);
-    if (res?.data) {
-      const b = res.data;
-      return courseDetailSchema.parse({
-        id: b.id || courseId,
-        courseCode: b.courseCode || 'CS-AUTO',
-        name: b.name || 'Học phần',
-        description: b.description || '',
-        status: b.status === 'PUBLISHED' || b.status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT',
-        visibility: b.visibility || undefined,
-        credits: Number(b.credits ?? 3),
-        instructorName: b.instructorName || b.instructor?.fullName || 'Giảng viên',
-        instructorAvatar: b.instructorAvatar || 'GV',
-        semester: b.semester || undefined,
-        currentWeek:
-          typeof b.currentWeek === 'number'
-            ? `Tuần ${b.currentWeek}`
-            : b.currentWeek || undefined,
-        specialFeature: b.specialFeature || undefined,
-        specialFeatureIcon: b.specialFeatureIcon || undefined,
-        teachingProgress: Number(b.teachingProgress ?? 0),
-        knowledgeNodesCount: Number(b.knowledgeNodesCount ?? 0),
-        quizzesCount: Number(b.quizzesCount ?? 0),
-        lecturesCount: Number(b.lecturesCount ?? 0),
-        chaptersCount: Number(b.chaptersCount ?? 0),
-        backgroundUrl: b.backgroundUrl || b.thumbnailUrl || undefined,
-        thumbnailUrl: b.thumbnailUrl || undefined,
-        ownerId: b.ownerId || undefined,
-        hasAiTutor: b.hasAiTutor ?? true,
-      });
-    }
-  } catch {
-    // API failed or mock ID
-  }
-
-  // 4. Default graceful fallback
+  const b = res.data;
   return courseDetailSchema.parse({
-    id: courseId,
-    courseCode: courseId.startsWith('course-') ? courseId.replace('course-', '').toUpperCase() : 'HP-01',
-    name: 'Không gian môn học',
-    description: 'Chương trình giảng dạy học phần tích hợp Đồ thị tri thức và Trợ lý AI Socratic.',
-    status: 'ACTIVE',
-    credits: 3,
-    instructorName: '',
-    instructorAvatar: 'HN',
-    instructorColor: 'bg-blue-600',
-    currentWeek: 'Tuần 1/15',
-    teachingProgress: 25,
-    knowledgeNodesCount: 50,
-    quizzesCount: 8,
-    lecturesCount: 16,
-    chaptersCount: 4,
-    hasAiTutor: true,
+    id: b.id || courseId,
+    courseCode: b.courseCode || 'CS-AUTO',
+    name: b.name || 'Học phần',
+    description: b.description || '',
+    status: b.status === 'PUBLISHED' || b.status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT',
+    visibility: b.visibility || undefined,
+    credits: Number(b.credits ?? 3),
+    instructorName: b.instructorName || b.instructor?.fullName || 'Giảng viên',
+    instructorAvatar: b.instructorAvatar || 'GV',
+    semester: b.semester || undefined,
+    currentWeek:
+      typeof b.currentWeek === 'number'
+        ? `Tuần ${b.currentWeek}`
+        : b.currentWeek || undefined,
+    specialFeature: b.specialFeature || undefined,
+    specialFeatureIcon: b.specialFeatureIcon || undefined,
+    teachingProgress: Number(b.teachingProgress ?? 0),
+    knowledgeNodesCount: Number(b.knowledgeNodesCount ?? 0),
+    quizzesCount: Number(b.quizzesCount ?? 0),
+    lecturesCount: Number(b.lecturesCount ?? 0),
+    chaptersCount: Number(b.chaptersCount ?? 0),
+    backgroundUrl: b.backgroundUrl || b.thumbnailUrl || undefined,
+    thumbnailUrl: b.thumbnailUrl || undefined,
+    ownerId: b.ownerId || undefined,
+    hasAiTutor: b.hasAiTutor ?? true,
   });
 }
 
 export async function getCourseChapters(courseId: string): Promise<Chapter[]> {
-  const cleanId = decodeURIComponent(courseId || '').trim().toLowerCase();
-
   // Clear any legacy localStorage chapter cache that previously shadowed backend updates
   if (typeof window !== 'undefined') {
     try {
@@ -170,16 +91,6 @@ export async function getCourseChapters(courseId: string): Promise<Chapter[]> {
     } catch {
       // ignore storage errors
     }
-  }
-
-  // Known mock courses (used only for offline demo IDs, never for real backend UUID courses)
-  const matchedMockKey = Object.keys(DEFAULT_MOCK_CHAPTERS).find(
-    (k) =>
-      k.toLowerCase() === cleanId ||
-      k.toLowerCase().replace('course-', '') === cleanId.replace('course-', '')
-  );
-  if (matchedMockKey && DEFAULT_MOCK_CHAPTERS[matchedMockKey]) {
-    return DEFAULT_MOCK_CHAPTERS[matchedMockKey];
   }
 
   // Fetch directly from backend API GET /api/v1/courses/{courseId}/content

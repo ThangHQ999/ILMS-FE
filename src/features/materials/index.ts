@@ -1,5 +1,3 @@
-export { MaterialsWorkspace } from './MaterialsWorkspace';
-export { DraftGraphEditor } from './DraftGraphEditor';
 export { materials } from './materials-api';
 export type { Draft, Job, JobSummary, DraftGraph } from './materials-api';
 
@@ -23,3 +21,7 @@ export { PipelineSettingsCard } from './components/tasks/PipelineSettingsCard';
 export { useMaterialsTasks, materialTasksKeys } from './hooks/useMaterialsTasks';
 export * from './schemas/materials-tasks.schema';
 export * from './services/materials-tasks.service';
+
+// Try-out of list-based draft review
+export { ReviewPreviewView } from './components/review-preview/ReviewPreviewView';
+export { ReviewJobView } from './components/review-preview/ReviewJobView';

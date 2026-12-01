@@ -6198,7 +6198,8 @@
         "savingBtn": "Updating...",
         "toastSuccess": "Updated course lead instructor successfully!",
         "toastError": "Unable to update course lead instructor."
-      }
+      },
+      "loadErrorReason": "Error details: {reason}"
     },
     "lessonConcepts": {
       "title": "Concepts taught in this lesson",
@@ -6919,6 +6920,179 @@
     "actions": {
       "autoPublishOn": "Auto Publish",
       "autoPublishOff": "Stop for Manual Review"
+    },
+    "reviewPreview": {
+      "title": "Draft review",
+      "sample": "Sample data; nothing is loaded or saved",
+      "back": "Back",
+      "leaveTitle": "Leave this page?",
+      "leaveMessage": "You changed the draft and have not saved. Leaving loses these changes.",
+      "leave": "Leave",
+      "stay": "Stay",
+      "progress": "{done} of {total} concepts approved",
+      "tab": {
+        "list": "Review list",
+        "checks": "Checks",
+        "graph": "See graph"
+      },
+      "publish": "Publish",
+      "publishBlocked": "Approve every concept before publishing",
+      "publishBlockedIssues": "{count} blocking errors left, see the Checks tab",
+      "approveAll": "Approve all remaining ({count})",
+      "approveAllTitle": "Approve all?",
+      "approveAllMessage": "Approve {count} concepts not yet reviewed.",
+      "approveAllWarnings": "{count} of them have warnings you have not looked at.",
+      "approveAllBlocked": "{count} concepts still have blocking errors and will not be approved.",
+      "approveAllConfirm": "Approve all",
+      "cancel": "Cancel",
+      "concepts": "Concept list",
+      "filter": {
+        "all": "All",
+        "pending": "Not reviewed",
+        "attention": "Needs attention"
+      },
+      "nothingLeft": "Nothing left under this filter.",
+      "noTopic": "No topic",
+      "unnamed": "(unnamed)",
+      "status": {
+        "pending": "Not reviewed",
+        "approved": "Approved",
+        "flagged": "Needs work"
+      },
+      "hasBlockers": "Has blocking errors",
+      "similarHint": "May be the same as another concept",
+      "shortcuts": "Keys: A approve, J next, K previous.",
+      "empty": "The draft has no concepts left.",
+      "conceptName": "Concept name",
+      "topic": "Topic",
+      "similar": "This concept may be the same as “{name}”.",
+      "mergeInto": "Merge into “{name}”",
+      "kind": {
+        "definition": "Definition",
+        "example": "Example",
+        "argument": "Argument",
+        "process": "Process",
+        "exercise": "Exercise"
+      },
+      "fields": {
+        "definition": {
+          "content": "Definition",
+          "conditions": "Conditions",
+          "exceptions": "Exceptions"
+        },
+        "example": {
+          "title": "Title",
+          "explanation": "Explanation",
+          "code_snippet": "Code"
+        },
+        "argument": {
+          "hypothesis": "Hypothesis",
+          "evidence": "Evidence",
+          "conclusion": "Conclusion"
+        },
+        "process": {
+          "name": "Process name",
+          "description": "Description"
+        },
+        "exercise": {
+          "title": "Title",
+          "content": "Statement",
+          "difficulty": "Difficulty (EASY, MEDIUM, HARD)"
+        },
+        "processStep": {
+          "action": "What to do",
+          "hint_prompt": "Hint"
+        },
+        "exerciseStep": {
+          "action": "What to do",
+          "expected_outcome": "Expected outcome",
+          "socratic_question": "Guiding question",
+          "common_mistake": "Common mistake"
+        }
+      },
+      "onePerLine": "one per line",
+      "linkedProcess": "Linked process",
+      "noLinkedProcess": "Not linked to a process",
+      "steps": {
+        "process": "Steps of the process",
+        "exercise": "Steps of the exercise"
+      },
+      "stepNumber": "Step {number}",
+      "stepUp": "Move up",
+      "stepDown": "Move down",
+      "stepRemove": "Remove step",
+      "addStep": {
+        "process": "Add process step",
+        "exercise": "Add exercise step"
+      },
+      "edit": "Edit",
+      "save": "Save",
+      "edited": "Edited",
+      "drop": "Drop",
+      "restore": "Restore",
+      "moveTo": "Move to...",
+      "addedByYou": "Added by you; no sentence from the document.",
+      "addToConcept": "Add to this concept:",
+      "oneDefinition": "A concept has one definition. Edit the one it has.",
+      "stepsAfter": "For a process or exercise, add its steps with “Add step” on the item afterwards.",
+      "noItems": "This concept has no content yet.",
+      "approve": "Approve and go on",
+      "cannotApprove": "{count} blocking errors left; fix them first",
+      "flag": "Mark as needing work",
+      "remove": "Delete concept",
+      "removeTitle": "Delete this concept?",
+      "removeMessage": "Deleting “{name}” deletes the {count} items inside it and its relations.",
+      "mergeWith": "Merge with...",
+      "merge": "Merge",
+      "relations": "Relations",
+      "noRelations": "No relations yet.",
+      "relation": {
+        "REQUIRES": "requires first",
+        "DEPENDS_ON": "depends on",
+        "IS_A": "is a kind of",
+        "PART_OF": "is part of",
+        "CONTRASTS_WITH": "contrasts with",
+        "USES": "uses",
+        "APPLIES_TO": "is applied to"
+      },
+      "reverse": "Reverse",
+      "relationType": "Relation type",
+      "removeRelation": "Remove relation",
+      "addRelation": "Add a relation",
+      "otherConcept": "Choose a concept",
+      "add": "Add",
+      "create": "Create",
+      "addConcept": "Add concept",
+      "newConceptName": "New concept name",
+      "graphHint": "The draft as a graph. Choose a concept to go back and change it. Green is approved, amber needs work.",
+      "checksTitle": "Checks before publishing",
+      "checksIntro": "Blocking errors (red) must be fixed before approving or publishing. Warnings (amber) pass but are worth a look.",
+      "noIssues": "No errors or warnings left.",
+      "issueIn": "Concept:",
+      "open": "Open",
+      "issue": {
+        "NAME_EMPTY": "The concept has no name.",
+        "NAME_DUPLICATE": "Another concept is already named “{name}”. Merge the two or rename one.",
+        "EMPTY_CONCEPT": "The concept has no content. An example, process or exercise cannot stand alone: add content to this concept or delete it.",
+        "FIELD_REQUIRED": "The {kind} has the required field “{field}” empty.",
+        "STEP_REQUIRED": "A step of the {kind} is empty.",
+        "LINK_BROKEN": "An exercise is linked to a process that is no longer in this concept.",
+        "NO_DEFINITION": "No definition yet. It can still be approved, but the concept will lack an explanation.",
+        "PROCESS_WITHOUT_STEPS": "The process “{name}” has no steps.",
+        "POSSIBLE_DUPLICATE": "May be the same as “{name}”.",
+        "NO_TOPIC": "Not in any topic.",
+        "ORPHAN": "Not related to any other concept.",
+        "EMPTY_GRAPH": "The draft has no concepts.",
+        "CYCLE": "A loop of “learn first” relations: {path}. Reverse or delete one of them.",
+        "RELATION_BROKEN": "A relation points to a concept that does not exist."
+      },
+      "readOnly": "View only: this draft is no longer waiting for review.",
+      "loading": "Loading the draft",
+      "loadError": "The draft could not be loaded. The job does not exist or you may not view it.",
+      "noDraft": "This job has no draft to review yet.",
+      "subtitleJob": "Draft from: {title}",
+      "serverBlockers": "Blocking errors from the server",
+      "serverWarnings": "Warnings from the server"
     }
   },
   "courseMaterials": {

@@ -151,6 +151,7 @@ export function CourseDetailPageView({
     chapters,
     isLoading,
     isError,
+    error: loadError,
     refetch,
     addChapterMutation,
     deleteChapterMutation,
@@ -317,6 +318,15 @@ export function CourseDetailPageView({
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6">
                 Đã xảy ra lỗi khi kết nối tới hệ thống hoặc môn học không tồn tại.
               </p>
+              {loadError && (
+                <p role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300 max-w-md mx-auto mb-6 break-words">
+                  {t('loadErrorReason', {
+                    reason: [(loadError as { httpStatus?: number }).httpStatus || null, loadError.message]
+                      .filter(Boolean)
+                      .join(' - '),
+                  })}
+                </p>
+              )}
               <div className="flex items-center justify-center gap-3">
                 <Link
                   href="/classes"
