@@ -17,6 +17,37 @@ interface MemberListPanelProps {
   currentUserId?: string;
 }
 
+interface MemberAvatarProps {
+  avatarUrl?: string | null;
+  fullName: string;
+  sizeClass?: string;
+}
+
+function MemberAvatar({ avatarUrl, fullName, sizeClass = 'w-8 h-8 text-xs' }: MemberAvatarProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const trimmedUrl = avatarUrl?.trim() || '';
+  const showImage = Boolean(trimmedUrl) && failedUrl !== trimmedUrl;
+  const initial = fullName.trim().charAt(0).toUpperCase() || '?';
+
+  return (
+    <div
+      className={`${sizeClass} rounded-full overflow-hidden shrink-0 bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] flex items-center justify-center font-bold`}
+    >
+      {showImage ? (
+        <img
+          src={trimmedUrl}
+          alt={fullName}
+          referrerPolicy="no-referrer"
+          onError={() => setFailedUrl(trimmedUrl)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <span>{initial}</span>
+      )}
+    </div>
+  );
+}
+
 export function MemberListPanel({
   conversation,
   members,
@@ -87,10 +118,26 @@ export function MemberListPanel({
                         void addMembersMutation.mutateAsync([u.id]);
                         setUserQuery('');
                       }}
-                      className="w-full px-2.5 py-1.5 rounded-xl hover:bg-white dark:hover:bg-[#1E1F20] flex items-center justify-between text-xs cursor-pointer"
+                      className="w-full px-2.5 py-1.5 rounded-xl hover:bg-white dark:hover:bg-[#1E1F20] flex items-center justify-between gap-2 text-xs cursor-pointer"
                     >
-                      <span className="truncate">{u.fullName}</span>
-                      <span className="text-[#0B57D0] dark:text-[#A8C7FA] font-semibold">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <MemberAvatar
+                          avatarUrl={u.avatarUrl}
+                          fullName={u.fullName}
+                          sizeClass="w-7 h-7 text-[11px]"
+                        />
+                        <div className="min-w-0 text-left">
+                          <p className="font-medium text-[#1F1F1F] dark:text-[#E3E3E3] truncate">
+                            {u.fullName}
+                          </p>
+                          {u.email && (
+                            <p className="text-[10px] text-[#747775] dark:text-[#8E918F] truncate">
+                              {u.email}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-[#0B57D0] dark:text-[#A8C7FA] font-semibold shrink-0">
                         {t('addShort')}
                       </span>
                     </button>
@@ -117,9 +164,7 @@ export function MemberListPanel({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="relative shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] flex items-center justify-center text-xs font-bold">
-                      {m.fullName.charAt(0).toUpperCase()}
-                    </div>
+                    <MemberAvatar avatarUrl={m.avatarUrl} fullName={m.fullName} sizeClass="w-8 h-8 text-xs" />
                     {isOnline && (
                       <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1E1F20]" />
                     )}

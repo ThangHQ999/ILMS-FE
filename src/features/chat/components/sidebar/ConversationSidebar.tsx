@@ -87,7 +87,7 @@ export function ConversationSidebar({
   };
 
   return (
-    <aside className="w-full md:w-80 shrink-0 bg-white dark:bg-[#1E1F20] rounded-3xl flex flex-col overflow-hidden shadow-xs dark:shadow-none">
+    <aside className="w-full h-full bg-white dark:bg-[#1E1F20] rounded-3xl flex flex-col overflow-hidden shadow-xs dark:shadow-none">
       {/* Header */}
       <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-[#1F1F1F] dark:text-[#E3E3E3] tracking-tight">

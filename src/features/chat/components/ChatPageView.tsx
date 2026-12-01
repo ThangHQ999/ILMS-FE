@@ -1,14 +1,18 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { ConfirmDialog, ErrorState } from '@/components/shared';
+import { ApiError } from '@/types/common';
 import { useCurrentUser } from '@/features/auth';
 import { DashboardHeader } from '@/features/dashboard/components/DashboardHeader';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { useUserRole } from '@/hooks/useUserRole';
+import { chatKeys } from '../constants/chat-query-keys';
+import { conversationChannel } from '../constants/chat-realtime';
 import {
   useChatMessages,
   useCreatePoll,
@@ -64,6 +68,15 @@ import { ChatThreadHeader } from './thread/ChatThreadHeader';
 import { ExamLockBanner } from './thread/ExamLockBanner';
 import { SyncPomodoroBar } from './thread/SyncPomodoroBar';
 
+const CHAT_COLUMN_WIDTHS_KEY = 'ilms_chat_column_widths';
+const DEFAULT_LEFT_WIDTH = 320;
+const MIN_LEFT_WIDTH = 240;
+const MAX_LEFT_WIDTH = 480;
+const DEFAULT_RIGHT_WIDTH = 340;
+const MIN_RIGHT_WIDTH = 260;
+const MAX_RIGHT_WIDTH = 520;
+const MIN_CENTER_WIDTH = 360;
+
 function hasDraggedFiles(dataTransfer: DataTransfer | null): boolean {
   return Boolean(dataTransfer && Array.from(dataTransfer.types).includes('Files'));
 }
@@ -75,9 +88,14 @@ export function ChatPageView() {
   const tComposer = useTranslations('chat.composer');
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
   const { isTeacher } = useUserRole();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
+  const mainContainerRef = useRef<HTMLElement | null>(null);
+  const [leftWidth, setLeftWidth] = useState(DEFAULT_LEFT_WIDTH);
+  const [rightWidth, setRightWidth] = useState(DEFAULT_RIGHT_WIDTH);
+  const [draggingSide, setDraggingSide] = useState<'left' | 'right' | null>(null);
 
   // Always start real-time Soketi connection
   useChatRealtime();
@@ -224,6 +242,94 @@ export function ChatPageView() {
     allConversations.find((c) => c.id === activeConversationId) ??
     null;
 
+  // Hydrate persisted chat column widths on client
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CHAT_COLUMN_WIDTHS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { leftWidth?: number; rightWidth?: number };
+      if (typeof parsed.leftWidth === 'number' && Number.isFinite(parsed.leftWidth)) {
+        setLeftWidth(Math.min(MAX_LEFT_WIDTH, Math.max(MIN_LEFT_WIDTH, parsed.leftWidth)));
+      }
+      if (typeof parsed.rightWidth === 'number' && Number.isFinite(parsed.rightWidth)) {
+        setRightWidth(Math.min(MAX_RIGHT_WIDTH, Math.max(MIN_RIGHT_WIDTH, parsed.rightWidth)));
+      }
+    } catch {
+      // Ignore invalid localStorage payload
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CHAT_COLUMN_WIDTHS_KEY,
+        JSON.stringify({ leftWidth, rightWidth })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [leftWidth, rightWidth]);
+
+  // Evict immediately if active conversation returns 403 Forbidden (e.g. removed while offline)
+  useEffect(() => {
+    if (
+      activeConversationId &&
+      detailQuery.isError &&
+      detailQuery.error instanceof ApiError &&
+      detailQuery.error.httpStatus === 403
+    ) {
+      chatRealtimeService.unsubscribe(conversationChannel(activeConversationId));
+      chatStore.setActiveConversation(null);
+      chatStore.closeRightPanel();
+      void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+      router.replace('/chat', { scroll: false });
+    }
+  }, [activeConversationId, detailQuery.isError, detailQuery.error, queryClient, router]);
+
+  // Drag-to-resize handlers for left & right panels
+  const startResize = (side: 'left' | 'right', e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startLeft = leftWidth;
+    const startRight = rightWidth;
+    const containerRect = mainContainerRef.current?.getBoundingClientRect();
+    const hasRightPanel = Boolean(activeConversation && rightPanelMode !== 'none');
+    const availableWidth = containerRect ? containerRect.width - 48 : 1200;
+
+    setDraggingSide(side);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const delta = moveEvent.clientX - startX;
+      if (side === 'left') {
+        const dynamicMax = hasRightPanel
+          ? Math.min(MAX_LEFT_WIDTH, availableWidth - rightWidth - MIN_CENTER_WIDTH)
+          : Math.min(MAX_LEFT_WIDTH, availableWidth - MIN_CENTER_WIDTH);
+        const clampedMax = Math.max(MIN_LEFT_WIDTH, dynamicMax);
+        setLeftWidth(Math.min(clampedMax, Math.max(MIN_LEFT_WIDTH, Math.round(startLeft + delta))));
+      } else {
+        const dynamicMax = Math.min(
+          MAX_RIGHT_WIDTH,
+          availableWidth - leftWidth - MIN_CENTER_WIDTH
+        );
+        const clampedMax = Math.max(MIN_RIGHT_WIDTH, dynamicMax);
+        setRightWidth(Math.min(clampedMax, Math.max(MIN_RIGHT_WIDTH, Math.round(startRight - delta))));
+      }
+    };
+
+    const onMouseUp = () => {
+      setDraggingSide(null);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
   const flatMessages = useMemo(
     () =>
       (messagesQuery.data?.pages ?? [])
@@ -350,7 +456,14 @@ export function ChatPageView() {
       />
 
       <main
-        className={`flex-1 min-h-0 pt-20 pb-4 px-3 sm:px-6 transition-all duration-300 flex gap-4 overflow-hidden ${
+        ref={mainContainerRef}
+        style={
+          {
+            '--chat-left-width': `${leftWidth}px`,
+            '--chat-right-width': `${rightWidth}px`,
+          } as React.CSSProperties
+        }
+        className={`flex-1 min-h-0 pt-20 pb-4 px-3 sm:px-6 transition-all duration-300 flex gap-0 overflow-hidden ${
           isSidebarCollapsed ? 'lg:pl-24' : 'lg:pl-72'
         }`}
       >
@@ -360,12 +473,30 @@ export function ChatPageView() {
             activeConversationId || paramConvId || paramClassId || paramUserId
               ? 'hidden md:flex'
               : 'flex'
-          } w-full md:w-80 shrink-0 h-full min-h-0`}
+          } w-full md:w-[var(--chat-left-width)] shrink-0 h-full min-h-0`}
         >
           <ConversationSidebar
             onSelectConversation={handleSelectConversation}
             onOpenNewModal={() => setShowNewModal(true)}
             onOpenMatchingModal={() => setShowMatchingModal(true)}
+          />
+        </div>
+
+        {/* Left Column Resizer */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          onMouseDown={(e) => startResize('left', e)}
+          onDoubleClick={() => setLeftWidth(DEFAULT_LEFT_WIDTH)}
+          className="hidden md:flex w-4 shrink-0 cursor-col-resize select-none items-center justify-center group"
+          title="Kéo để chỉnh độ rộng • Nhấp đúp để đặt lại"
+        >
+          <div
+            className={`w-1 rounded-full transition-all duration-150 ${
+              draggingSide === 'left'
+                ? 'h-24 bg-[#0B57D0] dark:bg-[#A8C7FA]'
+                : 'h-12 bg-slate-300/60 dark:bg-slate-700/70 group-hover:h-20 group-hover:bg-[#0B57D0]/80 dark:group-hover:bg-[#A8C7FA]/80'
+            }`}
           />
         </div>
 
@@ -613,37 +744,57 @@ export function ChatPageView() {
 
         {/* Column 3: Info Drawer OR Thread Drawer */}
         {activeConversation && rightPanelMode !== 'none' && (
-          <div className="fixed inset-0 z-40 xl:static xl:z-auto xl:h-full xl:min-h-0 flex justify-end bg-black/40 xl:bg-transparent">
-            <div className="w-full max-w-sm xl:max-w-none h-full min-h-0 p-3 xl:p-0">
-              {rightPanelMode === 'thread' && activeThreadRootId ? (
-                <ThreadDrawer
-                  rootMessageId={activeThreadRootId}
-                  conversation={activeConversation}
-                  isLockedForMe={lockState.locked}
-                  isSummarizing={summarizeMutation.isPending}
-                  onSummarizeThread={(rootId) => {
-                    summarizeMutation.mutate(
-                      { kind: 'thread', targetId: rootId },
-                      { onSuccess: setSummaryModalData }
-                    );
-                  }}
-                  onOpenPromoteFaq={(rootMessage, answerText) =>
-                    setFaqTarget({ rootMessage, answerText })
-                  }
-                  onClose={() => chatStore.closeRightPanel()}
-                />
-              ) : (
-                <ConversationInfoDrawer
-                  key={`drawer-${activeConversation.id}`}
-                  conversation={activeConversation}
-                  members={membersQuery.data ?? []}
-                  currentUserId={currentUser?.id}
-                  initialOpenSection={infoInitialSection}
-                  onClose={() => chatStore.closeRightPanel()}
-                />
-              )}
+          <>
+            {/* Right Column Resizer */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              onMouseDown={(e) => startResize('right', e)}
+              onDoubleClick={() => setRightWidth(DEFAULT_RIGHT_WIDTH)}
+              className="hidden xl:flex w-4 shrink-0 cursor-col-resize select-none items-center justify-center group"
+              title="Kéo để chỉnh độ rộng • Nhấp đúp để đặt lại"
+            >
+              <div
+                className={`w-1 rounded-full transition-all duration-150 ${
+                  draggingSide === 'right'
+                    ? 'h-24 bg-[#0B57D0] dark:bg-[#A8C7FA]'
+                    : 'h-12 bg-slate-300/60 dark:bg-slate-700/70 group-hover:h-20 group-hover:bg-[#0B57D0]/80 dark:group-hover:bg-[#A8C7FA]/80'
+                }`}
+              />
             </div>
-          </div>
+
+            <div className="fixed inset-0 z-40 xl:static xl:z-auto xl:h-full xl:min-h-0 flex justify-end bg-black/40 xl:bg-transparent shrink-0">
+              <div className="w-full max-w-sm xl:max-w-none xl:w-[var(--chat-right-width)] h-full min-h-0 p-3 xl:p-0">
+                {rightPanelMode === 'thread' && activeThreadRootId ? (
+                  <ThreadDrawer
+                    rootMessageId={activeThreadRootId}
+                    conversation={activeConversation}
+                    isLockedForMe={lockState.locked}
+                    isSummarizing={summarizeMutation.isPending}
+                    onSummarizeThread={(rootId) => {
+                      summarizeMutation.mutate(
+                        { kind: 'thread', targetId: rootId },
+                        { onSuccess: setSummaryModalData }
+                      );
+                    }}
+                    onOpenPromoteFaq={(rootMessage, answerText) =>
+                      setFaqTarget({ rootMessage, answerText })
+                    }
+                    onClose={() => chatStore.closeRightPanel()}
+                  />
+                ) : (
+                  <ConversationInfoDrawer
+                    key={`drawer-${activeConversation.id}`}
+                    conversation={activeConversation}
+                    members={membersQuery.data ?? []}
+                    currentUserId={currentUser?.id}
+                    initialOpenSection={infoInitialSection}
+                    onClose={() => chatStore.closeRightPanel()}
+                  />
+                )}
+              </div>
+            </div>
+          </>
         )}
       </main>
 

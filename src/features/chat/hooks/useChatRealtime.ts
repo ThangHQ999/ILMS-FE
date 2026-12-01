@@ -139,6 +139,20 @@ export function useChatRealtime() {
       });
     }
 
+    // Helper: immediately evict current user from a conversation they were removed from / left
+    const evictFromConversation = (targetConvId: string, showRemovedToast: boolean) => {
+      chatRealtimeService.unsubscribe(conversationChannel(targetConvId));
+      void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+      if (chatStore.getState().activeConversationId === targetConvId) {
+        chatStore.setActiveConversation(null);
+        chatStore.closeRightPanel();
+        routerRef.current.replace('/chat', { scroll: false });
+        if (showRemovedToast) {
+          toast.info(removedMsgRef.current);
+        }
+      }
+    };
+
     // 2. Private User Channel
     const myChannelName = userChannel(currentUserId);
     const myCh = chatRealtimeService.subscribe(myChannelName);
@@ -178,13 +192,20 @@ export function useChatRealtime() {
           return;
         }
 
-        if (eventType === CHAT_WS_EVENTS.REMOVED_FROM_CONVERSATION && conversationId) {
-          void queryClient.invalidateQueries({ queryKey: chatKeys.all });
-          if (chatStore.getState().activeConversationId === conversationId) {
-            chatStore.setActiveConversation(null);
-            routerRef.current.replace('/chat', { scroll: false });
-            toast.info(removedMsgRef.current);
+        if (
+          (eventType === CHAT_WS_EVENTS.REMOVED_FROM_CONVERSATION ||
+            eventType === CHAT_WS_EVENTS.MEMBER_LEFT) &&
+          conversationId
+        ) {
+          const payloadObj =
+            payload && typeof payload === 'object'
+              ? (payload as { userId?: string; selfLeave?: boolean })
+              : null;
+          if (payloadObj?.userId && payloadObj.userId !== currentUserId) {
+            void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+            return;
           }
+          evictFromConversation(conversationId, !Boolean(payloadObj?.selfLeave));
         }
       };
 
@@ -367,6 +388,25 @@ export function useChatRealtime() {
         eventType === CHAT_WS_EVENTS.MEMBER_JOINED ||
         eventType === CHAT_WS_EVENTS.MEMBER_LEFT
       ) {
+        if (eventType === CHAT_WS_EVENTS.MEMBER_LEFT) {
+          const payloadObj =
+            payload && typeof payload === 'object'
+              ? (payload as { userId?: string; selfLeave?: boolean })
+              : null;
+          if (payloadObj?.userId === currentUserId) {
+            chatRealtimeService.unsubscribe(conversationChannel(activeConversationId));
+            void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+            if (chatStore.getState().activeConversationId === activeConversationId) {
+              chatStore.setActiveConversation(null);
+              chatStore.closeRightPanel();
+              routerRef.current.replace('/chat', { scroll: false });
+              if (!payloadObj.selfLeave) {
+                toast.info(removedMsgRef.current);
+              }
+            }
+            return;
+          }
+        }
         void queryClient.invalidateQueries({
           queryKey: chatKeys.members(activeConversationId),
         });

@@ -15,6 +15,7 @@ import { useCurrentUser } from '@/features/auth';
 import { getUserFriendlyErrorMessage } from '@/lib/error-utils';
 import { ApiError } from '@/types/common';
 import { chatKeys } from '../constants/chat-query-keys';
+import { conversationChannel } from '../constants/chat-realtime';
 import type {
   ChatConversation,
   ChatMessage,
@@ -38,6 +39,7 @@ import {
   toggleReaction,
   votePoll,
 } from '../services/chat.service';
+import { chatRealtimeService } from '../services/chat-realtime.service';
 import { chatStore } from '../store/useChatStore';
 import {
   isAiTriggerContent,
@@ -267,6 +269,7 @@ export function useSendMessage(conversationId: string | null) {
       if (conversationId && ctx?.triggeredAi) {
         chatStore.clearAiThinking(conversationId);
       }
+      const isAccessDenied = err instanceof ApiError && err.httpStatus === 403;
       if (conversationId && ctx?.clientTempId) {
         queryClient.setQueryData<InfiniteData<ChatMessagePage>>(
           chatKeys.messages(conversationId),
@@ -276,15 +279,27 @@ export function useSendMessage(conversationId: string | null) {
               ...old,
               pages: old.pages.map((p) => ({
                 ...p,
-                items: p.items.map((m) =>
-                  m.clientTempId === ctx.clientTempId
-                    ? { ...m, optimisticStatus: 'failed' as const }
-                    : m
-                ),
+                items: isAccessDenied
+                  ? p.items.filter((m) => m.clientTempId !== ctx.clientTempId)
+                  : p.items.map((m) =>
+                      m.clientTempId === ctx.clientTempId
+                        ? { ...m, optimisticStatus: 'failed' as const }
+                        : m
+                    ),
               })),
             };
           }
         );
+      }
+      if (isAccessDenied && conversationId) {
+        chatRealtimeService.unsubscribe(conversationChannel(conversationId));
+        if (chatStore.getState().activeConversationId === conversationId) {
+          chatStore.setActiveConversation(null);
+          chatStore.closeRightPanel();
+        }
+        void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+        toast.error(getUserFriendlyErrorMessage(err, tToast('cannotSendMessage')));
+        return;
       }
       if (err instanceof ApiError && err.httpStatus === 429) {
         toast.warning(tToast('rateLimitFast'));

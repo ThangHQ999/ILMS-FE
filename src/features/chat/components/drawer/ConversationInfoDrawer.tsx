@@ -93,7 +93,7 @@ export function ConversationInfoDrawer({
   };
 
   return (
-    <aside className="w-full xl:w-80 shrink-0 bg-white dark:bg-[#1E1F20] rounded-3xl flex flex-col overflow-hidden shadow-xs dark:shadow-none h-full">
+    <aside className="w-full bg-white dark:bg-[#1E1F20] rounded-3xl flex flex-col overflow-hidden shadow-xs dark:shadow-none h-full">
       <div className="px-4 h-16 flex items-center justify-between border-b border-[#F0F4F9] dark:border-[#282A2C] shrink-0">
         <span className="text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
           {t('infoTitle')}
