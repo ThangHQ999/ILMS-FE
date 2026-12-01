@@ -125,10 +125,10 @@ export function ClassStreamTab({
       session.courseName && !isUuid(session.courseName)
         ? session.courseName
         : classInfo.title && !isUuid(classInfo.title)
-        ? classInfo.title
-        : classInfo.name && !isUuid(classInfo.name)
-        ? classInfo.name
-        : tStream('defaultClassName');
+          ? classInfo.title
+          : classInfo.name && !isUuid(classInfo.name)
+            ? classInfo.name
+            : tStream('defaultClassName');
 
     return session.startShift && session.endShift
       ? t('upcomingClassSessionTitle', { title: classBase, start: session.startShift, end: session.endShift })
@@ -199,12 +199,12 @@ export function ClassStreamTab({
             prev.map((f) =>
               f.id === item.id
                 ? {
-                    ...f,
-                    status: 'uploaded',
-                    url: res.url,
-                    fileName: res.originalFilename || f.fileName,
-                    abortController: undefined,
-                  }
+                  ...f,
+                  status: 'uploaded',
+                  url: res.url,
+                  fileName: res.originalFilename || f.fileName,
+                  abortController: undefined,
+                }
                 : f
             )
           );
@@ -219,11 +219,11 @@ export function ClassStreamTab({
             prev.map((f) =>
               f.id === item.id
                 ? {
-                    ...f,
-                    status: 'error',
-                    errorMessage: msg,
-                    abortController: undefined,
-                  }
+                  ...f,
+                  status: 'error',
+                  errorMessage: msg,
+                  abortController: undefined,
+                }
                 : f
             )
           );
@@ -261,8 +261,8 @@ export function ClassStreamTab({
     const attachmentLines =
       uploadedFiles.length > 0
         ? `\n\n**${tStream('attachmentsHeading')}**\n${uploadedFiles
-            .map((f) => `- [${f.fileName}](${f.url})`)
-            .join('\n')}`
+          .map((f) => `- [${f.fileName}](${f.url})`)
+          .join('\n')}`
         : '';
 
     const finalContent = `${content || title || tStream('defaultAttachmentTitle')}${attachmentLines}`;
@@ -329,11 +329,10 @@ export function ClassStreamTab({
                     <div
                       key={file.id}
                       title={file.errorMessage}
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs shadow-xs ${
-                        file.status === 'error'
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs shadow-xs ${file.status === 'error'
                           ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
                           : 'bg-white dark:bg-[#1E1F20] text-gray-800 dark:text-[#E3E3E3]'
-                      }`}
+                        }`}
                     >
                       {file.status === 'uploading' ? (
                         <span className="w-3.5 h-3.5 border-2 border-blue-600 dark:border-[#A8C7FA] border-t-transparent rounded-full animate-spin shrink-0" />
@@ -389,7 +388,7 @@ export function ClassStreamTab({
                 >
                   <span className="material-symbols-outlined text-[20px]">attach_file</span>
                 </button>
-                <button
+                {/* <button
                   type="button"
                   onClick={() => onToast(tStream('meetToast'))}
                   className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer border-none"
@@ -404,7 +403,7 @@ export function ClassStreamTab({
                   title={tStream('pollTitle')}
                 >
                   <span className="material-symbols-outlined text-[20px]">poll</span>
-                </button>
+                </button> */}
               </div>
 
               <div className="flex items-center gap-3">
@@ -579,12 +578,12 @@ export function ClassStreamTab({
               const formattedDate =
                 ann.createdAt && !Number.isNaN(new Date(ann.createdAt).getTime())
                   ? new Date(ann.createdAt).toLocaleString(dateLocale, {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
                   : ann.createdAt;
 
               return (
@@ -703,11 +702,10 @@ export function ClassStreamTab({
                     className="p-4 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] border-none flex items-start gap-3.5"
                   >
                     <div
-                      className={`px-3 py-2 rounded-2xl font-bold text-center text-xs shrink-0 whitespace-nowrap ${
-                        idx === 0
+                      className={`px-3 py-2 rounded-2xl font-bold text-center text-xs shrink-0 whitespace-nowrap ${idx === 0
                           ? 'bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F]'
                           : 'bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#C4C7C5]'
-                      }`}
+                        }`}
                     >
                       <div>{getDayOfWeek(session.sessionDate)}</div>
                       <div className="text-[10px] font-normal">{formatDayMonth(session.sessionDate)}</div>

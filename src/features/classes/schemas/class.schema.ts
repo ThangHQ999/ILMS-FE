@@ -422,6 +422,7 @@ export const classFiltersSchema = z.object({
   status: z.enum(['ACTIVE', 'ARCHIVED', 'ALL']).default('ACTIVE'),
   major: z.string().optional(),
   role: z.union([z.enum(['ALL', 'TEACHER', 'STUDENT', 'PRIMARY_INSTRUCTOR', 'TA']), z.string()]).default('ALL'),
+  memberStatus: z.enum(['ACTIVE', 'PENDING', 'ALL']).optional(),
   sort: z.enum(['updated_desc', 'name_asc', 'students_desc']).default('updated_desc'),
   page: z.number().default(0),
   size: z.number().default(12),

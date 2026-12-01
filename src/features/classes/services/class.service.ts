@@ -91,6 +91,7 @@ export async function getClasses(
   if (filters.search) params.search = filters.search.trim();
   if (filters.status && filters.status !== 'ALL') params.status = filters.status;
   if (filters.role && filters.role !== 'ALL') params.role = filters.role;
+  if (filters.memberStatus) params.memberStatus = filters.memberStatus;
   if (filters.major) params.major = filters.major;
   if (typeof filters.page === 'number') params.page = filters.page;
   if (typeof filters.size === 'number') params.size = filters.size;

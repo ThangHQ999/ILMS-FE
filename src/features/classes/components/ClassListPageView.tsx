@@ -91,7 +91,7 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   }, [searchParams]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Lazy loading per tab: Only query active tab; fallback check teaching if enrolled is empty
+  // Lazy loading per tab: teaching & archived load on demand; pending loads upfront for badge accuracy
   const isTeachingActive = activeTab === 'TEACHING';
   const isEnrolledActive = activeTab === 'ENROLLED';
   const isArchivedActive = activeTab === 'ARCHIVED';
@@ -100,11 +100,24 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
     {
       status: 'ACTIVE',
       role: 'STUDENT',
+      memberStatus: 'ACTIVE',
       sort: filters.sort,
       page: 0,
       size: 12,
     },
     { enabled: isEnrolledActive }
+  );
+
+  const pendingQuery = useClasses(
+    {
+      status: 'ACTIVE',
+      role: 'STUDENT',
+      memberStatus: 'PENDING',
+      sort: filters.sort,
+      page: 0,
+      size: 12,
+    },
+    { enabled: true }
   );
 
   // If a first-time user lands on ENROLLED but has 0 enrolled classes, check if they have TEACHING classes
@@ -139,16 +152,21 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const { data: kpiData } = useClassKpiSummary();
   const { restoreClass } = useArchiveClass();
   const confirm = useConfirm();
+  const leaveWasPendingRef = useRef(false);
   const { mutate: leaveClassMutate } = useLeaveClass({
-    onSuccess: () => toast.success(tList('leaveSuccess')),
+    onSuccess: () =>
+      toast.success(
+        leaveWasPendingRef.current ? tList('cancelPendingSuccess') : tList('leaveSuccess')
+      ),
     onError: () => toast.error(tList('leaveError')),
   });
 
   const refetchAll = useCallback(() => {
     if (activeTab === 'TEACHING' || teachingQuery.isSuccess) teachingQuery.refetch();
     if (activeTab === 'ENROLLED' || enrolledQuery.isSuccess) enrolledQuery.refetch();
+    if (activeTab === 'PENDING' || pendingQuery.isSuccess) pendingQuery.refetch();
     if (activeTab === 'ARCHIVED' || archivedQuery.isSuccess) archivedQuery.refetch();
-  }, [activeTab, teachingQuery, enrolledQuery, archivedQuery]);
+  }, [activeTab, teachingQuery, enrolledQuery, pendingQuery, archivedQuery]);
 
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     if (type === 'error') {
@@ -192,9 +210,11 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   }, [enrolledQuery.data]);
 
   const pendingBaseItems = useMemo(() => {
-    const apiItems = enrolledQuery.data?.items ?? [];
-    return apiItems.filter((i) => i.memberStatus === 'PENDING' && !i.deletedAt);
-  }, [enrolledQuery.data]);
+    const apiItems = pendingQuery.data?.items ?? [];
+    return apiItems
+      .filter((i) => !i.deletedAt && (i.memberStatus === 'PENDING' || !i.memberStatus))
+      .map((i) => (i.memberStatus ? i : { ...i, memberStatus: 'PENDING' }));
+  }, [pendingQuery.data]);
 
   const archivedBaseItems = useMemo(() => {
     const apiItems = archivedQuery.data?.items ?? [];
@@ -202,8 +222,8 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   }, [archivedQuery.data]);
 
   const teachingCount = teachingQuery.data?.totalElements ?? teachingBaseItems.length;
-  const pendingCount = pendingBaseItems.length;
-  const enrolledCount = Math.max(0, (enrolledQuery.data?.totalElements ?? enrolledBaseItems.length) - pendingCount);
+  const pendingCount = pendingQuery.data?.totalElements ?? pendingBaseItems.length;
+  const enrolledCount = enrolledQuery.data?.totalElements ?? enrolledBaseItems.length;
   const archivedCount = archivedQuery.data?.totalElements ?? archivedBaseItems.length;
   const showTeachingTab = true;
 
@@ -274,8 +294,10 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const activeQuery =
     activeTab === 'TEACHING'
       ? teachingQuery
-      : activeTab === 'ENROLLED' || activeTab === 'PENDING'
+      : activeTab === 'ENROLLED'
       ? enrolledQuery
+      : activeTab === 'PENDING'
+      ? pendingQuery
       : archivedQuery;
 
   const baseItemsForTab =
@@ -535,14 +557,20 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
                 onArchiveClick={(item) => setArchiveTarget(item)}
                 onRestoreClick={(item) => restoreClass(item.id)}
                 onLeaveClick={async (item) => {
+                  const isPendingItem = item.memberStatus === 'PENDING' || activeTab === 'PENDING';
                   const ok = await confirm({
-                    title: tList('leaveConfirmTitle'),
-                    message: tList('leaveConfirmMessage', { name: item.title || item.name }),
-                    confirmText: tList('leaveConfirmBtn'),
+                    title: isPendingItem ? tList('cancelPendingTitle') : tList('leaveConfirmTitle'),
+                    message: isPendingItem
+                      ? tList('cancelPendingMessage', { name: item.title || item.name })
+                      : tList('leaveConfirmMessage', { name: item.title || item.name }),
+                    confirmText: isPendingItem ? tList('cancelPendingBtn') : tList('leaveConfirmBtn'),
                     cancelText: t('btnCancel'),
                     variant: 'danger',
                   });
-                  if (ok) leaveClassMutate(item.id);
+                  if (ok) {
+                    leaveWasPendingRef.current = isPendingItem;
+                    leaveClassMutate(item.id);
+                  }
                 }}
                 copiedCode={copiedCode}
                 onCopyCode={handleCopyCode}
@@ -621,9 +649,16 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
             router.replace('/classes');
           }
         }}
-        onSuccess={() => {
-          showToast(tList('joinedToast'));
-          handleTabChange('ENROLLED');
+        onSuccess={(memberStatus) => {
+          if (memberStatus === 'PENDING') {
+            showToast(tList('joinedPendingToast'));
+            handleTabChange('PENDING');
+          } else {
+            showToast(
+              memberStatus === 'ACTIVE' ? tList('joinedActiveToast') : tList('joinedToast')
+            );
+            handleTabChange('ENROLLED');
+          }
           refetchAll();
           if (searchParams.get('code')) {
             router.replace('/classes');

@@ -8,7 +8,7 @@ import { useJoinClass } from '../hooks/useJoinClass';
 interface JoinClassModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (memberStatus?: 'ACTIVE' | 'PENDING') => void;
   initialCode?: string;
 }
 
@@ -45,9 +45,20 @@ export function JoinClassModal({
     try {
       setApiError(null);
       setError(null);
-      await joinClassMutate(trimmed);
+      const result = await joinClassMutate(trimmed);
+      let joinedStatus: 'ACTIVE' | 'PENDING' | undefined;
+      if (result && typeof result === 'object') {
+        const record = result as Record<string, unknown>;
+        const rawStatus = record.status ?? record.memberStatus ?? record.membershipStatus;
+        if (typeof rawStatus === 'string') {
+          const upper = rawStatus.trim().toUpperCase();
+          if (upper === 'PENDING' || upper === 'ACTIVE') {
+            joinedStatus = upper;
+          }
+        }
+      }
       setClassCode('');
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess(joinedStatus);
       onClose();
     } catch (err: unknown) {
       let msg = getUserFriendlyErrorMessage(

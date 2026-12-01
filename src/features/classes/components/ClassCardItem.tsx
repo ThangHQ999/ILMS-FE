@@ -504,14 +504,16 @@ export const ClassCardItem = React.memo(function ClassCardItem({
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
                   <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 z-50">
-                    <Link
-                      href={`/classes/${item.id}`}
-                      className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-blue-600">login</span>
-                      <span>{t('enterClassSpace')}</span>
-                    </Link>
+                    {!isPendingMember && (
+                      <Link
+                        href={`/classes/${item.id}`}
+                        className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-blue-600">login</span>
+                        <span>{t('enterClassSpace')}</span>
+                      </Link>
+                    )}
 
                     {!isPendingMember && (
                       <Link
@@ -814,13 +816,30 @@ export const ClassCardItem = React.memo(function ClassCardItem({
             </span>
           </span>
 
-          <Link
-            href={`/classes/${item.id}`}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold shadow-2xs shadow-blue-500/20 transition-all shrink-0 cursor-pointer"
-          >
-            <span>{t('enterClass')}</span>
-            <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
-          </Link>
+          {isPendingMember ? (
+            onLeaveClick ? (
+              <button
+                type="button"
+                onClick={() => onLeaveClick(item)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-300 text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">close</span>
+                <span>{tCard('cancelRequest')}</span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-semibold shrink-0">
+                <span>{tCard('pendingApproval')}</span>
+              </span>
+            )
+          ) : (
+            <Link
+              href={`/classes/${item.id}`}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold shadow-2xs shadow-blue-500/20 transition-all shrink-0 cursor-pointer"
+            >
+              <span>{t('enterClass')}</span>
+              <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+            </Link>
+          )}
         </div>
       </div>
     </article>

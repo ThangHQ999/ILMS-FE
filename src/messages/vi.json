@@ -4746,7 +4746,8 @@
       "learningSpaceHint": "Không gian học tập & bài giảng",
       "enterClassArrow": "Vào lớp →",
       "classStableHint": "Lớp học đang hoạt động ổn định",
-      "manageArrow": "Quản lý →"
+      "manageArrow": "Quản lý →",
+      "cancelRequest": "Hủy yêu cầu"
     },
     "listView": {
       "actionsCol": "Thao tác",
@@ -4771,12 +4772,18 @@
       "leaveConfirmTitle": "Rời khỏi lớp học?",
       "leaveConfirmMessage": "Bạn có chắc chắn muốn rời khỏi lớp \"{name}\"?",
       "leaveConfirmBtn": "Rời lớp",
+      "cancelPendingTitle": "Hủy yêu cầu tham gia?",
+      "cancelPendingMessage": "Bạn có chắc muốn hủy yêu cầu tham gia lớp \"{name}\"?",
+      "cancelPendingBtn": "Hủy yêu cầu",
+      "cancelPendingSuccess": "Đã hủy yêu cầu tham gia lớp.",
       "paginationAria": "Phân trang danh sách lớp",
       "showingLabel": "Hiển thị",
       "classesUnit": "lớp học",
       "nextPageBtn": "Tiếp theo",
       "createdToast": "Đã tạo thành công lớp học \"{name}\"!",
-      "joinedToast": "Đã gửi yêu cầu tham gia lớp học thành công!"
+      "joinedToast": "Đã gửi yêu cầu tham gia lớp học thành công!",
+      "joinedPendingToast": "Đã gửi yêu cầu tham gia lớp. Vui lòng chờ giảng viên phê duyệt.",
+      "joinedActiveToast": "Bạn đã tham gia lớp học thành công!"
     },
     "modals": {
       "createServerError": "Có lỗi xảy ra khi gửi yêu cầu tới máy chủ.",

@@ -4746,7 +4746,8 @@
       "learningSpaceHint": "Learning space & lectures",
       "enterClassArrow": "Enter class →",
       "classStableHint": "Class is running smoothly",
-      "manageArrow": "Manage →"
+      "manageArrow": "Manage →",
+      "cancelRequest": "Cancel request"
     },
     "listView": {
       "actionsCol": "Actions",
@@ -4771,12 +4772,18 @@
       "leaveConfirmTitle": "Leave class?",
       "leaveConfirmMessage": "Are you sure you want to leave \"{name}\"?",
       "leaveConfirmBtn": "Leave",
+      "cancelPendingTitle": "Cancel join request?",
+      "cancelPendingMessage": "Are you sure you want to cancel your request to join \"{name}\"?",
+      "cancelPendingBtn": "Cancel request",
+      "cancelPendingSuccess": "Join request cancelled.",
       "paginationAria": "Class list pagination",
       "showingLabel": "Showing",
       "classesUnit": "classes",
       "nextPageBtn": "Next",
       "createdToast": "Created class \"{name}\" successfully!",
-      "joinedToast": "Class join request sent successfully!"
+      "joinedToast": "Class join request sent successfully!",
+      "joinedPendingToast": "Join request sent. Waiting for instructor approval.",
+      "joinedActiveToast": "You have joined the class successfully!"
     },
     "modals": {
       "createServerError": "An error occurred while sending the request to the server.",
