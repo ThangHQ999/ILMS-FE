@@ -46,10 +46,30 @@ export const classInstructorSchema = z.object({
 });
 export type ClassInstructor = z.infer<typeof classInstructorSchema>;
 
+const optionalString = () =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => v ?? undefined)
+    .optional();
+
+const optionalBoolean = () =>
+  z
+    .boolean()
+    .nullish()
+    .transform((v) => v ?? undefined)
+    .optional();
+
+const optionalCoercedNumber = () =>
+  z.preprocess(
+    (v) => (v === null || v === undefined || v === '' ? undefined : v),
+    z.coerce.number().optional(),
+  );
+
 export const classStatsSchema = z.object({
-  pendingRequestsCount: z.coerce.number().optional().default(0),
-  ungradedAssignmentsCount: z.coerce.number().optional().default(0),
-  attendanceRate: z.coerce.number().optional().default(100),
+  pendingRequestsCount: optionalCoercedNumber().transform((v) => v ?? 0),
+  ungradedAssignmentsCount: optionalCoercedNumber().transform((v) => v ?? 0),
+  attendanceRate: optionalCoercedNumber().transform((v) => v ?? 100),
 });
 export type ClassStats = z.infer<typeof classStatsSchema>;
 
@@ -58,29 +78,29 @@ export const classItemSchema = z
     id: z.union([z.string(), z.number()]).transform((v) => String(v)),
     name: z.string().nullish().transform((v) => v ?? ''),
     title: z.string().nullish().transform((v) => v ?? ''),
-    className: z.string().optional(),
+    className: optionalString(),
     description: z.string().nullish().transform((v) => v ?? ''),
     academicYear: z.string().nullish().transform((v) => (v && v.trim() ? v : '2026-2027')),
     semester: z.string().nullish().transform((v) => (v && v.trim() ? v : 'Học kỳ 1 (2026-2027)')),
     major: z.string().nullish().transform((v) => (v && v.trim() ? v : 'Khoa học Máy tính')),
-    maxStudents: z.coerce.number().nullish().transform((v) => (typeof v === 'number' && v > 0 ? v : 60)),
-    maxCapacity: z.coerce.number().optional(),
-    enrolledCount: z.coerce.number().nullish().transform((v) => v ?? 0),
-    studentsCount: z.coerce.number().optional(),
-    totalStudents: z.coerce.number().optional(),
-    numberOfStudents: z.coerce.number().optional(),
+    maxStudents: optionalCoercedNumber().transform((v) => (typeof v === 'number' && v > 0 ? v : 60)),
+    maxCapacity: optionalCoercedNumber(),
+    enrolledCount: optionalCoercedNumber().transform((v) => v ?? 0),
+    studentsCount: optionalCoercedNumber(),
+    totalStudents: optionalCoercedNumber(),
+    numberOfStudents: optionalCoercedNumber(),
     enrollmentKey: z.string().nullish().transform((v) => v ?? ''),
-    classCode: z.string().optional(),
-    code: z.string().optional(),
+    classCode: optionalString(),
+    code: optionalString(),
     thumbnailUrl: z.string().nullish().transform((v) => (v && v.trim() ? v : undefined)).optional(),
     backgroundUrl: z.string().nullish().transform((v) => (v && v.trim() ? v : undefined)).optional(),
     visibility: z.enum(['PUBLIC', 'PRIVATE']).nullish().transform((v) => v ?? undefined).optional(),
-    requireApproval: z.boolean().nullish().transform((v) => v ?? undefined).optional(),
+    requireApproval: optionalBoolean(),
     startAt: z.string().nullish().transform((v) => (v && v.trim() ? v : undefined)).optional(),
     endAt: z.string().nullish().transform((v) => (v && v.trim() ? v : undefined)).optional(),
     isCodeClosed: z.boolean().nullish().transform((v) => v ?? false),
-    isCodeActive: z.boolean().optional(),
-    isArchived: z.boolean().optional(),
+    isCodeActive: optionalBoolean(),
+    isArchived: optionalBoolean(),
     status: classStatusSchema,
     teachingRole: teachingRoleSchema,
     memberStatus: z.string().nullish().optional(),
@@ -109,8 +129,8 @@ export const classItemSchema = z
       .nullish()
       .transform((v) => (v !== null && v !== undefined ? String(v) : undefined))
       .optional(),
-    schedule: scheduleInfoSchema.optional(),
-    stats: classStatsSchema.optional(),
+    schedule: scheduleInfoSchema.nullish().transform((v) => v ?? undefined).optional(),
+    stats: classStatsSchema.nullish().transform((v) => v ?? undefined).optional(),
     generatedSessionsCount: z.coerce.number().nullish().optional(),
     skippedScheduleConflicts: z.array(z.string()).nullish().optional(),
     createdAt: z.string().nullish(),
