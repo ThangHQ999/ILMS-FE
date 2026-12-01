@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useClos } from '../hooks/useOutcomes';
 import { useSetAllCloTargets } from '../hooks/useCloTargets';
 import { isValidTarget } from '../utils/clo-target';
+import type { Clo } from '../schemas/clo.schema';
+import { CloConceptMappingDrawer } from './CloConceptMappingDrawer';
 import { CloCreateForm } from './CloCreateForm';
 import { CloTargetRow } from './CloTargetRow';
 
@@ -22,6 +24,7 @@ export function CourseCloTab({ courseId, canEdit }: CourseCloTabProps) {
   const setAll = useSetAllCloTargets(courseId);
   const [common, setCommon] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const [mappingClo, setMappingClo] = useState<Clo | null>(null);
 
   const items = [...(clos.data ?? [])].sort((a, b) => a.orderIndex - b.orderIndex);
   // A server without this field cannot save it, so nothing is offered for editing.
@@ -99,9 +102,24 @@ export function CourseCloTab({ courseId, canEdit }: CourseCloTabProps) {
       ) : (
         <ul className="space-y-2">
           {items.map((clo) => (
-            <CloTargetRow key={clo.id} courseId={courseId} clo={clo} canEdit={canEdit && supportsTargets} />
+            <CloTargetRow
+              key={clo.id}
+              courseId={courseId}
+              clo={clo}
+              canEdit={canEdit && supportsTargets}
+              onMapConcepts={setMappingClo}
+            />
           ))}
         </ul>
+      )}
+
+      {canEdit && (
+        <CloConceptMappingDrawer
+          courseId={courseId}
+          clo={mappingClo}
+          isOpen={Boolean(mappingClo)}
+          onClose={() => setMappingClo(null)}
+        />
       )}
     </section>
   );

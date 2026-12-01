@@ -10,9 +10,10 @@ interface CloTargetRowProps {
   courseId: string;
   clo: Clo;
   canEdit: boolean;
+  onMapConcepts?: (clo: Clo) => void;
 }
 
-export function CloTargetRow({ courseId, clo, canEdit }: CloTargetRowProps) {
+export function CloTargetRow({ courseId, clo, canEdit, onMapConcepts }: CloTargetRowProps) {
   const t = useTranslations('clo');
   const update = useUpdateClo(courseId, clo.id);
   const remove = useDeleteClo(courseId);
@@ -61,6 +62,20 @@ export function CloTargetRow({ courseId, clo, canEdit }: CloTargetRowProps) {
           <button type="submit" disabled={!isChanged || !isValidTarget(value) || update.isPending} className="whitespace-nowrap rounded-full bg-primary-container px-4 py-2 font-bold text-primary-on-container disabled:opacity-40">
             {update.isPending ? t('saving') : t('save')}
           </button>
+          {onMapConcepts && (
+            <button
+              type="button"
+              onClick={() => onMapConcepts(clo)}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-secondary px-3.5 py-2 font-semibold text-foreground hover:bg-surface-hover cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">hub</span>
+              <span>
+                {clo.linkedConceptCount != null
+                  ? t('mapConceptsCount', { count: clo.linkedConceptCount })
+                  : t('mapConcepts')}
+              </span>
+            </button>
+          )}
           {isConfirming ? (
             <>
               <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(clo.id)} className="whitespace-nowrap rounded-full bg-destructive px-3 py-2 font-semibold text-destructive-foreground">

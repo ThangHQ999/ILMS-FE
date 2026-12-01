@@ -219,6 +219,7 @@ export function useUpdateCloConcepts(courseId: string, cloId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: outcomeKeys.cloConcepts(courseId, cloId) });
       queryClient.invalidateQueries({ queryKey: outcomeKeys.cloDetail(courseId, cloId) });
+      queryClient.invalidateQueries({ queryKey: outcomeKeys.clos(courseId) });
       toast.success('Đã cập nhật ánh xạ Khái niệm vào CLO!');
     },
     onError: () => {

@@ -10,6 +10,7 @@ export const cloSchema = z.object({
   orderIndex: z.number().int().default(1),
   /** Score from which the outcome is met; absent from older servers. */
   targetScore: z.number().nullish(),
+  linkedConceptCount: z.number().int().nonnegative().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
