@@ -19,25 +19,6 @@ interface VietQrCheckoutModalProps {
   isYearly: boolean;
 }
 
-const DEFAULT_REAL_ORDER: PaymentOrderResponse = {
-  id: '8922a5a8-1ccb-4fa6-abb9-109fd6b244bd',
-  orderCode: 'ILMS972557',
-  amount: 99000,
-  currency: 'VND',
-  qrUrl: 'https://qr.sepay.vn/img?acc=0865609122&bank=MB&amount=99000&des=ILMS972557&template=compact',
-  bankCode: 'MB',
-  accountNumber: '0865609122',
-  accountName: 'HOANG QUANG THANG',
-  description: 'Thanh toan don ILMS972557 goi Gói Nâng cao (Plus)',
-  status: 'PENDING',
-  orderType: 'SUBSCRIPTION',
-  planCode: 'PLUS',
-  planName: 'Gói Nâng cao (Plus)',
-  referenceCode: null,
-  expiredAt: '2026-11-20T23:10:04.188159',
-  paidAt: null,
-};
-
 export function VietQrCheckoutModal({
   isOpen,
   onClose,
@@ -48,12 +29,13 @@ export function VietQrCheckoutModal({
   isYearly,
 }: VietQrCheckoutModalProps) {
   const t = useTranslations('pricing.modal');
-  const [step, setStep] = useState<1 | 2>(2); // Default to Step 2 for instant VietQR scanning
-  const [paymentMethod, setPaymentMethod] = useState<'vietqr' | 'momo'>('vietqr');
   const [secondsRemaining, setSecondsRemaining] = useState<number>(14 * 60 + 59);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [orderData, setOrderData] = useState<PaymentOrderResponse | null>(DEFAULT_REAL_ORDER);
+  // Only an order the server created is ever shown: money sent with any other code cannot be matched.
+  const [orderData, setOrderData] = useState<PaymentOrderResponse | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const subscribeMutation = useSubscribePlan();
   const createOrderMutation = useCreatePaymentOrder();
@@ -61,51 +43,34 @@ export function VietQrCheckoutModal({
   const activeOrderCode = orderData?.orderCode ?? null;
   const orderStatusQuery = usePaymentOrderStatus(activeOrderCode, isOpen);
 
-  // When modal opens, initialize with real order data and attempt API creation
+  // A new order each time the window opens, or on retry.
   useEffect(() => {
+    // Cleared on closing too, so a paid order cannot report success the next time.
+    setOrderData(null);
+    setHasFailed(false);
     if (!isOpen) return;
 
-    setStep(2);
     setSecondsRemaining(14 * 60 + 59);
     setIsSuccess(false);
     setCopiedField(null);
 
-    const currentCode = planCode === 'PRO' ? 'ILMS682941' : 'ILMS972557';
-    const currentPrice = price || (planCode === 'PRO' ? 199000 : 99000);
-    const initialOrder: PaymentOrderResponse = {
-      ...DEFAULT_REAL_ORDER,
-      planCode: planCode || 'PLUS',
-      planName: planName || 'Gói Nâng cao (Plus)',
-      amount: currentPrice,
-      orderCode: currentCode,
-      description: `Thanh toan don ${currentCode} goi ${planName || 'Gói Nâng cao (Plus)'}`,
-      qrUrl: `https://qr.sepay.vn/img?acc=0865609122&bank=MB&amount=${currentPrice}&des=${currentCode}&template=compact`,
-    };
-    setOrderData(initialOrder);
-
-    const targetPlanId = planId || planCode || 'PLUS';
+    // An answer arriving after the window changed belongs to another opening.
+    let isStale = false;
     createOrderMutation
-      .mutateAsync({
-        planId: targetPlanId,
-        amount: currentPrice,
-        description: `Thanh toan don ${currentCode} goi ${planName}`,
-      })
-      .then((res) => {
-        if (res && res.orderCode) {
-          setOrderData(res);
-          if (res.expiredAt) {
-            const expTime = new Date(res.expiredAt).getTime();
-            const diffSec = Math.floor((expTime - Date.now()) / 1000);
-            if (diffSec > 0 && diffSec < 24 * 3600) {
-              setSecondsRemaining(diffSec);
-            }
-          }
-        }
+      .mutateAsync({ planId: planId || planCode })
+      .then((order) => {
+        if (isStale) return;
+        setOrderData(order);
+        const seconds = order.expiredAt ? Math.floor((new Date(order.expiredAt).getTime() - Date.now()) / 1000) : 0;
+        if (seconds > 0 && seconds < 24 * 3600) setSecondsRemaining(seconds);
       })
       .catch(() => {
-        // Keep initial real order data
+        if (!isStale) setHasFailed(true);
       });
-  }, [isOpen, planId, planCode, planName, price]);
+    return () => {
+      isStale = true;
+    };
+  }, [isOpen, planId, planCode, attempt]);
 
   // When order status is PAID from polling or SSE
   useEffect(() => {
@@ -138,13 +103,10 @@ export function VietQrCheckoutModal({
 
   const currentAmount = orderData?.amount ?? price;
   const formattedPrice = new Intl.NumberFormat('vi-VN').format(currentAmount) + '₫';
-  const originalPriceNumber = isYearly ? Math.round(currentAmount / 0.8) : currentAmount;
-  const formattedOriginalPrice = new Intl.NumberFormat('vi-VN').format(originalPriceNumber) + '₫';
-  const transferCode =
-    orderData?.orderCode || (planCode === "PRO" ? "ILMS682941" : "ILMS972557");
-  const accountNumber = orderData?.accountNumber || '0865609122';
-  const accountHolderName = orderData?.accountName || 'HOANG QUANG THANG';
-  const bankCode = orderData?.bankCode || 'MB';
+  const transferCode = orderData?.orderCode ?? '';
+  const accountNumber = orderData?.accountNumber ?? '';
+  const accountHolderName = orderData?.accountName ?? '';
+  const bankCode = orderData?.bankCode ?? '';
   const bankName = bankCode === 'MB' ? 'MB Bank' : bankCode;
 
   const copyToClipboard = (text: string, fieldKey: string) => {
@@ -234,147 +196,31 @@ export function VietQrCheckoutModal({
                 {t('step2.successDesc', { planName })}
               </p>
             </div>
-          ) : step === 1 ? (
-            /* VIEW 1: CHỌN PHƯƠNG THỨC THANH TOÁN */
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              <div className="md:col-span-7 flex flex-col gap-4">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#8e918f]">
-                    {t('step1.badge')}
+          ) : !orderData ? (
+            <div className="flex flex-col items-center gap-4 py-12 text-center">
+              {hasFailed ? (
+                <>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[36px] text-amber-600 dark:text-amber-400">
+                    error
                   </span>
-                  <h4 className="text-sm font-semibold text-slate-900 dark:text-[#e3e3e3]">
-                    {t('step1.title')}
-                  </h4>
-                </div>
-
-                <div className="flex flex-col gap-2.5">
-                  <label
-                    onClick={() => setPaymentMethod('vietqr')}
-                    className={`relative flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-colors ${
-                      paymentMethod === 'vietqr'
-                        ? 'border-blue-600 bg-blue-50/70 dark:border-[#a8c7fa] dark:bg-[#a8c7fa]/10'
-                        : 'border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#282a2c]'
-                    }`}
+                  <p role="alert" className="max-w-md text-sm text-slate-700 dark:text-[#c4c7c5]">{t('createFailed')}</p>
+                  <button
+                    type="button"
+                    onClick={() => setAttempt((value) => value + 1)}
+                    className="rounded-full bg-primary-container px-5 py-2 text-sm font-bold text-primary-on-container cursor-pointer"
                   >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="payment_method"
-                        checked={paymentMethod === 'vietqr'}
-                        onChange={() => setPaymentMethod('vietqr')}
-                        className="accent-blue-600 w-4 h-4 cursor-pointer"
-                      />
-                      <div className="flex flex-col">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-[#e3e3e3]">
-                          {t('step1.vietqr')}
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-[#c4c7c5]">
-                          {t('step1.vietqrDesc')}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-semibold text-blue-700 dark:text-[#a8c7fa] bg-blue-100 dark:bg-[#1e1f20] px-2 py-0.5 rounded-full border border-blue-200 dark:border-[#3c4043]">
-                      {t('step1.auto247')}
-                    </span>
-                  </label>
-
-                  <label
-                    onClick={() => setPaymentMethod('momo')}
-                    className={`relative flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-colors ${
-                      paymentMethod === 'momo'
-                        ? 'border-blue-600 bg-blue-50/70 dark:border-[#a8c7fa] dark:bg-[#a8c7fa]/10'
-                        : 'border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#282a2c]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="payment_method"
-                        checked={paymentMethod === 'momo'}
-                        onChange={() => setPaymentMethod('momo')}
-                        className="accent-blue-600 w-4 h-4 cursor-pointer"
-                      />
-                      <div className="flex flex-col">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-[#e3e3e3]">
-                          {t('step1.momo')}
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-[#8e918f]">
-                          {t('step1.momoDesc')}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="material-symbols-outlined text-slate-400 dark:text-[#8e918f] text-[18px]">
-                      account_balance_wallet
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Order summary */}
-              <div className="md:col-span-5 bg-slate-50 dark:bg-[#282a2c] rounded-2xl p-5 border border-slate-200 dark:border-[#3c4043] flex flex-col justify-between">
-                <div className="flex flex-col gap-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#8e918f]">
-                    {t('step1.orderSummary')}
-                  </span>
-                  <div className="p-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#3c4043]">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-bold text-slate-900 dark:text-[#e3e3e3]">
-                        {planName}
-                      </span>
-                      <span className="text-xs text-slate-500 dark:text-[#8e918f]">
-                        {isYearly ? '1 Năm' : '1 Tháng'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2 pt-2 border-t border-slate-200 dark:border-[#3c4043] text-xs">
-                    <div className="flex justify-between text-slate-600 dark:text-[#c4c7c5]">
-                      <span>{t('step1.listedPrice')}</span>
-                      <span className="font-mono text-slate-900 dark:text-[#e3e3e3]">
-                        {formattedOriginalPrice}
-                      </span>
-                    </div>
-                    {isYearly && (
-                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                        <span>{t('step1.discount')}</span>
-                        <span className="font-mono">
-                          -
-                          {new Intl.NumberFormat('vi-VN').format(originalPriceNumber - price)}
-                          ₫
-                        </span>
-                      </div>
-                    )}
-                    <div className="pt-2 border-t border-slate-200 dark:border-[#3c4043] flex justify-between items-center font-bold">
-                      <span className="text-slate-900 dark:text-[#e3e3e3]">{t('step1.total')}</span>
-                      <span className="font-mono text-base text-blue-700 dark:text-[#a8c7fa]">
-                        {formattedPrice}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setStep(2)}
-                  className="mt-4 w-full py-2.5 px-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#a8c7fa] dark:hover:bg-[#b9d5fb] dark:text-[#00325b] font-semibold text-xs transition-colors cursor-pointer"
-                  type="button"
-                >
-                  {t('step1.continueBtn')}
-                </button>
-              </div>
+                    {t('retry')}
+                  </button>
+                </>
+              ) : (
+                <p role="status" className="text-sm text-slate-600 dark:text-[#c4c7c5]">{t('creating')}</p>
+              )}
             </div>
           ) : (
             /* VIEW 2: KHUNG QUÉT MÃ VIETQR TỰ ĐỘNG - MATERIAL FLAT DESIGN */
             <div className="flex flex-col gap-5">
-              {/* Header Status & switch method */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-slate-200 dark:border-[#3c4043] gap-2">
-                <button
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-[#c4c7c5] hover:text-blue-600 dark:hover:text-[#a8c7fa] transition-colors cursor-pointer"
-                  type="button"
-                >
-                  <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                  <span>{t('step2.backToStep1')}</span>
-                </button>
+              {/* Header status */}
+              <div className="flex justify-end pb-3 border-b border-slate-200 dark:border-[#3c4043]">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-[#282a2c] border border-slate-200 dark:border-[#3c4043]">
                   <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-[#a8c7fa] animate-pulse" />
                   <span className="text-xs text-slate-600 dark:text-[#c4c7c5] font-medium">
@@ -411,19 +257,13 @@ export function VietQrCheckoutModal({
                       <div className="py-1 min-h-[180px] flex items-center justify-center">
                         <div className="relative group flex flex-col items-center">
                           <img
-                            src={
-                              orderData?.qrUrl ||
-                              `https://qr.sepay.vn/img?acc=${accountNumber}&bank=${bankCode}&amount=${currentAmount}&des=${transferCode}&template=compact`
-                            }
+                            src={orderData.qrUrl}
                             alt="Mã VietQR chuyển khoản thanh toán SePay"
                             className="w-44 h-44 object-contain rounded-lg shadow-sm select-none bg-white p-1"
                             loading="eager"
                           />
                           <a
-                            href={
-                              orderData?.qrUrl ||
-                              `https://qr.sepay.vn/img?acc=${accountNumber}&bank=${bankCode}&amount=${currentAmount}&des=${transferCode}&template=compact`
-                            }
+                            href={orderData.qrUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="mt-2 text-[11px] text-blue-600 dark:text-[#a8c7fa] hover:underline flex items-center gap-1 font-medium cursor-pointer"
@@ -534,17 +374,9 @@ export function VietQrCheckoutModal({
                   {/* Bottom Action buttons */}
                   <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
                     <button
-                      onClick={() => setStep(1)}
-                      className="w-full sm:w-2/5 py-2.5 px-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#282a2c] dark:hover:bg-[#323639] text-slate-700 dark:text-[#c4c7c5] hover:text-slate-900 dark:hover:text-[#e3e3e3] text-xs font-semibold border border-slate-200 dark:border-[#3c4043] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                      type="button"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">arrow_back</span>
-                      <span>{t('step2.backToStep1')}</span>
-                    </button>
-                    <button
                       onClick={handleConfirmPayment}
                       disabled={subscribeMutation.isPending}
-                      className="w-full sm:w-3/5 py-2.5 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#a8c7fa] dark:hover:bg-[#b9d5fb] dark:text-[#00325b] font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="w-full py-2.5 px-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#a8c7fa] dark:hover:bg-[#b9d5fb] dark:text-[#00325b] font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                       type="button"
                     >
                       <span className="material-symbols-outlined text-[16px]">

@@ -16,11 +16,17 @@ export const MASTERY_ERROR_CODES = {
   noQuestions: 'PRACTICE_NO_QUESTIONS',
   rateLimited: 'PRACTICE_RATE_LIMITED',
   engineDisabled: 'MASTERY_ENGINE_DISABLED',
+  pathTargetUnknown: 'LEARNING_PATH_TARGET_UNKNOWN',
+  pathStandardTooLow: 'LEARNING_PATH_STANDARD_TOO_LOW',
   accessDenied: 'CLASS_ACCESS_DENIED',
   attemptNotFound: 'QUIZ_ATTEMPT_NOT_FOUND',
   graphNotFound: 'KNOWLEDGE_GRAPH_NOT_FOUND',
   invalidGraph: 'INVALID_KNOWLEDGE_GRAPH',
   graphUnavailable: 'KNOWLEDGE_GRAPH_UNAVAILABLE',
+  prerequisiteExists: 'PREREQUISITE_EXISTS',
+  prerequisiteCycle: 'PREREQUISITE_CYCLE',
+  prerequisiteUnknownConcept: 'PREREQUISITE_CONCEPT_UNKNOWN',
+  prerequisiteNotFound: 'PREREQUISITE_NOT_FOUND',
 } as const;
 
 export const PRACTICE_PATH = '/competency/practice';

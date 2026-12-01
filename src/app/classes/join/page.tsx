@@ -2,14 +2,23 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useCurrentUser } from '@/features/auth';
+import { buildLoginRedirectUrl } from '@/lib/auth-redirect';
 
-/** Links and QR codes already shared as `/classes/join?code=` open the join dialog of the class list. */
+/** Links and QR codes shared as `/classes/join?code=` preserve the join destination across sign-in. */
 export default function JoinClassPage() {
   const router = useRouter();
+  const { data: user, isLoading, isError } = useCurrentUser();
 
   useEffect(() => {
-    router.replace(`/classes${window.location.search}`);
-  }, [router]);
+    if (isLoading) return;
+    const target = `/classes${window.location.search}`;
+    if (isError || !user) {
+      router.replace(buildLoginRedirectUrl(target));
+    } else {
+      router.replace(target);
+    }
+  }, [isLoading, isError, user, router]);
 
-  return null;
+  return <div className="min-h-screen bg-[#F0F4F8] dark:bg-[#0B0F19]" />;
 }

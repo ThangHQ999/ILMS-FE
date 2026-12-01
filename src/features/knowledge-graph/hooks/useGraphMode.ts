@@ -5,13 +5,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 export type KnowledgeGraphMode = 'analytics' | 'focus';
 
-export function useGraphMode() {
+/** @param isRemembered false keeps the mode to this visit: no storage and no change of address. */
+export function useGraphMode(isRemembered = true) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [mode, setMode] = useState<KnowledgeGraphMode>('analytics');
 
   useEffect(() => {
+    if (!isRemembered) return;
     const urlMode = searchParams.get('mode');
     if (urlMode === 'focus') {
       setMode('focus');
@@ -30,11 +32,12 @@ export function useGraphMode() {
     } catch {
       // ignore
     }
-  }, [searchParams]);
+  }, [isRemembered, searchParams]);
 
   const switchMode = useCallback(
     (newMode: KnowledgeGraphMode) => {
       setMode(newMode);
+      if (!isRemembered) return;
       try {
         localStorage.setItem('ilms_graph_mode', newMode);
       } catch {
@@ -51,7 +54,7 @@ export function useGraphMode() {
       const newUrl = `${window.location.pathname}${newQuery ? `?${newQuery}` : ''}`;
       router.replace(newUrl, { scroll: false });
     },
-    [router]
+    [isRemembered, router]
   );
 
   const toggleMode = useCallback(() => {

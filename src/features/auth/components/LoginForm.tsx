@@ -1,45 +1,55 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { getSafeRedirectPath } from '@/lib/auth-redirect';
 import { useLoginForm } from '../hooks/useLoginForm';
 import { useOAuthLogin } from '../hooks/useOAuthLogin';
+import { useOwlSignals } from './scene/OwlContext';
 import { OAuthProvider } from '../types';
+import { ResendVerificationButton } from './ResendVerificationButton';
+import { LoginSuccessOverlay } from './LoginSuccessOverlay';
 
-export function LoginForm() {
+export interface LoginFormProps {
+  onLoginStart?: () => void;
+  onLoginFailed?: () => void;
+}
+
+export function LoginForm({ onLoginStart, onLoginFailed }: LoginFormProps) {
   const tAuth = useTranslations('auth');
   const tValidation = useTranslations('validation');
   const {
     formData,
     errors,
+    unverifiedEmail,
     showPassword,
     isLoading,
+    isSuccess,
+    celebration,
+    completeLoginRedirect,
     handleChange,
     togglePasswordVisibility,
     handleLogin,
-  } = useLoginForm();
+  } = useLoginForm({ onLoginStart, onLoginFailed });
   const { loginWithOAuth, loadingProvider } = useOAuthLogin();
+  const [registerHref, setRegisterHref] = useState('/register');
+  const isBusy = isLoading || isSuccess;
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('redirect');
+    const safe = getSafeRedirectPath(raw, '');
+    if (safe) {
+      setRegisterHref(`/register?redirect=${encodeURIComponent(safe)}`);
+    }
+  }, []);
+  useOwlSignals({ isPasswordShown: showPassword, errors, isSuccess });
 
   return (
-    <div className="w-full max-w-md lg:max-w-lg mx-auto flex flex-col justify-center">
-      <div className="bg-white dark:bg-[#1E1F20] rounded-3xl p-6 sm:p-8 md:p-10 shadow-none border-none relative">
-        {/* Welcome Tag */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-xs font-medium w-fit mb-5 border-none shadow-none">
-          <span className="material-symbols-outlined text-[16px] animate-pulse" style={{ fontVariationSettings: "'FILL' 1" }}>
-            auto_awesome
-          </span>
-          <span>{tAuth('welcomeBadge')}</span>
-        </div>
-
-        {/* Heading */}
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#E3E3E3] tracking-tight">
-            {tAuth('heading')}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-[#C4C7C5] mt-2 leading-relaxed">
-            {tAuth('description')}
-          </p>
+    <div>
+        <div className="mb-6">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{tAuth('heading')}</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-sky-100/80">{tAuth('description')}</p>
         </div>
 
         {errors.general && (
@@ -47,28 +57,34 @@ export function LoginForm() {
             {errors.general}
           </div>
         )}
+        {unverifiedEmail && (
+          <div className="mb-4">
+            <ResendVerificationButton key={unverifiedEmail} email={unverifiedEmail} />
+          </div>
+        )}
 
         {/* Login Form */}
         <form className="space-y-5" onSubmit={handleLogin} noValidate>
           {/* Identifier Input */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-slate-700 dark:text-[#E3E3E3] flex items-center justify-between" htmlFor="login-identifier">
+            <label className="text-sm font-semibold text-slate-800 dark:text-sky-50 flex items-center justify-between" htmlFor="login-identifier">
               <span>{tAuth('identifierLabel')}</span>
               <span className="text-xs text-slate-400">{tValidation('required')}</span>
             </label>
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined absolute left-4 text-slate-400 dark:text-[#A8C7FA]/80 text-[20px] pointer-events-none">
+              <span className="material-symbols-outlined absolute left-4 text-slate-500 dark:text-sky-200/80 text-[20px] pointer-events-none z-10">
                 mail
               </span>
               <input
                 id="login-identifier"
                 name="identifier"
                 type="text"
+                autoComplete="username"
                 value={formData.identifier}
                 onChange={handleChange}
                 placeholder={tAuth('identifierPlaceholder')}
-                disabled={isLoading}
-                className="w-full h-12 pl-12 pr-4 bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm rounded-full border-none transition-all outline-none"
+                disabled={isBusy}
+                className="ilms-auth-input w-full h-12 pl-12 pr-4 text-sm rounded-full"
               />
             </div>
             {errors.identifier && <span className="text-xs text-red-500 mt-0.5">{errors.identifier}</span>}
@@ -76,22 +92,23 @@ export function LoginForm() {
 
           {/* Password Input */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-slate-700 dark:text-[#E3E3E3]" htmlFor="login-password">
+            <label className="text-sm font-semibold text-slate-800 dark:text-sky-50" htmlFor="login-password">
               {tAuth('passwordLabel')}
             </label>
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined absolute left-4 text-slate-400 dark:text-[#A8C7FA]/80 text-[20px] pointer-events-none">
+              <span className="material-symbols-outlined absolute left-4 text-slate-500 dark:text-sky-200/80 text-[20px] pointer-events-none z-10">
                 lock
               </span>
               <input
                 id="login-password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={formData.password}
                 onChange={handleChange}
                 placeholder={tAuth('passwordPlaceholder')}
-                disabled={isLoading}
-                className="w-full h-12 pl-12 pr-12 bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm rounded-full border-none transition-all outline-none"
+                disabled={isBusy}
+                className="ilms-auth-input w-full h-12 pl-12 pr-12 text-sm rounded-full"
               />
               <button
                 type="button"
@@ -127,31 +144,39 @@ export function LoginForm() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full py-3.5 px-6 rounded-full bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] dark:text-[#062E6F] font-medium text-sm tracking-wide shadow-none border-none transition-all flex items-center justify-center gap-2 group mt-2 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            disabled={isBusy}
+            className={`${
+              isSuccess ? 'ilms-auth-primary-success' : 'ilms-auth-primary hover:-translate-y-0.5 disabled:opacity-50'
+            } w-full py-3.5 px-6 rounded-full font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 group mt-2 whitespace-nowrap cursor-pointer`}
           >
-            <span>{isLoading ? tAuth('submitting') : tAuth('submitButton')}</span>
-            <span className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
+            {isSuccess ? (
+              <>
+                <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 stroke-current shrink-0" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 13l4 4L19 7" className="ilms-login-check-path" />
+                </svg>
+                <span>{tAuth('submitSuccess')}</span>
+              </>
+            ) : (
+              <>
+                <span>{isLoading ? tAuth('submitting') : tAuth('submitButton')}</span>
+                <span className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">
+                  arrow_forward
+                </span>
+              </>
+            )}
           </button>
         </form>
 
         {/* Divider */}
-        <div className="relative my-7 flex items-center justify-center">
-          <div className="w-full h-[1px] bg-[#F0F4F9] dark:bg-[#282A2C]" />
-          <span className="absolute px-3 bg-white dark:bg-[#1E1F20] text-[11px] font-bold text-slate-400 tracking-wider uppercase">
-            {tAuth('quickLogin')}
-          </span>
-        </div>
+        <div className="ilms-auth-divider my-6">{tAuth('quickLogin')}</div>
 
         {/* Social Buttons */}
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            disabled={loadingProvider !== null || isLoading}
+            disabled={loadingProvider !== null || isBusy}
             onClick={() => loginWithOAuth('google')}
-            className="h-11 px-5 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] dark:bg-[#282A2C] dark:hover:bg-[#333537] border-none text-[#1F1F1F] dark:text-[#E3E3E3] font-medium text-sm flex items-center justify-center gap-2.5 transition-all shadow-none disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            className="ilms-auth-chip h-11 px-5 rounded-full font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             {loadingProvider === 'google' ? (
               <span className="w-4 h-4 border-2 border-[#0B57D0] border-t-transparent rounded-full animate-spin shrink-0" />
@@ -169,9 +194,9 @@ export function LoginForm() {
           </button>
           <button
             type="button"
-            disabled={loadingProvider !== null || isLoading}
+            disabled={loadingProvider !== null || isBusy}
             onClick={() => loginWithOAuth('github')}
-            className="h-11 px-5 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] dark:bg-[#282A2C] dark:hover:bg-[#333537] border-none text-[#1F1F1F] dark:text-[#E3E3E3] font-medium text-sm flex items-center justify-center gap-2.5 transition-all shadow-none disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            className="ilms-auth-chip h-11 px-5 rounded-full font-semibold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             {loadingProvider === 'github' ? (
               <span className="w-4 h-4 border-2 border-slate-700 dark:border-white border-t-transparent rounded-full animate-spin shrink-0" />
@@ -186,16 +211,20 @@ export function LoginForm() {
           </button>
         </div>
 
-        {/* Card Footer Register Link */}
-        <div className="mt-8 pt-5 text-center bg-[#F0F4F9] dark:bg-[#282A2C] border-none -mx-6 -mb-6 sm:-mx-8 sm:-mb-8 md:-mx-10 md:-mb-10 rounded-b-3xl py-4">
-          <p className="text-xs text-slate-500 dark:text-[#C4C7C5]">
-            {tAuth('noAccountPrompt')}{' '}
-            <Link href="/register" className="font-medium text-[#0B57D0] dark:text-[#A8C7FA] hover:underline ml-1">
-              {tAuth('registerNow')}
-            </Link>
-          </p>
-        </div>
-      </div>
+        <p className="mt-6 text-center text-sm text-slate-600 dark:text-sky-100/75">
+          {tAuth('noAccountPrompt')}{' '}
+          <Link href={registerHref} className="font-bold text-blue-700 dark:text-sky-200 hover:underline">
+            {tAuth('registerNow')}
+          </Link>
+        </p>
+
+        {celebration && (
+          <LoginSuccessOverlay
+            user={celebration.user}
+            targetPath={celebration.targetPath}
+            onComplete={completeLoginRedirect}
+          />
+        )}
     </div>
   );
 }

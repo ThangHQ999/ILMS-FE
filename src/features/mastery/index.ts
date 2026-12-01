@@ -16,3 +16,8 @@ export { compareByMastery, getMasteryLevel, MASTERY_LEVELS } from './utils/maste
 export { ReviewHubCard } from './components/student/ReviewHubCard';
 export { ScopeSelect } from './components/student/ScopeSelect';
 export { useStudentClasses, useStudentCourses } from './hooks/useEnrollment';
+export { useGraphHeatmap } from './hooks/useGraphHeatmap';
+export { useStartPractice } from './hooks/useReview';
+export { usePrerequisiteLinks } from './hooks/usePrerequisiteLinks';
+export { useFollowedPath, useFollowPathActions, useLearningPath } from './hooks/useLearningPath';
+export { FollowedPathCard } from './components/student/FollowedPathCard';

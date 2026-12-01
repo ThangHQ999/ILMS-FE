@@ -1,7 +1,11 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
+import { askSiteHelp } from '@/lib/site-help';
+import { isLinkRequest } from '@/lib/site-question';
+import { ApiError } from '@/types/common';
 import { socraticKeys } from '../constants';
 import { streamChat } from '../services/socratic-chat.service';
 import {
@@ -11,6 +15,8 @@ import {
   SocraticKnowledgeContext,
   SSEErrorData,
 } from '../types';
+import { clearLiveTurn, getLiveTurn, setLiveTurn, subscribeLiveTurns, withLiveTurn } from '../utils/live-turns';
+import { adoptDraftSiteTurns, saveSiteTurn } from '../utils/site-turns';
 
 function toProgressState(step?: SocraticStepProgress | null): SocraticProgressState | null {
   if (!step) return null;
@@ -32,6 +38,8 @@ interface UseSocraticStreamOptions {
   provider?: 'gemini' | 'openai';
   subject?: string | null;
   teacherId?: string | null;
+  /** Owner of the questions about the website that are kept in this browser. */
+  userId?: string;
 }
 
 export function useSocraticStream({
@@ -42,8 +50,11 @@ export function useSocraticStream({
   provider,
   subject,
   teacherId,
+  userId = '',
 }: UseSocraticStreamOptions) {
   const queryClient = useQueryClient();
+  const locale = useLocale();
+  const tSite = useTranslations('common.siteHelp');
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [isStreaming, setIsStreaming] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(sessionId);
@@ -54,6 +65,25 @@ export function useSocraticStream({
   const abortControllerRef = useRef<AbortController | null>(null);
   const lastPropSessionIdRef = useRef<string | null>(sessionId);
   const hasLoadedDetailRef = useRef<boolean>(false);
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  // A turn started before the page was left, or by this page: shown over the messages while it arrives.
+  const liveKey = activeSessionId ?? '';
+  const liveTurn = useSyncExternalStore(subscribeLiveTurns, () => getLiveTurn(liveKey), () => undefined);
+  const shownMessages = useMemo(() => withLiveTurn(messages, liveTurn), [messages, liveTurn]);
+  const isBusy = isStreaming || Boolean(liveTurn?.answer.isStreaming);
+
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+    // Leaving the page does not stop the answer: stopping it would lose the turn on the server.
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Sync activeSessionId and messages when sessionId changes externally
   useEffect(() => {
@@ -64,7 +94,7 @@ export function useSocraticStream({
 
       // Only reset messages if we aren't already active in this session
       if (!isCurrentActive) {
-        abortControllerRef.current?.abort();
+        // The other conversation's answer goes on arriving; this page only stops following it.
         abortControllerRef.current = null;
         setIsStreaming(false);
         hasLoadedDetailRef.current = false;
@@ -78,63 +108,102 @@ export function useSocraticStream({
     }
 
     // If initialMessages just arrived from backend for this session and we have not loaded them yet
-    if (sessionId && initialMessages.length > 0 && !hasLoadedDetailRef.current && !isStreaming) {
+    // A conversation with no session yet can still hold questions about the website.
+    if (initialMessages.length > 0 && !hasLoadedDetailRef.current && !isStreaming) {
       hasLoadedDetailRef.current = true;
       setMessages(initialMessages);
     }
   }, [sessionId, initialMessages, isStreaming, activeSessionId]);
-
-  // Clean up controller on unmount
-  useEffect(() => {
-    return () => {
-      abortControllerRef.current?.abort();
-    };
-  }, []);
 
   const stopStreaming = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
       setIsStreaming(false);
+      clearLiveTurn(activeSessionId ?? '');
       setMessages((prev) => prev.map((m) => m.isStreaming
         ? { ...m, isStreaming: false, streamStatus: null, isIncomplete: true } : m));
     }
-  }, []);
+  }, [activeSessionId]);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, { toTutor = false }: { toTutor?: boolean } = {}) => {
       const trimmed = text.trim();
-      if (!trimmed || isStreaming) return;
+      if (!trimmed || isBusy) return;
 
-      const userTempId = `user-temp-${Date.now()}`;
-      const aiTempId = `ai-temp-${Date.now()}`;
-      let assistantId = aiTempId;
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      // A request for a page goes to the website assistant, which knows the real links; the tutor does not.
+      const isForSite = !toTutor && isLinkRequest(trimmed);
+      const siteId = `site-${crypto.randomUUID()}`;
+      const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const shared = { session_id: activeSessionId || undefined, timestamp: timeStr, isLocal: isForSite || undefined };
 
-      const userMsg: ChatMessage = {
-        id: userTempId,
-        session_id: activeSessionId || undefined,
+      // The server replaces the temporary ids of a tutor turn; a website turn keeps its own.
+      let question: ChatMessage = {
+        ...shared,
+        id: isForSite ? `${siteId}-question` : `user-temp-${Date.now()}`,
         sender: 'user',
         content: trimmed,
-        timestamp: timeStr,
       };
-
-      const aiMsg: ChatMessage = {
-        id: aiTempId,
-        session_id: activeSessionId || undefined,
+      let answer: ChatMessage = {
+        ...shared,
+        id: isForSite ? `${siteId}-answer` : `ai-temp-${Date.now()}`,
         sender: 'ai',
         content: '',
-        timestamp: timeStr,
         isStreaming: true,
+        siteQuestion: isForSite ? trimmed : undefined,
       };
+      /** Under which conversation the turn is kept; unknown until the server names a new one. */
+      let key: string | null = activeSessionId ?? (isForSite ? '' : null);
 
-      setMessages((prev) => [...prev, userMsg, aiMsg]);
+      // The last message the server knows: where a question about the website is put back after a reload.
+      const shownBefore = withLiveTurn(messagesRef.current, getLiveTurn(activeSessionId ?? ''));
+      const afterId = [...shownBefore].reverse()
+        .find((m) => !m.isLocal && !m.isIncomplete && !m.id.includes('-temp-'))?.id ?? null;
+
+      // The turn before this one moves into the messages, so keeping this one does not drop it.
+      clearLiveTurn(activeSessionId ?? '');
+      setMessages([...shownBefore, question, answer]);
+      if (key !== null) setLiveTurn(key, { question, answer });
       setIsStreaming(true);
       setStreamError(null);
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
+      /** Whether this page still shows the conversation the turn belongs to. */
+      const isHere = () => isMountedRef.current && abortControllerRef.current === controller;
+
+      const updateAnswer = (patch: Partial<ChatMessage>) => {
+        const previousId = answer.id;
+        answer = { ...answer, ...patch };
+        const next = answer;
+        setMessages((prev) => prev.map((m) => (m.id === previousId ? next : m)));
+        if (key !== null) setLiveTurn(key, { question, answer: next });
+      };
+      const fail = () => updateAnswer({ isStreaming: false, streamStatus: null, isIncomplete: true });
+
+      if (isForSite) {
+        let content: string;
+        let isAnswered = false;
+        try {
+          content = (await askSiteHelp({ message: trimmed, page: '/ai-tutor', locale })).answer;
+          isAnswered = true;
+        } catch (error) {
+          const code = error instanceof ApiError ? error.errorCode : undefined;
+          content = tSite(code === 'SITE_ASSISTANT_RATE_LIMITED' ? 'tooMany' : 'failed');
+        }
+        // Stopping already settled the messages.
+        if (controller.signal.aborted) return;
+        if (isAnswered) {
+          saveSiteTurn({ id: siteId, userId, sessionId: activeSessionId, afterId,
+            question: trimmed, answer: content, time: timeStr });
+        }
+        updateAnswer({ content, isStreaming: false });
+        if (isHere()) {
+          setIsStreaming(false);
+          abortControllerRef.current = null;
+        }
+        return;
+      }
 
       try {
         await streamChat(
@@ -149,110 +218,88 @@ export function useSocraticStream({
           {
             onSessionInit: (data) => {
               if (controller.signal.aborted) return;
-              assistantId = data.assistant_message_id;
+              if (!activeSessionId) adoptDraftSiteTurns(userId, data.session_id);
+              const previous = { question: question.id, answer: answer.id };
+              question = { ...question, id: data.user_message_id, session_id: data.session_id };
+              answer = {
+                ...answer,
+                id: data.assistant_message_id,
+                session_id: data.session_id,
+                step_number_at_turn: null,
+                step_progress: null,
+              };
+              key = data.session_id;
+              const next = { question, answer };
+              setMessages((prev) => prev.map((m) =>
+                m.id === previous.question ? next.question : m.id === previous.answer ? next.answer : m));
+              setLiveTurn(data.session_id, next);
+
+              // Someone who moved on is not pulled back; the new conversation only appears in the list.
+              if (!isHere()) {
+                queryClient.invalidateQueries({ queryKey: socraticKeys.all });
+                return;
+              }
               setActiveSessionId(data.session_id);
               lastPropSessionIdRef.current = data.session_id;
               hasLoadedDetailRef.current = true;
               onSessionCreated?.(data.session_id);
-
               setProgressState(toProgressState(data.step_progress));
-
-              // Update optimistic message IDs
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id === userTempId) {
-                    return { ...m, id: data.user_message_id, session_id: data.session_id };
-                  }
-                  if (m.id === aiTempId) {
-                    return {
-                      ...m,
-                      id: data.assistant_message_id,
-                      session_id: data.session_id,
-                      step_number_at_turn: null,
-                      step_progress: null,
-                    };
-                  }
-                  return m;
-                })
-              );
             },
             onStepUpdate: (data) => {
-              if (controller.signal.aborted) return;
+              if (controller.signal.aborted || !isHere()) return;
               setProgressState(toProgressState(data.step_progress));
             },
             onContextRef: (data) => {
-              if (controller.signal.aborted) return;
+              if (controller.signal.aborted || !answer.isStreaming) return;
+              updateAnswer({
+                referenced_chunk_ids: data.referenced_chunk_ids,
+                referenced_node_ids: data.referenced_node_ids,
+              });
+              if (!isHere()) return;
               setKnowledgeContext({
                 referencedChunkIds: data.referenced_chunk_ids,
                 referencedNodeIds: data.referenced_node_ids,
                 matchedCanonicalCodes: data.matched_canonical_codes,
               });
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id === assistantId && m.isStreaming) {
-                    return {
-                      ...m,
-                      referenced_chunk_ids: data.referenced_chunk_ids,
-                      referenced_node_ids: data.referenced_node_ids,
-                    };
-                  }
-                  return m;
-                })
-              );
             },
             onStatus: (data) => {
-              if (controller.signal.aborted) return;
-              setMessages((prev) => prev.map((m) => m.id === assistantId && m.isStreaming
-                ? { ...m, streamStatus: data.state === 'running' ? data : null } : m));
+              if (controller.signal.aborted || !answer.isStreaming) return;
+              updateAnswer({ streamStatus: data.state === 'running' ? data : null });
             },
             onContentReplace: (data) => {
               if (controller.signal.aborted) return;
-              setMessages((prev) => prev.map((m) => m.id === assistantId
-                ? { ...m, content: data.full_content } : m));
+              updateAnswer({ content: data.full_content });
             },
             onToken: (delta) => {
-              if (controller.signal.aborted) return;
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id === assistantId && m.isStreaming) {
-                    return { ...m, content: m.content + delta, streamStatus: null };
-                  }
-                  return m;
-                })
-              );
+              if (controller.signal.aborted || !answer.isStreaming) return;
+              updateAnswer({ content: answer.content + delta, streamStatus: null });
             },
             onDone: (data) => {
               if (controller.signal.aborted) return;
-              setProgressState(toProgressState(data.step_progress));
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id === assistantId || m.id === data.assistant_message_id) {
-                    return {
-                      ...m,
-                      id: data.assistant_message_id,
-                      session_id: data.session_id,
-                      content: data.full_content,
-                      step_number_at_turn: data.step_number_at_turn,
-                      step_progress: data.step_progress ?? null,
-                      referenced_chunk_ids: data.referenced_chunk_ids,
-                      referenced_node_ids: data.referenced_node_ids,
-                      isStreaming: false,
-                      streamStatus: null,
-                      isIncomplete: false,
-                    };
-                  }
-                  return m;
-                })
-              );
-              setIsStreaming(false);
+              updateAnswer({
+                id: data.assistant_message_id,
+                session_id: data.session_id,
+                content: data.full_content,
+                step_number_at_turn: data.step_number_at_turn,
+                step_progress: data.step_progress ?? null,
+                referenced_chunk_ids: data.referenced_chunk_ids,
+                referenced_node_ids: data.referenced_node_ids,
+                active_strategy: data.active_strategy,
+                active_canonical_code: data.active_canonical_code,
+                isStreaming: false,
+                streamStatus: null,
+                isIncomplete: false,
+              });
               queryClient.invalidateQueries({ queryKey: socraticKeys.all });
+              if (!isHere()) return;
+              setProgressState(toProgressState(data.step_progress));
+              setIsStreaming(false);
             },
             onError: (err) => {
               if (controller.signal.aborted) return;
+              fail();
+              if (!isHere()) return;
               setStreamError(err);
-              setMessages((prev) =>
-                prev.map((m) => (m.id === assistantId ? { ...m, isStreaming: false, streamStatus: null, isIncomplete: true } : m))
-              );
               setIsStreaming(false);
             },
           },
@@ -266,15 +313,13 @@ export function useSocraticStream({
         if (controller.signal.aborted) {
           return;
         }
-        const errorMsg = err instanceof Error ? err.message : 'Unknown stream error';
+        fail();
+        if (!isHere()) return;
         setStreamError({
           code: 'CLIENT_STREAM_EXCEPTION',
-          message: errorMsg,
+          message: err instanceof Error ? err.message : 'Unknown stream error',
           recoverable: true,
         });
-        setMessages((prev) =>
-          prev.map((m) => (m.id === assistantId ? { ...m, isStreaming: false, streamStatus: null, isIncomplete: true } : m))
-        );
         setIsStreaming(false);
       } finally {
         if (abortControllerRef.current === controller) abortControllerRef.current = null;
@@ -282,20 +327,23 @@ export function useSocraticStream({
     },
     [
       activeSessionId,
-      isStreaming,
+      isBusy,
       jwtToken,
       provider,
       subject,
       teacherId,
       onSessionCreated,
       queryClient,
+      locale,
+      tSite,
+      userId,
     ]
   );
 
   return {
-    messages,
+    messages: shownMessages,
     setMessages,
-    isStreaming,
+    isStreaming: isBusy,
     activeSessionId,
     progressState,
     knowledgeContext,

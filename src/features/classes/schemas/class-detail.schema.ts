@@ -56,12 +56,31 @@ export const classCourseSchema = z.object({
   specialFeature: z.string().optional(),
   specialFeatureIcon: z.string().optional(),
   semester: z.string().optional(),
+  academicYear: z.string().optional(),
+  teacherId: z.string().nullish(),
   classAvgScore: z.number().optional(),
   studentsCount: z.number().optional(),
   backgroundUrl: z.string().optional(),
   thumbnailUrl: z.string().optional(),
 });
 export type ClassCourse = z.infer<typeof classCourseSchema>;
+
+export const assignCourseInputSchema = z.object({
+  courseId: z.string().min(1),
+  teacherId: z.string().optional(),
+  semester: z.string().optional(),
+  academicYear: z.string().optional(),
+});
+export type AssignCourseInput = z.infer<typeof assignCourseInputSchema>;
+
+export const updateClassCourseInputSchema = z.object({
+  teacherId: z.string().optional(),
+  clearTeacher: z.boolean().optional(),
+  semester: z.string().optional(),
+  academicYear: z.string().optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+});
+export type UpdateClassCourseInput = z.infer<typeof updateClassCourseInputSchema>;
 
 export const courseTemplateSchema = z.object({
   id: z.string(),

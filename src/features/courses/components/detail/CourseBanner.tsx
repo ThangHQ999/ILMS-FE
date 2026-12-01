@@ -12,6 +12,9 @@ interface CourseBannerProps {
   totalChapters?: number;
   totalHours?: number;
   canEdit?: boolean;
+  canChangeInstructor?: boolean;
+  onEditCourse?: () => void;
+  onOpenChangeInstructor?: () => void;
   onOpenAddChapter: () => void;
   onOpenAddLesson: () => void;
   onSelectTab: (tab: string) => void;
@@ -24,6 +27,9 @@ export function CourseBanner({
   totalChapters,
   totalHours,
   canEdit = false,
+  canChangeInstructor = false,
+  onEditCourse,
+  onOpenChangeInstructor,
   onOpenAddChapter,
   onOpenAddLesson,
   onSelectTab,
@@ -113,6 +119,16 @@ export function CourseBanner({
               <span className="material-symbols-outlined text-[20px]">person</span>
               <span>{t('instructor')}:</span>
               <strong className="text-white ml-1">{course.instructorName || 'Giảng viên'}</strong>
+              {canChangeInstructor && onOpenChangeInstructor && (
+                <button
+                  type="button"
+                  onClick={onOpenChangeInstructor}
+                  className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold border border-white/25 transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[13px]">edit</span>
+                  <span>{t('instructorModal.changeBtn')}</span>
+                </button>
+              )}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[20px]">hub</span>
@@ -148,6 +164,16 @@ export function CourseBanner({
       <div className="flex flex-col gap-3 relative z-10 w-full md:w-auto min-w-[240px]">
         {canEdit && (
           <>
+            {onEditCourse && (
+              <button
+                type="button"
+                onClick={onEditCourse}
+                className="flex items-center justify-center gap-2 bg-white/10 border-[3px] border-white/40 text-white font-bold px-4 py-2.5 rounded-xl hover:bg-white/20 transition-colors cursor-pointer text-xs sm:text-sm active:scale-95"
+              >
+                <span className="material-symbols-outlined text-[20px]">edit</span>
+                <span>{t('btnEditCourse')}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenAddLesson}

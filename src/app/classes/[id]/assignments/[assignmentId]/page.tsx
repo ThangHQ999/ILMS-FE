@@ -11,6 +11,7 @@ import {
   TeacherAssignmentSubmissionsPageView,
   useClassworkContexts,
 } from '@/features/assignments';
+import { buildLoginRedirectUrl } from '@/lib/auth-redirect';
 
 interface PageProps {
   params: Promise<{ id: string; assignmentId: string }>;
@@ -35,7 +36,7 @@ function ClassAssignmentDetailContent({
 
   useEffect(() => {
     if (!isLoading && (isError || !user)) {
-      router.push('/login');
+      router.replace(buildLoginRedirectUrl(`${window.location.pathname}${window.location.search}`));
     }
   }, [user, isLoading, isError, router]);
 

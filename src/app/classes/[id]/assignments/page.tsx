@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '@/features/auth';
 import { StudentAssignmentsPageView } from '@/features/assignments';
+import { buildLoginRedirectUrl } from '@/lib/auth-redirect';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -18,7 +19,7 @@ export default function ClassAssignmentsPage({ params }: PageProps) {
 
   useEffect(() => {
     if (!isLoading && (isError || !user)) {
-      router.push('/login');
+      router.replace(buildLoginRedirectUrl(`${window.location.pathname}${window.location.search}`));
     }
   }, [user, isLoading, isError, router]);
 

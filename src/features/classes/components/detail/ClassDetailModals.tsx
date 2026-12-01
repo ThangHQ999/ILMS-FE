@@ -1,9 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/sonner';
-import type { ClassCourse } from '../../schemas/class-detail.schema';
+import type { ClassCourse, ClassMember } from '../../schemas/class-detail.schema';
+import {
+  searchScheduleTeachers,
+  type ScheduleTeacherOption,
+} from '../../services/class.service';
 
 interface RemoveSubjectModalProps {
   course: ClassCourse | null;
@@ -125,8 +129,9 @@ export function ArchiveModal({
 interface AddSubjectModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (subjectCodes: string[]) => void;
+  onConfirm: (subjectCodes: string[], teacherId?: string) => void;
   availableCourses?: Array<{ id: string; code: string; name: string; credits: number }>;
+  classMembers?: ClassMember[];
 }
 
 export function AddSubjectModal({
@@ -134,9 +139,59 @@ export function AddSubjectModal({
   onClose,
   onConfirm,
   availableCourses = [],
+  classMembers = [],
 }: AddSubjectModalProps) {
   const t = useTranslations('classes.detail.modals');
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
+  const [selectedTeacher, setSelectedTeacher] = useState<{
+    id: string;
+    fullName: string;
+  } | null>(null);
+  const [teacherQuery, setTeacherQuery] = useState('');
+  const [teacherResults, setTeacherResults] = useState<ScheduleTeacherOption[]>([]);
+  const [isSearchingTeacher, setIsSearchingTeacher] = useState(false);
+
+  const classTeachers = useMemo(
+    () =>
+      classMembers.filter(
+        (m) => m.status === 'APPROVED' && (m.role === 'OWNER' || m.role === 'TEACHER')
+      ),
+    [classMembers]
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedCodes([]);
+      setSelectedTeacher(null);
+      setTeacherQuery('');
+      setTeacherResults([]);
+      setIsSearchingTeacher(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const trimmed = teacherQuery.trim();
+    if (!isOpen || !trimmed) {
+      setTeacherResults([]);
+      setIsSearchingTeacher(false);
+      return;
+    }
+    let cancelled = false;
+    setIsSearchingTeacher(true);
+    const timer = setTimeout(() => {
+      void searchScheduleTeachers(trimmed)
+        .then((res) => {
+          if (!cancelled) setTeacherResults(res);
+        })
+        .finally(() => {
+          if (!cancelled) setIsSearchingTeacher(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, teacherQuery]);
 
   if (!isOpen) return null;
 
@@ -208,6 +263,75 @@ export function AddSubjectModal({
           )}
         </div>
 
+        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="add-subject-teacher-search"
+              className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              {t('assignTeacherOptionalLabel')}
+            </label>
+            {selectedTeacher && (
+              <button
+                type="button"
+                onClick={() => setSelectedTeacher(null)}
+                className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline border-none bg-transparent cursor-pointer"
+              >
+                {t('assignTeacherNoneOption')}
+              </button>
+            )}
+          </div>
+          {selectedTeacher ? (
+            <div className="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-xs font-semibold text-blue-800 dark:text-blue-200">
+              {selectedTeacher.fullName}
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <input
+                id="add-subject-teacher-search"
+                type="text"
+                value={teacherQuery}
+                onChange={(e) => setTeacherQuery(e.target.value)}
+                placeholder={t('assignTeacherOptionalPlaceholder')}
+                className="w-full px-3 py-2 rounded-xl bg-[#F0F4F8] dark:bg-[#131314] text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border-none outline-none"
+              />
+              {(teacherQuery.trim() || classTeachers.length > 0) && (
+                <div className="max-h-24 overflow-y-auto space-y-1">
+                  {isSearchingTeacher ? (
+                    <p className="text-[11px] text-slate-400 px-1">...</p>
+                  ) : teacherQuery.trim() ? (
+                    teacherResults.map((u) => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTeacher({ id: u.id, fullName: u.fullName });
+                          setTeacherQuery('');
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border-none bg-transparent cursor-pointer"
+                      >
+                        {u.fullName}
+                        {u.email ? ` (${u.email})` : ''}
+                      </button>
+                    ))
+                  ) : (
+                    classTeachers.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setSelectedTeacher({ id: m.id, fullName: m.name })}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border-none bg-transparent cursor-pointer"
+                      >
+                        {m.name}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="flex items-center justify-end gap-2.5 pt-2">
           <button
             type="button"
@@ -219,7 +343,7 @@ export function AddSubjectModal({
           <button
             type="button"
             disabled={selectedCodes.length === 0}
-            onClick={() => onConfirm(selectedCodes)}
+            onClick={() => onConfirm(selectedCodes, selectedTeacher?.id)}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs disabled:opacity-50"
           >
             {t('addSubjectConfirmBtn', { count: selectedCodes.length })}

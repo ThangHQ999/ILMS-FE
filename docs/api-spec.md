@@ -32,7 +32,7 @@
     },
   });
   ```
-  *(Lưu ý: Backend KHÔNG trả JWT token trong JSON Body của API login/register mà cấp thông qua HTTP response header `Set-Cookie`).*
+  *(Lưu ý: Backend KHÔNG trả JWT token trong JSON Body; login cấp qua header `Set-Cookie`, còn register không cấp phiên).*
 
 ---
 
@@ -350,9 +350,9 @@ Hệ thống ILMS áp dụng cơ chế chốt chặn quota (Quota Barrier) theo 
 
 | Method | Endpoint | Quyền hạn | Mô tả | Request Body | Response Data |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **POST** | `/api/v1/auth/register` | Public | Đăng ký tài khoản người dùng mới (Hệ thống tự động gửi email xác thực tài khoản chuẩn Google style) | `RegisterRequestDTO` | `UserResponseDTO` |
+| **POST** | `/api/v1/auth/register` | Public | Đăng ký (tạo tài khoản `PENDING`, gửi mail xác minh, **không** cấp cookie) | `RegisterRequestDTO` | `UserResponseDTO` |
 | **GET** | `/api/v1/auth/verify-email` | Public | Xác thực và kích hoạt tài khoản qua token từ email | Query: `?token=...` | `null` |
-| **POST** | `/api/v1/auth/resend-verification` | Public | Gửi lại email xác thực tài khoản | Query: `?email=...` | `null` |
+| **POST** | `/api/v1/auth/resend-verification` | Public | Gửi lại email xác thực tài khoản | Form: `email=...` | `null` |
 | **POST** | `/api/v1/auth/login` | Public | Đăng nhập hệ thống (Server set HttpOnly Cookies) | `LoginRequestDTO` | `UserResponseDTO` |
 | **POST** | `/api/v1/auth/logout` | `isAuthenticated()` | Đăng xuất (Server xóa HttpOnly Cookies) | None | `null` |
 | **POST** | `/api/v1/auth/refresh-token` | Public (Cookie) | Tự động làm mới phiên đăng nhập (Đọc HttpOnly cookie `refreshToken` / `refresh-token`) | None (Cookie) | `{ "refreshed": true }` |
@@ -362,6 +362,19 @@ Hệ thống ILMS áp dụng cơ chế chốt chặn quota (Quota Barrier) theo 
 | **GET** | `/api/v1/auth/verify-reset-token` | Public | Kiểm tra tính hợp lệ của token reset | Query: `?token=...` | `null` |
 | **POST** | `/api/v1/auth/reset-password` | Public | Đặt mật khẩu mới sau khi xác thực | `ResetPasswordRequestDTO` | `null` |
 | **POST** | `/api/v1/auth/change-password` | `isAuthenticated()` | Đổi mật khẩu tài khoản đang đăng nhập | `ChangePasswordRequestDTO` | `null` |
+
+#### Email verification
+- Only an account that is `ACTIVE` and not deleted can hold a session. This is checked at login, refresh, on every
+  authenticated request and at OAuth callback.
+- `register` creates a `PENDING` account, mails a link (valid 24 hours) and sets **no cookies**.
+- `login` with the right password: `PENDING` → `403 EMAIL_NOT_VERIFIED`; locked, banned or deleted →
+  `403 USER_DISABLED`. A refused session also gets its cookies cleared.
+- `verify-email` moves `PENDING` to `ACTIVE` only; opening a used link again succeeds while the account is active.
+- `resend-verification` takes `email` as a form field, always answers `200`, mails `PENDING` accounts only, at most
+  once a minute and five times a day.
+- `reset-password` also activates a `PENDING` account. OAuth activates one and discards its old password.
+- A refused OAuth callback redirects to `<frontend>/auth/callback?error=<ErrorCode>`.
+- Public auth paths ignore any cookie or `?token=`; the API no longer accepts an access token as a query parameter.
 
 #### Payload mẫu:
 - **`ResetPasswordRequestDTO`**:
@@ -2714,6 +2727,10 @@ Chi tiết request/response và mã lỗi: `ILMS-BE/docs/api-spec.md` §21.4–2
 | `GET /classes/{classId}/attempts/{attemptId}/mastery-delta` | Trang kết quả bài làm |
 | `GET /classes/{classId}/concept-coverage`, `POST …/assessments/{id}/concept-tags/resync`, `POST /question-concepts/{id}/confirm` | Hộp thoại giao bài, banner độ phủ |
 | `GET /me/review-recommendations`, `/me/practice-sessions/*` | `/competency`, `/competency/practice/[sessionId]` |
+| `GET /me/learning-path/preview` | `/knowledge-graph` (concept card of a student) |
+| `GET/PUT /lessons/{id}/concepts`, `GET /courses/{id}/concept-lesson` | lesson page, `/knowledge-graph` concept card |
+| `POST /assistant/site-help` | help button in the dashboard header |
+| `GET/PUT/DELETE /me/learning-path` | `/knowledge-graph` (path panel), `/dashboard` (learner card) |
 
 ---
 

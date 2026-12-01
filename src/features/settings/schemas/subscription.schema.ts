@@ -174,7 +174,7 @@ export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>;
 
 export const subscribeRequestSchema = z.object({
   planId: z.string().min(1, 'Vui lòng chọn gói dịch vụ'),
-  paymentMethod: z.enum(['VNPAY', 'MOMO', 'BANK_TRANSFER', 'CREDIT_CARD']).default('VNPAY'),
+  paymentMethod: z.literal('BANK_TRANSFER').default('BANK_TRANSFER'),
   autoRenew: z.boolean().default(true),
   notes: z.string().optional(),
 });

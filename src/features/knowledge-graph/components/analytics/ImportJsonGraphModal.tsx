@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -58,6 +59,7 @@ export function ImportJsonGraphModal({
   onSuccess,
 }: ImportJsonGraphModalProps) {
   const [selectedCourseId, setSelectedCourseId] = useState<string>(currentCourseId || '');
+  const tx = useTranslations('knowledgeGraph.ui');
   const [jsonText, setJsonText] = useState<string>(SAMPLE_IMPORT_GRAPH_JSON);
   const [showDocs, setShowDocs] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'editor' | 'docs'>('editor');
@@ -196,7 +198,7 @@ export function ImportJsonGraphModal({
       if (outcome.status !== 'saved') return;
       const result = outcome.value;
 
-      const message = `Đã xuất bản thành công đồ thị tri thức "${validation.parsedData.title}" (${result.totalNodes || validation.parsedData.nodes.length} khái niệm, ${result.totalEdges || validation.parsedData.edges.length} liên kết) lên Neo4j!`;
+      const message = tx('importDone', { title: validation.parsedData.title, nodes: result.totalNodes || validation.parsedData.nodes.length, edges: result.totalEdges || validation.parsedData.edges.length });
       onSuccess?.(selectedCourseId, message);
       onClose();
     } catch {
@@ -205,7 +207,7 @@ export function ImportJsonGraphModal({
   };
 
   const courseSelectOptions = [
-    { value: '', label: '-- Chọn môn học cần nạp đồ thị tri thức --' },
+    { value: '', label: tx('importChooseCourse') },
     ...courseOptions.map((c) => ({
       value: c.courseId,
       label: `${c.name}${c.className ? ` (${c.className})` : ''}`,
@@ -227,10 +229,10 @@ export function ImportJsonGraphModal({
             </div>
             <div className="truncate">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
-                Tạo Đồ thị Tri thức từ Dữ liệu JSON
+                {tx('importTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                Tuân thủ chuẩn API Spec (§16.2), tự động kiểm tra tính hợp lệ DAG và kết xuất trực quan 2D
+                {tx('importSubtitle')}
               </p>
             </div>
           </div>
@@ -251,7 +253,7 @@ export function ImportJsonGraphModal({
               school
             </span>
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
-              Môn học áp dụng: <span className="text-rose-500">*</span>
+              {tx('importCourse')} <span className="text-rose-500">*</span>
             </label>
             <div className="flex-1 max-w-md">
               <CustomSelect<string>
@@ -275,7 +277,7 @@ export function ImportJsonGraphModal({
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">menu_book</span>
-              <span>{activeTab === 'docs' ? 'Quay lại soạn thảo' : 'Xem hướng dẫn Schema'}</span>
+              <span>{activeTab === 'docs' ? tx('backToEditor') : tx('viewSchema')}</span>
             </button>
           </div>
         </div>
@@ -288,7 +290,7 @@ export function ImportJsonGraphModal({
               <div className="p-5 overflow-y-auto space-y-4 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    📖 Quy cách Cấu trúc JSON Đồ thị Tri thức
+                    {tx('schemaTitle')}
                   </h3>
                   <button
                     type="button"
@@ -296,7 +298,7 @@ export function ImportJsonGraphModal({
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[14px]">content_copy</span>
-                    <span>{copySuccess ? 'Đã sao chép!' : 'Sao chép mẫu'}</span>
+                    <span>{copySuccess ? tx('copied') : tx('copySample')}</span>
                   </button>
                 </div>
 
@@ -316,7 +318,7 @@ export function ImportJsonGraphModal({
                         {item.description}
                       </p>
                       <p className="text-[10px] font-mono text-slate-400 truncate">
-                        Ví dụ: {item.example}
+                        {tx('exampleValue', { value: item.example })}
                       </p>
                     </div>
                   ))}
@@ -327,7 +329,7 @@ export function ImportJsonGraphModal({
                 {/* Editor Toolbar */}
                 <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 flex items-center justify-between gap-2 shrink-0">
                   <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
-                    JSON Input ({jsonText.split('\n').length} dòng)
+                    {tx('jsonLines', { count: jsonText.split('\n').length })}
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -335,15 +337,15 @@ export function ImportJsonGraphModal({
                       type="button"
                       onClick={handleLoadSample}
                       className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 text-[11px] font-bold transition-colors cursor-pointer"
-                      title="Nạp dữ liệu mẫu Cấu trúc dữ liệu & Giải thuật"
+                      title={tx('loadSampleHint')}
                     >
-                      Nạp mẫu chuẩn
+                      {tx('loadSample')}
                     </button>
                     <button
                       type="button"
                       onClick={handlePrettify}
                       className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[11px] font-bold transition-colors cursor-pointer"
-                      title="Định dạng thụt lề JSON đẹp mắt"
+                      title={tx('formatHint')}
                     >
                       Format JSON
                     </button>
@@ -355,7 +357,7 @@ export function ImportJsonGraphModal({
                   <textarea
                     value={jsonText}
                     onChange={(e) => setJsonText(e.target.value)}
-                    placeholder="Dán hoặc nhập cấu trúc JSON đồ thị tri thức tại đây..."
+                    placeholder={tx('jsonPlaceholder')}
                     className="w-full h-full p-4 font-mono text-xs text-slate-900 dark:text-slate-100 bg-transparent resize-none outline-none leading-relaxed overflow-auto"
                     spellCheck={false}
                   />
@@ -370,25 +372,25 @@ export function ImportJsonGraphModal({
                           <span className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">
                             check_circle
                           </span>
-                          <span>JSON hoàn toàn hợp lệ &amp; Đạt chuẩn DAG</span>
+                          <span>{tx('jsonValid')}</span>
                         </div>
                         <span className="text-[11px] font-mono">
-                          {validation.stats.nodeCount} nút · {validation.stats.edgeCount} liên kết
+                          {tx('counts', { nodes: validation.stats.nodeCount, edges: validation.stats.edgeCount })}
                         </span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                         <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold">
-                          {validation.stats.levels.BEGINNER} Cơ bản
+                          {validation.stats.levels.BEGINNER} {tx('levelBasic')}
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-bold">
-                          {validation.stats.levels.INTERMEDIATE} Trung cấp
+                          {validation.stats.levels.INTERMEDIATE} {tx('levelMedium')}
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-pink-100 dark:bg-pink-950 text-pink-700 dark:text-pink-300 font-bold">
-                          {validation.stats.levels.ADVANCED} Nâng cao
+                          {validation.stats.levels.ADVANCED} {tx('levelAdvanced')}
                         </span>
                         <span className="text-slate-400">
-                          {validation.stats.categories.length} phân nhóm
+                          {tx('groups', { count: validation.stats.categories.length })}
                         </span>
                       </div>
                     </div>
@@ -396,7 +398,7 @@ export function ImportJsonGraphModal({
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-bold">
                         <span className="material-symbols-outlined text-[18px]">error</span>
-                        <span>Phát hiện {validation.errors.length} lỗi cần sửa đổi:</span>
+                        <span>{tx('errorsFound', { count: validation.errors.length })}</span>
                       </div>
 
                       <div className="space-y-1.5">
@@ -449,7 +451,7 @@ export function ImportJsonGraphModal({
                   preview
                 </span>
                 <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Kết quả Đồ thị Tri thức 2D Xem trước (Live Preview)
+                  {tx('preview')}
                 </h4>
               </div>
 
@@ -459,7 +461,7 @@ export function ImportJsonGraphModal({
                     &ldquo;{validation.parsedData.title}&rdquo;
                   </span>
                   <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800">
-                    {previewNodes.length} nút · {previewEdges.length} dây nối
+                    {tx('counts', { nodes: previewNodes.length, edges: previewEdges.length })}
                   </span>
                 </div>
               )}
@@ -487,14 +489,14 @@ export function ImportJsonGraphModal({
                     <span className="material-symbols-outlined text-[36px]">hub</span>
                   </div>
                   <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    Chưa có dữ liệu 2D hợp lệ để hiển thị
+                    {tx('noPreview')}
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
-                    Vui lòng khắc phục các lỗi cú pháp hoặc cấu trúc ở cột bên trái. Bạn cũng có thể bấm{' '}
+                    {tx('noPreviewHint')}{' '}
                     <strong className="text-blue-600 dark:text-blue-400 cursor-pointer" onClick={handleLoadSample}>
-                      &ldquo;Nạp mẫu chuẩn&rdquo;
+                      &ldquo;{tx('loadSample')}&rdquo;
                     </strong>{' '}
-                    để trải nghiệm đồ thị 2D mẫu ngay lập tức.
+                    {tx('noPreviewEnd')}
                   </p>
                 </div>
               )}
@@ -507,15 +509,15 @@ export function ImportJsonGraphModal({
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {!selectedCourseId ? (
               <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                ⚠️ Vui lòng chọn môn học cần áp dụng ở đầu trang trước khi xuất bản.
+                ⚠️ {tx('chooseCourseToPublish')}
               </span>
             ) : validation.isValid ? (
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                ✓ Sẵn sàng xuất bản cây tri thức lên Neo4j &amp; ChromaDB.
+                ✓ {tx('readyToPublish')}
               </span>
             ) : (
               <span className="text-rose-600 dark:text-rose-400 font-semibold">
-                ⚠️ Cần khắc phục lỗi trước khi có thể nạp đồ thị.
+                ⚠️ {tx('fixFirst')}
               </span>
             )}
           </div>
@@ -527,7 +529,7 @@ export function ImportJsonGraphModal({
               disabled={importMutation.isPending}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Hủy bỏ
+              {tx('cancel')}
             </button>
             <button
               type="button"
@@ -538,12 +540,12 @@ export function ImportJsonGraphModal({
               {importMutation.isPending ? (
                 <>
                   <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
-                  <span>Đang nạp lên Neo4j...</span>
+                  <span>{tx('importing')}</span>
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[18px]">publish</span>
-                  <span>Xác nhận Nạp Đồ Thị Tri Thức</span>
+                  <span>{tx('confirmImport')}</span>
                 </>
               )}
             </button>

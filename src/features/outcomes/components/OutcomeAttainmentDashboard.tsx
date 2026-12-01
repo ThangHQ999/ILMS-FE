@@ -10,6 +10,9 @@ import type { AttainmentStatus } from '../schemas/outcome-attainment.schema';
 import type { BloomLevel } from '../schemas/plo.schema';
 import { CloPloMatrixTable } from './CloPloMatrixTable';
 
+/** The server judges programme outcomes against this fixed score; it does not send it. */
+const PROGRAMME_TARGET = 70;
+
 interface OutcomeAttainmentDashboardProps {
   classId: string;
   courseId: string;
@@ -334,7 +337,7 @@ export function OutcomeAttainmentDashboard({
                           </span>
                         </td>
                         <td className="py-4 px-3 text-center font-mono font-medium text-gray-700 dark:text-gray-300">
-                          {clo.targetScore.toFixed(1)} / 100
+                          {clo.targetScore == null ? '—' : `${clo.targetScore.toFixed(1)} / 100`}
                         </td>
                         <td className="py-4 px-3 text-center font-mono font-bold text-gray-900 dark:text-gray-100">
                           {clo.averageAttainmentScore.toFixed(1)}
@@ -366,7 +369,7 @@ export function OutcomeAttainmentDashboard({
                           <span className="font-bold text-gray-900 dark:text-gray-100">
                             {clo.studentsMetCount}
                           </span>
-                          <span className="text-gray-400"> / {data.totalStudents} SV</span>
+                          <span className="text-gray-400"> / {data.totalStudents}</span>
                         </td>
                         <td className="py-4 px-3 text-right">
                           <span
@@ -439,7 +442,7 @@ export function OutcomeAttainmentDashboard({
                       <div className="flex justify-between">
                         <span className="text-gray-500 dark:text-gray-400">{t('ploMinTarget')}</span>
                         <span className="font-mono text-gray-700 dark:text-gray-300">
-                          {plo.targetScore.toFixed(1)} / 100
+                          {PROGRAMME_TARGET.toFixed(1)} / 100
                         </span>
                       </div>
                     </div>

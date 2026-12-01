@@ -37,12 +37,30 @@ function TeacherAvatar({
   name?: string | null;
   avatarUrl?: string | null;
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [avatarUrl]);
+
+  const trimmedUrl = avatarUrl?.trim();
+  const hasValidUrl = Boolean(
+    trimmedUrl &&
+      (trimmedUrl.startsWith('http://') ||
+        trimmedUrl.startsWith('https://') ||
+        trimmedUrl.startsWith('/') ||
+        trimmedUrl.startsWith('data:image/'))
+  );
   const initial = (name?.trim().charAt(0) || 'G').toUpperCase();
-  if (avatarUrl) {
+
+  if (hasValidUrl && trimmedUrl && !imgFailed) {
     return (
+      // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={avatarUrl}
+        src={trimmedUrl}
         alt={name || 'Teacher'}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
         className="w-6 h-6 rounded-full object-cover shrink-0 ring-1 ring-black/10 dark:ring-white/15"
       />
     );

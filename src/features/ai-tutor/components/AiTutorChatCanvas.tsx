@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChatMessage, SocraticProgressState, SocraticKnowledgeContext } from '../types';
 import { AiTutorMessageItem } from './AiTutorMessageItem';
 import { SocraticStepperCard } from './SocraticStepperCard';
+import { studySuggestions } from '../utils/study-suggestion';
 
 interface AiTutorChatCanvasProps {
   messages: ChatMessage[];
@@ -19,6 +20,7 @@ interface AiTutorChatCanvasProps {
   onFeedback?: (messageId: string, rating: 'LIKE' | 'DISLIKE', comment?: string) => void;
   isSubmittingFeedback?: boolean;
   isLoadingDetail?: boolean;
+  onAskTutor?: (question: string) => void;
 }
 
 export const AiTutorChatCanvas = React.memo(function AiTutorChatCanvas({
@@ -33,8 +35,10 @@ export const AiTutorChatCanvas = React.memo(function AiTutorChatCanvas({
   onFeedback,
   isSubmittingFeedback,
   isLoadingDetail = false,
+  onAskTutor,
 }: AiTutorChatCanvasProps) {
   const t = useTranslations('aiTutor');
+  const suggestions = useMemo(() => studySuggestions(messages), [messages]);
 
   return (
     <div
@@ -81,6 +85,8 @@ export const AiTutorChatCanvas = React.memo(function AiTutorChatCanvas({
               onRegenerate={isLastAi ? onRegenerateLast : undefined}
               onFeedback={onFeedback}
               isSubmittingFeedback={isSubmittingFeedback}
+              studyConceptCode={suggestions.get(msg.id)}
+              onAskTutor={onAskTutor}
             />
           );
         })}

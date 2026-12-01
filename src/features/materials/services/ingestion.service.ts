@@ -110,6 +110,8 @@ export async function reviewIngestionDraft(
     baseHash: string;
     decision: ReviewDecision;
     comment?: string;
+    /** Non-blocking issues the reviewer accepted; the backend refuses to publish otherwise. */
+    acknowledgedIssueIds?: string[];
   }
 ): Promise<void> {
   await api.post(`${INGESTION_ROOT}/${jobId}/review`, {
@@ -117,6 +119,7 @@ export async function reviewIngestionDraft(
     baseHash: params.baseHash,
     decision: params.decision,
     ...(params.comment?.trim() ? { comment: params.comment.trim() } : {}),
+    ...(params.acknowledgedIssueIds?.length ? { acknowledgedIssueIds: params.acknowledgedIssueIds } : {}),
   });
 }
 

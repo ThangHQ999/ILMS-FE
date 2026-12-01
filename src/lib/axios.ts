@@ -40,6 +40,15 @@ api.interceptors.response.use(
     const errorCode = typeof responseData?.error === 'string' ? responseData.error : undefined;
     const message = responseData?.message ?? error.message;
 
+    // The server has ended this session, so the copy of the user kept in the browser must go with it.
+    if ((errorCode === 'EMAIL_NOT_VERIFIED' || errorCode === 'USER_DISABLED') && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('ilms_user');
+      } catch {
+        // Nothing stored to remove.
+      }
+    }
+
     // Tự động phát hiện lỗi chạm trần hạn mức (Quota Limits) và kích hoạt Modal nâng cấp
     const quotaConfig = getQuotaConfig(errorCode || message);
     if (quotaConfig) {

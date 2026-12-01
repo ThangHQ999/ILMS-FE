@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState, useMemo, useEffect } from 'react';
 import { CustomSelect } from '@/components/shared';
 import { KnowledgeEdgeData, KnowledgeNodeData, ShortestPathResult } from '../../types';
@@ -20,6 +21,7 @@ export function ShortestPathModal({
   edges = [],
   onConfirmPath,
 }: ShortestPathModalProps) {
+  const tx = useTranslations('knowledgeGraph.ui');
   const [sourceId, setSourceId] = useState(nodes[0]?.id ?? '');
   const [targetId, setTargetId] = useState(nodes[nodes.length - 1]?.id ?? nodes[0]?.id ?? '');
 
@@ -50,10 +52,10 @@ export function ShortestPathModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-[#E3E3E3]">
-                Tìm lộ trình tri thức tối ưu
+                {tx('pathTitle')}
               </h3>
               <span className="text-[11px] text-slate-500 dark:text-[#C4C7C5]">
-                Thuật toán Dijkstra đồ thị tri thức
+                {tx('pathSubtitle')}
               </span>
             </div>
           </div>
@@ -67,14 +69,14 @@ export function ShortestPathModal({
         </div>
 
         <p className="text-xs text-slate-600 dark:text-[#C4C7C5] leading-relaxed">
-          Thuật toán Dijkstra dựa trên đồ thị tri thức sẽ đề xuất các mắt xích tiền đề ít tốn thời gian nhất để đạt chuẩn năng lực mong muốn.
+          {tx('pathIntro')}
         </p>
 
         {/* Node Selectors */}
         <div className="flex flex-col gap-3">
           <div>
             <label className="text-xs font-semibold text-slate-600 dark:text-[#C4C7C5] mb-1 block">
-              Điểm xuất phát (Node nguồn):
+              {tx('pathFrom')}
             </label>
             <CustomSelect<string>
               value={sourceId}
@@ -94,7 +96,7 @@ export function ShortestPathModal({
 
           <div>
             <label className="text-xs font-semibold text-slate-600 dark:text-[#C4C7C5] mb-1 block">
-              Mục tiêu chinh phục (Node đích):
+              {tx('pathTo')}
             </label>
             <CustomSelect<string>
               value={targetId}
@@ -116,7 +118,7 @@ export function ShortestPathModal({
               <span className="material-symbols-outlined text-[16px] text-[#725200] dark:text-[#FFB784]">
                 auto_awesome
               </span>
-              Lộ trình đề xuất ({pathResult.stepsCount} chặng):
+              {tx('pathSuggested', { count: pathResult.stepsCount })}
             </span>
             <span className="text-xs font-mono font-bold text-[#041E49] dark:text-[#A8C7FA]">
               ~{pathResult.totalTimeEstimate}
@@ -144,7 +146,7 @@ export function ShortestPathModal({
             className="px-5 py-2.5 rounded-full border border-[#747775] hover:bg-[#F0F4F9] text-[#1F1F1F] dark:border-[#8E918F] dark:hover:bg-[#282A2C] dark:text-[#E3E3E3] font-medium text-xs transition-colors whitespace-nowrap"
             type="button"
           >
-            Hủy bỏ
+            {tx('cancel')}
           </button>
           <button
             onClick={() => {
@@ -155,7 +157,7 @@ export function ShortestPathModal({
             type="button"
           >
             <span className="material-symbols-outlined text-[18px]">play_arrow</span>
-            <span>Kích hoạt lộ trình học</span>
+            <span>{tx('pathStart')}</span>
           </button>
         </div>
       </div>

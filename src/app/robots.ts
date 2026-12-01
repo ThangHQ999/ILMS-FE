@@ -23,6 +23,7 @@ export default function robots(): MetadataRoute.Robots {
           '/onboarding',
           '/auth/',
           '/forgot-password',
+          '/verify-email',
           '/reset-password',
           '/design-system',
           '/403',

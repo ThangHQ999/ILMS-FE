@@ -39,6 +39,8 @@ import {
   useCreateLessonSession,
 } from '@/features/lesson-sessions';
 import { toast } from '@/components/ui/sonner';
+import { getUserFriendlyErrorMessage } from '@/lib/error-utils';
+import { AssignCourseTeacherModal } from './AssignCourseTeacherModal';
 
 const ClassMaterialsTab = dynamic(() => import('./ClassMaterialsTab').then(module => module.ClassMaterialsTab));
 
@@ -146,6 +148,7 @@ export function ClassDetailPageView({
   }, []);
 
   const [removeTarget, setRemoveTarget] = useState<ClassCourse | null>(null);
+  const [assignTeacherTarget, setAssignTeacherTarget] = useState<ClassCourse | null>(null);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isAddSubjectOpen, setIsAddSubjectOpen] = useState(false);
   const [isCreateSubjectOpen, setIsCreateSubjectOpen] = useState(false);
@@ -202,6 +205,7 @@ export function ClassDetailPageView({
     classError,
     refetch,
     assignCourseMutation,
+    updateClassCourseMutation,
     removeCourseMutation,
     postAnnouncementMutation,
     pinAnnouncementMutation,
@@ -438,9 +442,14 @@ export function ClassDetailPageView({
     });
   };
 
-  const handleAddSubjectsConfirm = (codes: string[]) => {
+  const handleAddSubjectsConfirm = (codes: string[], teacherId?: string) => {
     setIsAddSubjectOpen(false);
-    codes.forEach((c) => assignCourseMutation.mutate(c));
+    codes.forEach((c) =>
+      assignCourseMutation.mutate({
+        courseId: c,
+        ...(teacherId ? { teacherId } : {}),
+      })
+    );
     showToast(tPage('addSubjectsToast', { count: codes.length }));
   };
 
@@ -663,9 +672,7 @@ export function ClassDetailPageView({
                     });
                   }}
                   onRemoveClick={(c) => setRemoveTarget(c)}
-                  onAssignTeacherClick={(c) =>
-                    showToast(tPage('assignInstructorToast', { code: c.code }))
-                  }
+                  onAssignTeacherClick={(c) => setAssignTeacherTarget(c)}
                   onToast={showToast}
                 />
               )}
@@ -938,14 +945,52 @@ export function ClassDetailPageView({
       <AddSubjectModal
         isOpen={isAddSubjectOpen}
         availableCourses={availableCourses}
+        classMembers={members}
         onClose={() => setIsAddSubjectOpen(false)}
         onConfirm={handleAddSubjectsConfirm}
+      />
+
+      <AssignCourseTeacherModal
+        isOpen={Boolean(assignTeacherTarget)}
+        course={assignTeacherTarget}
+        classMembers={members}
+        isPending={updateClassCourseMutation.isPending}
+        onClose={() => setAssignTeacherTarget(null)}
+        onAssign={(courseId, teacherId) => {
+          updateClassCourseMutation.mutate(
+            { courseId, input: { teacherId } },
+            {
+              onSuccess: () => {
+                setAssignTeacherTarget(null);
+                showToast(tPage('assignTeacherSuccessToast'));
+              },
+              onError: (err) => {
+                showToast(getUserFriendlyErrorMessage(err, tPage('assignTeacherErrorToast')));
+              },
+            }
+          );
+        }}
+        onClearTeacher={(courseId) => {
+          updateClassCourseMutation.mutate(
+            { courseId, input: { clearTeacher: true } },
+            {
+              onSuccess: () => {
+                setAssignTeacherTarget(null);
+                showToast(tPage('clearTeacherSuccessToast'));
+              },
+              onError: (err) => {
+                showToast(getUserFriendlyErrorMessage(err, tPage('assignTeacherErrorToast')));
+              },
+            }
+          );
+        }}
       />
 
       <CreateSubjectModal
         isOpen={isCreateSubjectOpen}
         classId={apiClassId}
         classNameTitle={classInfo?.title || classInfo?.name}
+        classMembers={members}
         onClose={() => setIsCreateSubjectOpen(false)}
         onSuccess={(newSubject) => {
           refetch();

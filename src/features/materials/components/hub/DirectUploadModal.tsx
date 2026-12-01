@@ -1,268 +1,132 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
-import {
-  fetchUserCourseOptions,
-  type IngestionCourseOption,
-} from '../../services/ingestion.service';
+
+export interface UploadCourseOption {
+  id: string;
+  title: string;
+  code?: string;
+}
 
 interface DirectUploadModalProps {
   isOpen: boolean;
-  userId?: string;
+  courses: UploadCourseOption[];
+  /** Only an admin may upload a material that belongs to no course. */
+  courseRequired: boolean;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (formData: FormData) => void;
 }
 
-export function DirectUploadModal({
-  isOpen,
-  userId,
-  isSubmitting,
-  onClose,
-  onSubmit,
-}: DirectUploadModalProps) {
-  const [uploadMode, setUploadMode] = useState<'AI_EXTRACTION' | 'STORAGE_ONLY'>('AI_EXTRACTION');
+const FIELD = 'w-full rounded-full bg-background px-4 py-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const LABEL = 'block text-xs font-semibold text-muted-foreground';
+
+export function DirectUploadModal({ isOpen, ...props }: DirectUploadModalProps) {
+  // Unmounting on close clears the previous file and fields.
+  return isOpen ? <UploadForm {...props} /> : null;
+}
+
+function UploadForm({ courses, courseRequired, isSubmitting, onClose, onSubmit }: Omit<DirectUploadModalProps, 'isOpen'>) {
+  const t = useTranslations('materialsHub.upload');
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
   const [courseId, setCourseId] = useState('');
-  const [courseOptions, setCourseOptions] = useState<IngestionCourseOption[]>([]);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!isOpen || !userId) return;
-    let active = true;
-    void fetchUserCourseOptions(userId)
-      .then((opts) => {
-        if (active) setCourseOptions(opts);
-      })
-      .catch(() => {
-        // Optional dropdown: silently ignore if user has no enrolled/owned courses yet
-      });
-    return () => {
-      active = false;
-    };
-  }, [isOpen, userId]);
-
-  if (!isOpen) return null;
-
-  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = e.target.files?.[0] ?? null;
-    setFile(picked);
-    if (picked && !title.trim()) {
-      setTitle(picked.name);
-    }
-    setError('');
+  const selectCourse = (id: string) => {
+    setCourseId(id);
+    const course = courses.find((item) => item.id === id);
+    if (course && !subject.trim()) setSubject(course.title.slice(0, 100));
   };
 
-  const handleSelectCourse = (selectedId: string) => {
-    setCourseId(selectedId);
-    const found = courseOptions.find((c) => c.courseId === selectedId);
-    if (found && !subject.trim()) {
-      setSubject(found.name);
-    }
-  };
-
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!file) {
-      setError('Vui lòng chọn tệp tài liệu để đưa vào pipeline AI.');
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const problem = !file
+      ? 'missingFile'
+      : !title.trim()
+        ? 'missingTitle'
+        : courseRequired && !courseId
+          ? 'missingCourse'
+          : !subject.trim()
+            ? 'missingSubject'
+            : null;
+    if (problem || !file) {
+      setError(t(problem ?? 'missingFile'));
       return;
     }
-    if (!title.trim()) {
-      setError('Vui lòng nhập tiêu đề học liệu.');
-      return;
-    }
-    if (!subject.trim()) {
-      setError('Vui lòng nhập tên môn học / chủ đề.');
-      return;
-    }
-
     const form = new FormData();
     form.append('file', file);
     form.append('title', title.trim());
     form.append('subject', subject.trim());
-    if (courseId) {
-      form.append('courseId', courseId);
-    }
-    if (uploadMode === 'STORAGE_ONLY') {
-      form.append('skipAiExtraction', 'true');
-      form.append('isStorageOnly', 'true');
-    }
+    if (courseId) form.append('courseId', courseId);
     onSubmit(form);
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {uploadMode === 'STORAGE_ONLY'
-                ? 'Tải tài liệu lưu trữ (Thuần file Cloud)'
-                : 'Tải tài liệu vào Pipeline AI (Luồng duyệt tay)'}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {uploadMode === 'STORAGE_ONLY' ? (
-                <span>
-                  Tệp sẽ được lưu trữ an toàn trên Cloud Storage mà không kích hoạt pipeline 4 Agent AI và không bóc tách thực thể Neo4j.
-                </span>
-              ) : (
-                <span>
-                  Hệ thống sẽ chạy 4 Agent AI trích xuất thực thể, tạo bản nháp và dừng ở trạng thái{' '}
-                  <strong className="text-amber-600 dark:text-amber-400">Chờ duyệt</strong> để bạn kiểm tra trước khi xuất bản Neo4j.
-                </span>
-              )}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="upload-title" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-surface p-6 text-foreground">
+        <h2 id="upload-title" className="text-lg font-bold">
+          {t('title')}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
 
-        {/* Segmented Mode Control */}
-        <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl gap-1">
-          <button
-            type="button"
-            onClick={() => setUploadMode('AI_EXTRACTION')}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              uploadMode === 'AI_EXTRACTION'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[16px]">psychology</span>
-            <span>Bóc tách AI (Tạo đồ thị)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setUploadMode('STORAGE_ONLY')}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              uploadMode === 'STORAGE_ONLY'
-                ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[16px]">folder</span>
-            <span>Chỉ lưu trữ file (Thuần tệp)</span>
-          </button>
-        </div>
-
-        <form onSubmit={handleFormSubmit} className="space-y-4">
-          {/* File drop / picker */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Tệp tài liệu *
-            </label>
+        <form onSubmit={submit} className="mt-5 space-y-4">
+          <label className="block space-y-1.5">
+            <span className={LABEL}>{t('file')}</span>
             <input
               type="file"
-              onChange={handleFilePick}
               accept=".pdf,.docx,.pptx,.txt,.md,.py,.js,.ts,.java,.go,.sql"
-              className="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 dark:file:bg-blue-950/70 file:text-blue-700 dark:file:text-blue-300 hover:file:bg-blue-100 cursor-pointer border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/40"
+              className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-xs file:font-semibold file:text-primary-foreground"
+              onChange={(event) => {
+                const picked = event.target.files?.[0] ?? null;
+                setFile(picked);
+                if (picked && !title.trim()) setTitle(picked.name);
+                setError('');
+              }}
             />
-            <p className="text-[11px] text-slate-400">
-              Hỗ trợ: PDF (text), DOCX, PPTX, TXT, MD, PY, JS, TS, JAVA, GO, SQL.
-            </p>
-          </div>
+            <span className="block text-xs text-muted-foreground">{t('formats')}</span>
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className={LABEL}>{t('name')}</span>
+            <input className={FIELD} value={title} maxLength={255} onChange={(event) => setTitle(event.target.value)} />
+          </label>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Tiêu đề tài liệu *
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={255}
-              placeholder="VD: Giáo trình Chương 3 - Cây cân bằng AVL"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            <span className={LABEL}>{courseRequired ? t('course') : t('courseOptional')}</span>
+            <CustomSelect<string>
+              value={courseId}
+              onChange={selectCourse}
+              options={[
+                { value: '', label: courseRequired ? t('chooseCourse') : t('noCourse') },
+                ...courses.map((course) => ({
+                  value: course.id,
+                  label: course.code ? `${course.title} (${course.code})` : course.title,
+                })),
+              ]}
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Gắn với khóa học (tùy chọn)
-              </label>
-              <CustomSelect<string>
-                value={courseId}
-                onChange={handleSelectCourse}
-                options={[
-                  { value: '', label: 'Không gắn khóa học cụ thể' },
-                  ...courseOptions.map((c) => ({
-                    value: c.courseId,
-                    label: c.className ? `${c.name} (${c.className})` : c.name,
-                  })),
-                ]}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tên môn học / Lĩnh vực *
-              </label>
-              <input
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                maxLength={100}
-                placeholder="VD: Cấu trúc dữ liệu"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-              />
-            </div>
-          </div>
+          <label className="block space-y-1.5">
+            <span className={LABEL}>{t('subject')}</span>
+            <input className={FIELD} value={subject} maxLength={100} onChange={(event) => setSubject(event.target.value)} />
+          </label>
 
           {error && (
-            <div
-              role="alert"
-              className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300"
-            >
+            <p role="alert" className="rounded-3xl bg-destructive px-4 py-2 text-sm text-destructive-foreground">
               {error}
-            </div>
+            </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              Hủy
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} disabled={isSubmitting} className="rounded-full bg-muted px-5 py-2.5 text-sm font-semibold text-muted-foreground whitespace-nowrap">
+              {t('cancel')}
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
-                uploadMode === 'STORAGE_ONLY'
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : 'bg-[#0059bb] hover:bg-blue-700'
-              }`}
-            >
-              <span
-                className={`material-symbols-outlined text-[16px] ${
-                  isSubmitting ? 'animate-spin' : ''
-                }`}
-              >
-                {isSubmitting
-                  ? 'progress_activity'
-                  : uploadMode === 'STORAGE_ONLY'
-                  ? 'cloud_upload'
-                  : 'psychology'}
-              </span>
-              <span>
-                {isSubmitting
-                  ? 'Đang xử lý...'
-                  : uploadMode === 'STORAGE_ONLY'
-                  ? 'Lưu trữ tệp Cloud'
-                  : 'Bắt đầu bóc tách AI'}
-              </span>
+            <button type="submit" disabled={isSubmitting} className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground whitespace-nowrap disabled:opacity-50">
+              {isSubmitting ? t('submitting') : t('submit')}
             </button>
           </div>
         </form>

@@ -8,6 +8,12 @@ import { Block, LINK_CLASS } from './Block';
 
 const SHOWN = 6;
 
+const TILE_TONES = [
+  'bg-info text-info-foreground',
+  'bg-success-container text-on-success-container',
+  'bg-warning-container text-on-warning-container',
+];
+
 export function MyClassesCard({ classes, isTeaching }: { classes: DashboardClass[]; isTeaching: boolean }) {
   const t = useTranslations('dashboard.overview');
 
@@ -22,14 +28,14 @@ export function MyClassesCard({ classes, isTeaching }: { classes: DashboardClass
       }
     >
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {classes.slice(0, SHOWN).map((item) => (
+        {classes.slice(0, SHOWN).map((item, index) => (
           <li key={item.id} className="min-w-0">
             <Link
               href={`/classes/${item.id}`}
-              className="block h-full rounded-2xl bg-background p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={`block h-full rounded-2xl p-4 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${TILE_TONES[index % TILE_TONES.length]}`}
             >
               <span className="block break-words font-medium">{classTitle(item)}</span>
-              <span className="block text-xs text-muted-foreground">
+              <span className="block text-xs">
                 {isTeaching
                   ? typeof item.enrolledCount === 'number' && t('students', { count: item.enrolledCount })
                   : item.instructor?.fullName}

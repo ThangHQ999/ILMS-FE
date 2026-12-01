@@ -2,7 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { KeyRound, Shield, CheckCircle2, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useOwlSignals } from './scene/OwlContext';
+import { missingPasswordRules, PASSWORD_RULES } from '../utils/password-rules';
 import { useResetPassword } from '../hooks/useResetPassword';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import type { PasswordStrength } from '../hooks/useRegisterForm';
@@ -15,6 +17,7 @@ interface ResetPasswordFormProps {
 export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) {
   const t = useTranslations('auth.resetPasswordPage');
   const tRegister = useTranslations('auth.register');
+  const tRoot = useTranslations();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -29,11 +32,7 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
 
   const passwordStrength: PasswordStrength = useMemo(() => {
     if (!newPassword) return { score: 0, label: tRegister('strengthEmpty'), isMax: false };
-    let passedCriteria = 0;
-    if (newPassword.length >= 8) passedCriteria += 1;
-    if (/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword)) passedCriteria += 1;
-    if (/\d/.test(newPassword)) passedCriteria += 1;
-    if (/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) passedCriteria += 1;
+    const passedCriteria = Object.keys(PASSWORD_RULES).length - missingPasswordRules(newPassword).length;
 
     let label = tRegister('strengthWeak');
     if (passedCriteria === 2) label = tRegister('strengthMedium');
@@ -56,8 +55,11 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
       return;
     }
 
-    if (newPassword.length < 8) {
-      setValidationError('validation.passwordMin8');
+    // Same four levels as sign-up.
+    const missing = missingPasswordRules(newPassword);
+    if (missing.length > 0) {
+      const names = missing.map((rule) => tRoot(`validation.passwordRule.${rule}`)).join(', ');
+      setValidationError(tRoot('validation.passwordWeak', { missing: names }));
       return;
     }
 
@@ -77,41 +79,34 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
   const apiError = resetMutation.error
     ? (resetMutation.error as Error).message || 'errors.serverError'
     : null;
+  const failure = validationError || apiError;
+  // Our own messages are translation keys; the server's are already text.
+  const failureText = failure && tRoot.has(failure) ? tRoot(failure) : failure;
+
+  const errors = useMemo(() => ({ password: failure ?? undefined }), [failure]);
+  useOwlSignals({
+    isPasswordShown: showNewPassword || showConfirmPassword,
+    strength: passwordStrength.score,
+    errors,
+  });
 
   return (
     <div className="w-full">
-      {/* Padlock Icon Badge */}
-      <div className="relative w-14 h-14 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] flex items-center justify-center mx-auto text-[#041E49] dark:text-[#A8C7FA] border-none shadow-none">
-        <KeyRound className="w-7 h-7" />
+      <div className="mb-6">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{t('formTitle')}</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-sky-100/80">{t('formDescription')}</p>
       </div>
-
-      {/* Heading & Subtext */}
-      <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#E3E3E3] text-center mt-5 mb-2 tracking-tight">
-        {t('formTitle')}
-      </h1>
-      <p className="text-sm text-slate-600 dark:text-[#C4C7C5] text-center px-1 mb-8 leading-relaxed">
-        {t('formDescription')}
-      </p>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {/* New Password */}
         <div className="space-y-2 text-left">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="new-password"
-              className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-[#C4C7C5] flex items-center gap-1.5"
-            >
-              <span>{t('newPasswordLabel')}</span>
-            </label>
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-[#041E49] dark:text-[#A8C7FA] bg-[#D3E3FD] dark:bg-[#162B4D] px-2.5 py-0.5 rounded-full border-none font-medium">
-              <Shield className="w-3 h-3" />
-              <span>{t('securityBadge')}</span>
-            </span>
-          </div>
+          <label htmlFor="new-password" className="block text-sm font-semibold text-slate-800 dark:text-sky-50">
+            {t('newPasswordLabel')}
+          </label>
 
           <div className="relative flex items-center">
-            <div className="absolute left-4 flex items-center pointer-events-none text-slate-400 dark:text-[#8E918F]">
+            <div className="absolute left-4 z-10 flex items-center pointer-events-none text-slate-500 dark:text-sky-200/80">
               <Lock className="w-5 h-5" />
             </div>
             <input
@@ -123,13 +118,13 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder={t('newPasswordPlaceholder')}
               disabled={isPending}
-              className="w-full h-12 bg-[#F0F4F9] dark:bg-[#282A2C] text-sm text-slate-900 dark:text-[#E3E3E3] pl-11 pr-11 rounded-full border-none outline-none transition-all focus:ring-2 focus:ring-[#0B57D0] dark:focus:ring-[#A8C7FA]"
+              className="ilms-auth-input w-full h-12 text-sm pl-11 pr-11 rounded-full"
             />
             <button
               type="button"
               onClick={() => setShowNewPassword(!showNewPassword)}
-              aria-label="Toggle password visibility"
-              className="absolute right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              aria-label={tRegister('togglePassword')}
+              className="absolute right-4 text-slate-500 hover:text-slate-700 dark:text-sky-200/70 dark:hover:text-white"
             >
               {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -147,13 +142,13 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
         <div className="space-y-2 text-left">
           <label
             htmlFor="confirm-password"
-            className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-[#C4C7C5]"
+            className="block text-sm font-semibold text-slate-800 dark:text-sky-50"
           >
             {t('confirmPasswordLabel')}
           </label>
 
           <div className="relative flex items-center">
-            <div className="absolute left-4 flex items-center pointer-events-none text-slate-400 dark:text-[#8E918F]">
+            <div className="absolute left-4 z-10 flex items-center pointer-events-none text-slate-500 dark:text-sky-200/80">
               <Lock className="w-5 h-5" />
             </div>
             <input
@@ -165,13 +160,13 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder={t('confirmPasswordPlaceholder')}
               disabled={isPending}
-              className="w-full h-12 bg-[#F0F4F9] dark:bg-[#282A2C] text-sm text-slate-900 dark:text-[#E3E3E3] pl-11 pr-11 rounded-full border-none outline-none transition-all focus:ring-2 focus:ring-[#0B57D0] dark:focus:ring-[#A8C7FA]"
+              className="ilms-auth-input w-full h-12 text-sm pl-11 pr-11 rounded-full"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              aria-label="Toggle confirm password visibility"
-              className="absolute right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              aria-label={tRegister('toggleConfirmPassword')}
+              className="absolute right-4 text-slate-500 hover:text-slate-700 dark:text-sky-200/70 dark:hover:text-white"
             >
               {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -179,25 +174,17 @@ export function ResetPasswordForm({ token, onSuccess }: ResetPasswordFormProps) 
         </div>
 
         {/* Validation or API Errors */}
-        {(validationError || apiError) && (
-          <p className="text-xs text-[#B3261E] dark:text-[#F28B82] pt-1">
-            {validationError || apiError}
+        {failureText && (
+          <p role="alert" className="text-xs text-red-600 dark:text-red-300 pt-1">
+            {failureText}
           </p>
         )}
-
-        {/* Format Hint */}
-        <div className="flex items-start gap-1.5 pt-1 text-slate-500 dark:text-[#C4C7C5]">
-          <CheckCircle2 className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA] shrink-0 mt-0.5" />
-          <span className="text-xs leading-normal">
-            {t('formDescription')}
-          </span>
-        </div>
 
         {/* Submit Button */}
         <button
           type="submit"
           disabled={isPending || !newPassword || !confirmPassword}
-          className="w-full bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] dark:text-[#062E6F] font-medium text-sm sm:text-base py-3.5 px-6 rounded-full border-none shadow-none transition-colors flex items-center justify-center gap-2 group mt-6 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+          className="ilms-auth-primary w-full py-3.5 px-6 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap mt-6"
         >
           {isPending ? (
             <>

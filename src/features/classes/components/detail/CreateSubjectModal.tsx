@@ -1,17 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { CustomSelect } from '@/components/shared';
 import { api } from '@/lib/axios';
 import { ApiResponse } from '@/types/common';
-import type { ClassCourse } from '../../schemas/class-detail.schema';
+import type { ClassCourse, ClassMember } from '../../schemas/class-detail.schema';
 import { saveLocalClassCourse } from '../../services/class-detail.service';
+import {
+  searchScheduleTeachers,
+  type ScheduleTeacherOption,
+} from '../../services/class.service';
 
 interface CreateSubjectModalProps {
   isOpen: boolean;
   classId: string;
   classNameTitle?: string;
+  classMembers?: ClassMember[];
   onClose: () => void;
   onSuccess: (newCourse: ClassCourse) => void;
 }
@@ -20,6 +25,7 @@ export function CreateSubjectModal({
   isOpen,
   classId,
   classNameTitle,
+  classMembers = [],
   onClose,
   onSuccess,
 }: CreateSubjectModalProps) {
@@ -29,11 +35,58 @@ export function CreateSubjectModal({
   const [credits, setCredits] = useState<number>(3);
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE' | 'DRAFT'>('PUBLIC');
-  const [instructorName, setInstructorName] = useState('TS. Nguyễn Văn A');
+  const [selectedTeacher, setSelectedTeacher] = useState<{
+    id: string;
+    fullName: string;
+  } | null>(null);
+  const [teacherQuery, setTeacherQuery] = useState('');
+  const [teacherResults, setTeacherResults] = useState<ScheduleTeacherOption[]>([]);
+  const [isSearchingTeacher, setIsSearchingTeacher] = useState(false);
   const [hasAiTutor, setHasAiTutor] = useState(true);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const classTeachers = useMemo(
+    () =>
+      classMembers.filter(
+        (m) => m.status === 'APPROVED' && (m.role === 'OWNER' || m.role === 'TEACHER')
+      ),
+    [classMembers]
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedTeacher(null);
+      setTeacherQuery('');
+      setTeacherResults([]);
+      setIsSearchingTeacher(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const trimmed = teacherQuery.trim();
+    if (!isOpen || !trimmed) {
+      setTeacherResults([]);
+      setIsSearchingTeacher(false);
+      return;
+    }
+    let cancelled = false;
+    setIsSearchingTeacher(true);
+    const timer = setTimeout(() => {
+      void searchScheduleTeachers(trimmed)
+        .then((res) => {
+          if (!cancelled) setTeacherResults(res);
+        })
+        .finally(() => {
+          if (!cancelled) setIsSearchingTeacher(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, teacherQuery]);
 
   if (!isOpen) return null;
 
@@ -79,6 +132,7 @@ export function CreateSubjectModal({
           courseId,
           semester: 'Học kỳ 1',
           academicYear: '2026-2027',
+          ...(selectedTeacher ? { teacherId: selectedTeacher.id } : {}),
         });
       } catch {
         // Fallback to local link
@@ -94,7 +148,8 @@ export function CreateSubjectModal({
         description: description.trim() || t('defaultDesc'),
         chaptersCount: 1,
         materialsCount: 0,
-        instructorName,
+        teacherId: selectedTeacher?.id ?? null,
+        instructorName: selectedTeacher?.fullName,
         instructorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
         instructorColor: 'from-blue-600 to-indigo-600',
         hasAiTutor,
@@ -222,19 +277,74 @@ export function CreateSubjectModal({
               />
             </div>
 
-            {/* Instructor Name */}
+            {/* Instructor Picker */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="sub-instructor">
                 {t('fieldInstructorLabel')}
               </label>
-              <input
-                id="sub-instructor"
-                type="text"
-                value={instructorName}
-                onChange={(e) => setInstructorName(e.target.value)}
-                placeholder={t('fieldInstructorPlaceholder')}
-                className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all font-medium"
-              />
+              {selectedTeacher ? (
+                <div className="h-11 px-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center justify-between gap-2 text-xs text-blue-900 dark:text-blue-200 font-semibold">
+                  <span className="truncate">{selectedTeacher.fullName}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTeacher(null);
+                      setTeacherQuery('');
+                    }}
+                    className="text-blue-700 dark:text-blue-300 hover:underline border-none bg-transparent cursor-pointer shrink-0 text-[11px]"
+                  >
+                    {t('clearSelectedTeacher')}
+                  </button>
+                </div>
+              ) : (
+                <div className="relative">
+                  <input
+                    id="sub-instructor"
+                    type="text"
+                    value={teacherQuery}
+                    onChange={(e) => setTeacherQuery(e.target.value)}
+                    placeholder={t('teacherSearchPlaceholder')}
+                    className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all font-medium"
+                  />
+                  {(teacherQuery.trim() || classTeachers.length > 0) && (
+                    <div className="mt-1.5 max-h-28 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1 space-y-1">
+                      {isSearchingTeacher ? (
+                        <p className="text-[11px] text-slate-400 px-2 py-1">...</p>
+                      ) : teacherQuery.trim() ? (
+                        teacherResults.length === 0 ? (
+                          <p className="text-[11px] text-slate-400 px-2 py-1">{t('teacherUnassignedHint')}</p>
+                        ) : (
+                          teacherResults.map((u) => (
+                            <button
+                              key={u.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedTeacher({ id: u.id, fullName: u.fullName });
+                                setTeacherQuery('');
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border-none bg-transparent cursor-pointer"
+                            >
+                              {u.fullName}
+                              {u.email ? ` (${u.email})` : ''}
+                            </button>
+                          ))
+                        )
+                      ) : (
+                        classTeachers.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setSelectedTeacher({ id: m.id, fullName: m.name })}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border-none bg-transparent cursor-pointer"
+                          >
+                            {m.name}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

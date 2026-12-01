@@ -1,7 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import {
+  MarkerType,
   ReactFlow,
   Background,
   Controls,
@@ -22,6 +24,7 @@ import { GoogleKnowledgeEdge } from './GoogleKnowledgeEdge';
 import { KnowledgeNodeData, KnowledgeCategory, EditTool, LayoutMode } from '../../types';
 import { useForceLayout } from '../../hooks/useForceLayout';
 import { DraggableMinimap } from '../focus/DraggableMinimap';
+import { pairKey } from '../../model/learning-path';
 
 const nodeTypes = {
   knowledgeNode: KnowledgeNode,
@@ -51,6 +54,8 @@ export interface GraphCanvasProps {
   onConnectNodes?: (source: string, target: string) => void;
   onConnectStartNodeChange?: (nodeId: string | null) => void;
   highlightPathIds?: string[] | null;
+  /** Links of a branching way; without it the path is the chain of ids. */
+  highlightPairs?: ReadonlySet<string> | null;
   isFocusMode?: boolean;
   isMinimapVisible?: boolean;
   onToggleMinimap?: () => void;
@@ -77,12 +82,14 @@ function GraphCanvasContent({
   onConnectNodes,
   onConnectStartNodeChange,
   highlightPathIds,
+  highlightPairs = null,
   isFocusMode = false,
   isMinimapVisible,
   onToggleMinimap,
   onCloseMinimap,
   onOpenAiRepairModal,
 }: GraphCanvasProps) {
+  const tx = useTranslations('knowledgeGraph.ui');
   const { fitView, setCenter, zoomIn, zoomOut } = useReactFlow();
   const { applyLayout } = useForceLayout();
 
@@ -171,6 +178,9 @@ function GraphCanvasContent({
 
       if (isHighlightedPath) {
         opacity = 1;
+        filter = 'none';
+      } else if (highlightPairs) {
+        opacity = 0.15;
       }
 
       return {
@@ -188,6 +198,7 @@ function GraphCanvasContent({
     nodes,
     selectedNodeId,
     highlightPathIds,
+    highlightPairs,
     filterCategory,
     searchQuery,
     isSmartDimActive,
@@ -197,14 +208,17 @@ function GraphCanvasContent({
   // Calculate styled edges with Smart Dimming & Path Highlight
   const displayEdges = useMemo(() => {
     return edges.map((e) => {
-      let strokeOpacity = 0.65;
-      let strokeColor = '#0059bb';
-      let strokeWidth = 2;
+      const isPrerequisite = e.id.startsWith('mastery:');
+      let strokeOpacity = 0.95;
+      let strokeColor = isPrerequisite ? 'var(--graph-edge-prerequisite)' : 'var(--graph-edge-structure)';
+      let strokeWidth = 2.5;
       let isAnimated = Boolean(e.animated);
 
       // Check if this edge is in the highlighted path
       let isInPath = false;
-      if (highlightPathIds && highlightPathIds.length > 1) {
+      if (highlightPairs) {
+        isInPath = highlightPairs.has(pairKey(e.source, e.target));
+      } else if (highlightPathIds && highlightPathIds.length > 1) {
         for (let i = 0; i < highlightPathIds.length - 1; i++) {
           if (
             (e.source === highlightPathIds[i] && e.target === highlightPathIds[i + 1]) ||
@@ -218,9 +232,12 @@ function GraphCanvasContent({
 
       if (isInPath) {
         strokeOpacity = 1;
-        strokeColor = '#0070ea';
-        strokeWidth = 3.5;
+        strokeColor = highlightPairs ? 'var(--graph-path)' : '#0070ea';
+        strokeWidth = highlightPairs ? 6 : 3.5;
         isAnimated = true;
+      } else if (highlightPairs) {
+        strokeOpacity = 0.08;
+        isAnimated = false;
       } else if (isSmartDimActive && neighborNodeIds) {
         const isConnectedToTarget =
           (e.source === activeHoverTarget && neighborNodeIds.has(e.target)) ||
@@ -239,6 +256,8 @@ function GraphCanvasContent({
         ...e,
         type: 'googleEdge',
         animated: isAnimated,
+        // An arrow shows which concept comes first.
+        markerEnd: isPrerequisite ? { type: MarkerType.ArrowClosed, color: 'var(--graph-edge-prerequisite)' } : e.markerEnd,
         style: {
           ...e.style,
           stroke: strokeColor,
@@ -248,7 +267,24 @@ function GraphCanvasContent({
         },
       };
     });
-  }, [edges, highlightPathIds, isSmartDimActive, neighborNodeIds, activeHoverTarget]);
+  }, [edges, highlightPathIds, highlightPairs, isSmartDimActive, neighborNodeIds, activeHoverTarget]);
+
+  const linkKey = initialEdges.map((edge) => edge.id).join('|');
+  useEffect(() => {
+    // A path frames itself, and someone editing must not have the view moved.
+    if (highlightPairs || isEditMode) return;
+    const timer = setTimeout(() => void fitView({ padding: 0.2, duration: 300 }), 120);
+    return () => clearTimeout(timer);
+  }, [linkKey, fitView]);
+
+  // Bring a learning path into view, leaving room for its panel on the left.
+  useEffect(() => {
+    if (!highlightPairs || !highlightPathIds?.length) return;
+    const timer = setTimeout(() => {
+      void fitView({ nodes: highlightPathIds.map((id) => ({ id })), padding: isFocusMode ? { left: '440px', top: '120px', right: '40px', bottom: '90px' } : 0.2, duration: 400 });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [highlightPairs, highlightPathIds, isFocusMode, fitView]);
 
   // Reset connect start node when switching away from connect tool
   useEffect(() => {
@@ -372,7 +408,7 @@ function GraphCanvasContent({
         <button
           onClick={() => zoomIn({ duration: 300 })}
           className="p-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors border-none cursor-pointer"
-          title="Phóng to (+)"
+          title={tx('zoomIn')}
           type="button"
         >
           <span className="material-symbols-outlined text-[20px]">add</span>
@@ -380,7 +416,7 @@ function GraphCanvasContent({
         <button
           onClick={() => zoomOut({ duration: 300 })}
           className="p-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors border-none cursor-pointer"
-          title="Thu nhỏ (-)"
+          title={tx('zoomOut')}
           type="button"
         >
           <span className="material-symbols-outlined text-[20px]">remove</span>
@@ -389,7 +425,7 @@ function GraphCanvasContent({
         <button
           onClick={() => fitView({ duration: 600, padding: 0.2 })}
           className="p-2 rounded-full text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors border-none cursor-pointer"
-          title="Vừa khung hình"
+          title={tx('fitView')}
           type="button"
         >
           <span className="material-symbols-outlined text-[20px]">fit_screen</span>
@@ -397,7 +433,7 @@ function GraphCanvasContent({
         <button
           onClick={handleCenterCenterpiece}
           className="p-2 rounded-full text-[#0B57D0] dark:text-[#A8C7FA] hover:bg-[#D3E3FD]/50 dark:hover:bg-[#162B4D] transition-colors border-none cursor-pointer"
-          title="Căn giữa Segment Tree"
+          title={tx('centerMain')}
           type="button"
         >
           <span className="material-symbols-outlined text-[20px]">filter_center_focus</span>
@@ -410,7 +446,7 @@ function GraphCanvasContent({
               ? 'text-[#0B57D0] dark:text-[#A8C7FA] bg-[#D3E3FD]/50 dark:bg-[#162B4D]'
               : 'text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C]'
           }`}
-          title={effectiveMinimapVisible ? 'Ẩn minimap vùng nhìn' : 'Hiện minimap vùng nhìn'}
+          title={effectiveMinimapVisible ? tx('hideMinimap') : tx('showMinimap')}
           type="button"
         >
           <span className="material-symbols-outlined text-[20px]">explore</span>

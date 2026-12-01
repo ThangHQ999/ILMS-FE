@@ -1,10 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useCourseClassGradebook } from '../../hooks/useClasswork';
-import { assignmentHref } from '../../utils/classworkRoutes';
+import { GradesByAssessment, GradesByStudent, OwnGrades } from './GradebookViews';
 
 interface CourseClassGradebookProps {
   classId: string;
@@ -14,10 +13,15 @@ interface CourseClassGradebookProps {
 
 export function CourseClassGradebook({ classId, courseId, canManage }: CourseClassGradebookProps) {
   const t = useTranslations('classworkFlow');
-  const format = useFormatter();
   const [page, setPage] = useState(0);
+  const [view, setView] = useState<'student' | 'assessment'>('student');
+  const [assessmentId, setAssessmentId] = useState('');
+  const [search, setSearch] = useState('');
   const query = useCourseClassGradebook(classId, courseId, canManage, page);
   const book = query.data;
+  const hasGrades = Boolean(book?.assessments.length && book.students.items.length);
+  const needle = search.trim().toLocaleLowerCase();
+  const students = book?.students.items.filter((item) => item.studentName.toLocaleLowerCase().includes(needle)) ?? [];
 
   return (
     <section className="flex min-w-0 flex-col gap-4" aria-busy={query.isFetching}>
@@ -30,51 +34,49 @@ export function CourseClassGradebook({ classId, courseId, canManage }: CourseCla
         </div>
       )}
       {book && (!book.assessments.length || !book.students.items.length) && <p className="rounded-3xl bg-surface p-6">{t('emptyGradebook')}</p>}
-      {book && book.assessments.length > 0 && book.students.items.length > 0 && (
-        <div className="overflow-x-auto rounded-3xl bg-surface p-4">
-          <table className="w-full min-w-max text-left text-sm">
-            <caption className="sr-only">{t('gradebook')}</caption>
-            <thead>
-              <tr className="bg-surface-hover">
-                <th className="sticky left-0 bg-surface px-4 py-3" scope="col">{t('student')}</th>
-                {book.assessments.map((assessment) => (
-                  <th className="min-w-36 px-4 py-3" key={assessment.id} scope="col">
-                    {canManage && assessment.type === 'ASSIGNMENT'
-                      ? <Link className="underline" href={assignmentHref(classId, assessment.deliveryId)}>{assessment.title}</Link>
-                      : assessment.title}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {book.students.items.map((student) => {
-                const cells = new Map(student.cells.map((cell) => [cell.assessmentId, cell]));
-                return (
-                  <tr className="hover:bg-surface-hover" key={student.studentId}>
-                    <th className="sticky left-0 bg-surface px-4 py-3 font-medium" scope="row">{student.studentName}</th>
-                    {book.assessments.map((assessment) => {
-                      const cell = cells.get(assessment.id);
-                      const scoreMax = cell?.scoreMax ?? assessment.scoreMax;
-                      const label = cell?.score != null
-                        ? (scoreMax != null ? t('score', { score: format.number(cell.score), max: format.number(scoreMax) }) : format.number(cell.score))
-                        : t.has(`gradeStatus.${cell?.status ?? 'NOT_SUBMITTED'}`)
-                          ? t(`gradeStatus.${cell?.status ?? 'NOT_SUBMITTED'}`)
-                          : t('gradeStatus.NO_SCORE');
-                      const link = canManage && assessment.type === 'ASSIGNMENT' && cell?.submissionId
-                        ? `${assignmentHref(classId, assessment.deliveryId)}/submissions/${encodeURIComponent(cell.submissionId)}`
-                        : null;
-                      return (
-                        <td className="px-4 py-3" key={assessment.id}>
-                          {link ? <Link className="text-primary underline" href={link}>{label}</Link> : label}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      {book && hasGrades && !canManage && (
+        <OwnGrades classId={classId} assessments={book.assessments} student={book.students.items[0]} />
+      )}
+      {book && hasGrades && canManage && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-1 rounded-full bg-slate-100 dark:bg-slate-800 p-1" role="group" aria-label={t('book.viewLabel')}>
+              {(['student', 'assessment'] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={view === key}
+                  onClick={() => setView(key)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-semibold cursor-pointer ${view === key ? 'bg-[#0059bb] text-white' : 'text-slate-700 dark:text-slate-300'}`}
+                >
+                  {t(key === 'student' ? 'book.byStudent' : 'book.byAssessment')}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('book.search')}
+              aria-label={t('book.search')}
+              className="w-full sm:w-64 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm"
+            />
+          </div>
+          {book.students.totalPages > 1 && <p className="text-xs text-slate-500 dark:text-slate-400">{t('book.pageOnly')}</p>}
+          {students.length === 0 ? (
+            <p className="rounded-3xl bg-white dark:bg-[#1E1F20] p-6 text-sm">{t('book.noMatch')}</p>
+          ) : view === 'student' ? (
+            <GradesByStudent classId={classId} assessments={book.assessments} students={students} />
+          ) : (
+            <GradesByAssessment
+              classId={classId}
+              assessments={book.assessments}
+              students={students}
+              selectedId={assessmentId}
+              onSelect={setAssessmentId}
+            />
+          )}
+        </>
       )}
       {book && canManage && book.students.totalPages > 1 && (
         <div className="flex flex-wrap items-center justify-end gap-3 text-sm">

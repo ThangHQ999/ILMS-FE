@@ -146,15 +146,15 @@ export function useForceLayout() {
       }));
 
       const simulation = forceSimulation<SimNode>(simNodes)
-        .force('charge', forceManyBody().strength(-650))
+        .force('charge', forceManyBody().strength(-1100))
         .force(
           'link',
           forceLink<SimNode, SimLink>(simLinks)
             .id((d) => d.id)
-            .distance(220)
-            .strength(0.65)
+            .distance(340)
+            .strength(0.5)
         )
-        .force('collide', forceCollide().radius(110).strength(0.9))
+        .force('collide', forceCollide().radius(175).strength(1))
         .force('center', forceCenter(centerX, centerY).strength(0.08));
 
       // Ghim vị trí node trọng tâm gần giữa
@@ -165,19 +165,14 @@ export function useForceLayout() {
       }
 
       // Chạy tính toán trước (static synchronous simulation)
-      simulation.tick(160);
+      simulation.tick(300);
       simulation.stop();
 
       const positionMap = new Map<string, { x: number; y: number }>();
       simNodes.forEach((sn) => {
         if (typeof sn.x === 'number' && typeof sn.y === 'number') {
-          // Bounding clamp vào khoảng kích thước
-          const clampedX = Math.max(60, Math.min(width - 100, sn.x));
-          const clampedY = Math.max(60, Math.min(height - 100, sn.y));
-          positionMap.set(sn.id, {
-            x: Math.round(clampedX),
-            y: Math.round(clampedY),
-          });
+          // Not clamped to a box: that pushes cards back onto each other. The view is fitted instead.
+          positionMap.set(sn.id, { x: Math.round(sn.x), y: Math.round(sn.y) });
         }
       });
 

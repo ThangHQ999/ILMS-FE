@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import type { Node, Edge } from '@xyflow/react';
 import type {
@@ -23,6 +24,7 @@ import {
   usePublishedMaterialGraph,
   useCourseKnowledgeGraphQuery,
   usePublishedConceptDetail,
+  usePrefetchConceptDetails,
 } from './useKnowledgeGraphQueries';
 
 export interface UseGraphDataOptions {
@@ -32,6 +34,7 @@ export interface UseGraphDataOptions {
 }
 
 export function useGraphData(options?: UseGraphDataOptions) {
+  const tx = useTranslations('knowledgeGraph.ui');
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(
     options?.initialCourseId ?? null
   );
@@ -221,6 +224,12 @@ export function useGraphData(options?: UseGraphDataOptions) {
     );
   }, [nodesData, selectedNodeId]);
 
+  // Only codes the backend sent: a node id standing in for a code would just return 404.
+  usePrefetchConceptDetails(
+    displayNodesData.flatMap((n) => (!n.isAuxiliary && n.storedCanonicalCode ? [n.storedCanonicalCode] : [])),
+    displayNodesData.find((n) => n.id === hoveredNodeId)?.storedCanonicalCode ?? null,
+  );
+
   const conceptDetailQuery = usePublishedConceptDetail(
     selectedNode?.canonicalCode ?? selectedNode?.id ?? null,
     Boolean(selectedNode)
@@ -266,8 +275,10 @@ export function useGraphData(options?: UseGraphDataOptions) {
 
   const rawEdges: Edge[] = useMemo(() => {
     return displayEdgesData.map((e) => {
-      const displayLabel =
-        e.label || (e.rawRelation ? getRelationDisplayLabel(e.rawRelation) : undefined);
+      const key = `rel_${(e.rawRelation ?? '').trim().toUpperCase()}`;
+      const displayLabel = tx.has(key)
+        ? tx(key)
+        : e.label || (e.rawRelation ? getRelationDisplayLabel(e.rawRelation) : undefined);
       return {
         id: e.id,
         source: e.source,
@@ -281,7 +292,7 @@ export function useGraphData(options?: UseGraphDataOptions) {
         },
       };
     });
-  }, [displayEdgesData]);
+  }, [displayEdgesData, tx]);
 
   const stats: KnowledgeGraphStats = useMemo(() => {
     return getKnowledgeStats(displayNodesData, displayEdgesData);
@@ -328,14 +339,14 @@ export function useGraphData(options?: UseGraphDataOptions) {
           id: newEdgeId,
           source,
           target,
-          label: label || (isPrereq ? 'Tiên quyết' : 'Liên kết'),
+          label: label || (isPrereq ? tx('rel_PREREQUISITE') : tx('rel_RELATED_TO')),
           rawRelation: rel,
           relationshipType: isPrereq ? 'requires' : 'extends',
           weight: 1.0,
         },
       ]);
     },
-    [edgesData]
+    [edgesData, tx]
   );
 
   const deleteEdge = useCallback(

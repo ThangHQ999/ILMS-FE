@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
@@ -30,7 +31,6 @@ import type {
   StudentClassKpiStats,
   WorkspaceRoleMode,
 } from '../types';
-import { getLocalCreatedClasses } from '../services/class.service';
 
 const LAST_CLASS_TAB_KEY = 'ilms_classes_last_tab';
 
@@ -39,6 +39,8 @@ interface ClassListPageViewProps {
 }
 
 export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const t = useTranslations('classes');
   const tList = useTranslations('classes.listPage');
   const tHero = useTranslations('classes.hero');
@@ -72,11 +74,6 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   });
   const [viewMode, setViewMode] = useState<ClassViewMode>('grid');
   const [activeKpi, setActiveKpi] = useState<string | null>(null);
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   // Modals & UI feedback
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -86,13 +83,12 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   const [archiveTarget, setArchiveTarget] = useState<ClassItem | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const codeParam = params.get('code')?.trim();
+    const codeParam = searchParams.get('code')?.trim();
     if (codeParam) {
       setInitialJoinCode(codeParam);
       setIsJoinOpen(true);
     }
-  }, []);
+  }, [searchParams]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Lazy loading per tab: Only query active tab; fallback check teaching if enrolled is empty
@@ -181,24 +177,18 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
   // Base items per tab (before client-side search/role/KPI filters)
   const teachingBaseItems = useMemo(() => {
     const apiItems = teachingQuery.data?.items ?? [];
-    const localCreated = isClient ? getLocalCreatedClasses() : [];
-    const baseIds = new Set(apiItems.map((c) => String(c.id)));
-    const baseNames = new Set(apiItems.map((c) => c.name?.toLowerCase()));
-    const newCreated = localCreated.filter(
-      (c) => !baseIds.has(String(c.id)) && (!c.name || !baseNames.has(c.name.toLowerCase()))
-    );
-    return [...newCreated, ...apiItems].filter(
-      (i) => i.status === 'ACTIVE' && !i.deletedAt
-    );
-  }, [teachingQuery.data, isClient]);
+    return apiItems.filter((i) => i.status === 'ACTIVE' && !i.deletedAt);
+  }, [teachingQuery.data]);
 
   const enrolledBaseItems = useMemo(() => {
     const apiItems = enrolledQuery.data?.items ?? [];
-    const activeItems = apiItems.filter(
-      (i) => i.status === 'ACTIVE' && !i.deletedAt && i.memberStatus !== 'PENDING'
+    return apiItems.filter(
+      (i) =>
+        i.status === 'ACTIVE' &&
+        !i.deletedAt &&
+        i.memberStatus !== 'PENDING' &&
+        i.teachingRole === 'STUDENT'
     );
-    const studentItems = activeItems.filter((x) => x.teachingRole === 'STUDENT');
-    return studentItems.length > 0 ? studentItems : activeItems;
   }, [enrolledQuery.data]);
 
   const pendingBaseItems = useMemo(() => {
@@ -625,11 +615,19 @@ export function ClassListPageView({ userFullName }: ClassListPageViewProps) {
       <JoinClassModal
         isOpen={isJoinOpen}
         initialCode={initialJoinCode}
-        onClose={() => setIsJoinOpen(false)}
+        onClose={() => {
+          setIsJoinOpen(false);
+          if (searchParams.get('code')) {
+            router.replace('/classes');
+          }
+        }}
         onSuccess={() => {
           showToast(tList('joinedToast'));
           handleTabChange('ENROLLED');
           refetchAll();
+          if (searchParams.get('code')) {
+            router.replace('/classes');
+          }
         }}
       />
 

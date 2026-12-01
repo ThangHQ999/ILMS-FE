@@ -1,8 +1,9 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   getCourseDetail,
+  getMyClassCourses,
   getCourseChapters,
   createChapter,
   deleteChapter,
@@ -16,6 +17,7 @@ import {
   deleteCourseMaterial,
   getCourseKnowledgeGraph,
   getCourseConceptDetail,
+  updateCourseInstructor,
 } from '../services/course.service';
 import { courseKeys } from '../constants';
 import {
@@ -23,6 +25,7 @@ import {
   type CreateChapterInput,
   type CreateLessonInput,
   type UpdateLessonInput,
+  type MyCourseFilters,
 } from '../schemas/course.schema';
 
 export function useCourse(courseId: string) {
@@ -94,6 +97,14 @@ export function useCourse(courseId: string) {
     },
   });
 
+  const updateCourseInstructorMutation = useMutation({
+    mutationFn: (instructorId: string) => updateCourseInstructor(courseId, instructorId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: courseKeys.detail(courseId) });
+      queryClient.invalidateQueries({ queryKey: courseKeys.all });
+    },
+  });
+
   return {
     course: courseQuery.data,
     chapters: chaptersQuery.data || [],
@@ -108,6 +119,7 @@ export function useCourse(courseId: string) {
     addLessonMutation,
     updateLessonMutation,
     deleteLessonMutation,
+    updateCourseInstructorMutation,
   };
 }
 
@@ -263,6 +275,19 @@ export function useCourseConceptDetail(canonicalCode: string | null) {
     staleTime: 5 * 60 * 1000,
     enabled: Boolean(canonicalCode),
     retry: 1,
+  });
+}
+
+export function useMyClassCourses(
+  filters: MyCourseFilters = {},
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: courseKeys.myList(filters),
+    queryFn: () => getMyClassCourses(filters),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    enabled: options?.enabled ?? true,
   });
 }
 

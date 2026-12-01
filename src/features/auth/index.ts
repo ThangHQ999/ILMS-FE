@@ -2,15 +2,10 @@
 
 export { LoginPageView } from './components/LoginPageView';
 export { LoginForm } from './components/LoginForm';
-export { AuthHeader } from './components/AuthHeader';
-export { AuthFooter } from './components/AuthFooter';
-export { LoginShowcase } from './components/LoginShowcase';
+export { LoginSuccessOverlay } from './components/LoginSuccessOverlay';
 
 export { RegisterPageView } from './components/RegisterPageView';
 export { RegisterForm } from './components/RegisterForm';
-export { RegisterHeader } from './components/RegisterHeader';
-export { RegisterShowcase } from './components/RegisterShowcase';
-export { RegisterFooter } from './components/RegisterFooter';
 
 export { ForgotPasswordPageView } from './components/ForgotPasswordPageView';
 export { ForgotPasswordForm } from './components/ForgotPasswordForm';
@@ -18,6 +13,8 @@ export { ForgotPasswordSuccess } from './components/ForgotPasswordSuccess';
 
 export { ResetPasswordPageView } from './components/ResetPasswordPageView';
 export { ResetPasswordForm } from './components/ResetPasswordForm';
+
+export { VerifyEmailPageView } from './components/VerifyEmailPageView';
 
 export { useLogin } from './hooks/useLogin';
 export { useLogout } from './hooks/useLogout';
@@ -36,11 +33,14 @@ export {
   logout,
   forgotPassword,
   resetPassword,
+  verifyEmail,
+  resendVerification,
   getOAuthUrl,
   getOAuthUrlPublic,
   exchangeOAuthCode,
 } from './services/auth.service';
 export { authKeys, AUTH_ENDPOINTS } from './constants';
+export { authErrorKey } from './utils/auth-errors';
 
 export {
   loginInputSchema,

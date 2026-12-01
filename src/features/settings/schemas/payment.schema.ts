@@ -19,12 +19,12 @@ export const paymentOrderResponseSchema = z
     bankCode: z.string().default('MB'),
     accountNumber: z.coerce.string(),
     accountName: z.string(),
-    expiredAt: z.string().optional(),
+    expiredAt: z.string().nullish(),
     status: paymentOrderStatusSchema.default('PENDING'),
-    description: z.string().optional(),
-    planId: z.string().optional(),
-    planCode: z.string().optional(),
-    planName: z.string().optional(),
+    description: z.string().nullish(),
+    planId: z.string().nullish(),
+    planCode: z.string().nullish(),
+    planName: z.string().nullish(),
     paidAt: z.string().nullable().optional(),
   })
   .passthrough();

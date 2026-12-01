@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
+import { useSubscriptionPlans } from '@/features/settings';
 import { buildLoginRedirectUrl } from '@/lib/auth-redirect';
 import { PublicHeader, PublicMinimalFooter } from '@/components/shared';
 import { PricingHero } from './PricingHero';
@@ -59,6 +60,18 @@ export function PricingPageView() {
       price,
     });
   };
+
+  // The settings page sends a paid upgrade here as ?checkout=CODE, to show that plan's code at once.
+  const { data: plans } = useSubscriptionPlans();
+  useEffect(() => {
+    if (!user || !plans?.length) return;
+    const code = new URLSearchParams(window.location.search).get('checkout');
+    const plan = plans.find((item) => item.code === code && item.price > 0);
+    if (!plan) return;
+    // Removed from the address so closing the window, or reloading, does not open it again.
+    window.history.replaceState(null, '', '/pricing');
+    setCheckoutModal({ isOpen: true, planId: plan.id, planCode: plan.code, planName: plan.name, price: plan.price });
+  }, [user, plans]);
 
   const handleConfirmAuthRedirect = () => {
     setAuthPromptModal((prev) => ({ ...prev, isOpen: false }));

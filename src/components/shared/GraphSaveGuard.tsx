@@ -18,6 +18,8 @@ function ConceptChangeDialog({
   const t = useTranslations('graphSave');
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const hasConceptChanges = preview.changed.length > 0 || preview.removed.length > 0;
+  const replacesOnly = !hasConceptChanges && preview.replacedDocuments.length > 0;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -42,12 +44,27 @@ function ConceptChangeDialog({
       className="w-[min(36rem,calc(100vw-2rem))] rounded-3xl bg-surface p-6 text-left text-foreground backdrop:bg-black/50"
     >
       <h2 id={titleId} className="text-lg font-semibold">
-        {t('title')}
+        {t(replacesOnly ? 'replacedTitle' : 'title')}
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-        {t('description', { added: preview.addedCount })}
+        {replacesOnly ? t('replacedOnlyDescription') : t('description', { added: preview.addedCount })}
       </p>
       <div className="mt-4 max-h-[45vh] space-y-4 overflow-y-auto">
+        {preview.replacedDocuments.length > 0 && (
+          <section>
+            <h3 className="mb-1 text-sm font-semibold">
+              {t('replaced', { count: preview.replacedDocuments.length })}
+            </h3>
+            <p className="mb-2 text-xs leading-relaxed text-muted-foreground">{t('replacedHint')}</p>
+            <ul className="space-y-1">
+              {preview.replacedDocuments.map((item) => (
+                <li key={item.materialId} className="break-words rounded-2xl bg-background px-3 py-2 text-sm">
+                  {item.title || item.materialId}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {preview.changed.length > 0 && (
           <section>
             <h3 className="mb-1 text-sm font-semibold">{t('changed')}</h3>

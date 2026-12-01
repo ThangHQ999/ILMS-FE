@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ReviewHubCard, ScopeSelect, useStudentClasses, useStudentCourses } from '@/features/mastery';
+import { FollowedPathCard, ReviewHubCard, ScopeSelect, useStudentClasses, useStudentCourses } from '@/features/mastery';
 
 /** Route-level composition of the mastery review card for the dashboard. */
 export function ReviewSlot() {
@@ -40,6 +40,7 @@ export function ReviewSlot() {
           <ScopeSelect label={t('courseLabel')} value={selectedCourse.id} options={courses.data ?? []} onChange={setCourseId} />
         )}
       </div>
+      {selectedCourse && <FollowedPathCard classId={selectedClass.id} courseId={selectedCourse.id} />}
       {selectedCourse && (
         <ReviewHubCard classId={selectedClass.id} courseId={selectedCourse.id} isReadOnly={false} />
       )}

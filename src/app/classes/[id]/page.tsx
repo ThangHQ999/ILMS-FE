@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
 import { ClassDetailPageView } from '@/features/classes';
 import { ClassMasteryDashboard } from '@/features/mastery';
+import { buildLoginRedirectUrl } from '@/lib/auth-redirect';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -18,7 +19,7 @@ export default function ClassDetailPage({ params }: PageProps) {
 
   useEffect(() => {
     if (!isLoading && (isError || !user)) {
-      router.push('/login');
+      router.replace(buildLoginRedirectUrl(`${window.location.pathname}${window.location.search}`));
     }
   }, [user, isLoading, isError, router]);
 

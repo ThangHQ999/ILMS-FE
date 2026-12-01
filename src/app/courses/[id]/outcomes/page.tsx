@@ -2,6 +2,8 @@
 
 import React, { Suspense, use } from 'react';
 import { useTranslations } from 'next-intl';
+import { useCurrentUser } from '@/features/auth';
+import { useCourse } from '@/features/courses';
 import { ClassMasteryDashboard } from '@/features/mastery';
 import { CourseOutcomesPageView } from '@/features/outcomes';
 
@@ -12,6 +14,9 @@ interface PageProps {
 export default function CourseOutcomesPage({ params }: PageProps) {
   const { id } = use(params);
   const t = useTranslations('mastery.student');
+  const { data: user } = useCurrentUser();
+  const { course } = useCourse(id);
+  const userFullName = [user?.lastName, user?.firstName].filter(Boolean).join(' ');
 
   return (
     <Suspense
@@ -21,6 +26,8 @@ export default function CourseOutcomesPage({ params }: PageProps) {
     >
       <CourseOutcomesPageView
         courseId={id}
+        courseTitle={course?.name}
+        userFullName={userFullName}
         renderHeatmap={({ classId, courseId, courseTitle }) => (
           <ClassMasteryDashboard
             key={classId}

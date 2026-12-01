@@ -2,6 +2,14 @@ import type { CourseDetail, Chapter } from './schemas/course.schema';
 
 export const courseKeys = {
   all: ['courses'] as const,
+  myList: (params?: {
+    classId?: string;
+    search?: string;
+    status?: string;
+    semester?: string;
+    page?: number;
+    size?: number;
+  }) => [...courseKeys.all, 'my-list', params ?? {}] as const,
   details: () => [...courseKeys.all, 'detail'] as const,
   detail: (id: string) => [...courseKeys.details(), id] as const,
   contentTree: (id: string) => [...courseKeys.all, 'content-tree', id] as const,

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState, useRef, useEffect } from 'react';
 import { MiniMap, type Node } from '@xyflow/react';
 import type { KnowledgeNodeData } from '../../types';
@@ -15,7 +16,8 @@ export function DraggableMinimap({
   onClose,
   onSelectNode,
 }: DraggableMinimapProps) {
-  const [position, setPosition] = useState({ x: 28, y: 76 });
+  const tx = useTranslations('knowledgeGraph.ui');
+  const [position, setPosition] = useState({ x: 24, y: 136 });
   const isDraggingRef = useRef(false);
   const startDragOffsetRef = useRef({ x: 0, y: 0 });
 
@@ -101,7 +103,7 @@ export function DraggableMinimap({
       <div
         onMouseDown={handleMouseDown}
         className="flex items-center justify-between pb-1 text-[11px] text-[#444746] dark:text-[#C4C7C5] font-medium cursor-grab active:cursor-grabbing hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] px-2.5 py-1.5 rounded-full transition-colors"
-        title="Kéo để di chuyển vị trí Minimap"
+        title={tx('dragMinimap')}
       >
         <span className="flex items-center gap-1.5 pointer-events-none">
           <span className="material-symbols-outlined text-[15px] text-[#8E918F]">
@@ -111,13 +113,13 @@ export function DraggableMinimap({
             explore
           </span>
           <span className="font-bold text-slate-800 dark:text-[#E3E3E3]">
-            Minimap (Vùng nhìn)
+            {tx('minimapTitle')}
           </span>
         </span>
         <button
           onClick={onClose}
           className="text-[#8E918F] hover:text-[#1F1F1F] dark:hover:text-[#E3E3E3] cursor-pointer p-1 rounded-full hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors border-none"
-          title="Đóng minimap"
+          title={tx('closeMinimap')}
           type="button"
         >
           <span className="material-symbols-outlined text-[15px]">close</span>
@@ -152,7 +154,7 @@ export function DraggableMinimap({
               ? (_, node) => onSelectNode(node.id)
               : undefined
           }
-          ariaLabel="Bản đồ thu nhỏ đồ thị tri thức Neo4j"
+          ariaLabel={tx('minimapLabel')}
         />
       </div>
     </div>

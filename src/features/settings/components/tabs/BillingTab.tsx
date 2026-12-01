@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCurrentUser } from '@/features/auth';
 import { useConfirm } from '@/components/shared';
 import { useStorageSummary } from '../../hooks/useStorage';
 import {
@@ -34,7 +33,6 @@ export function BillingTab({ onSuccessToast }: BillingTabProps) {
   const [historyPage, setHistoryPage] = useState(0);
   const [selectedInvoice, setSelectedInvoice] = useState<SubscriptionHistoryItem | null>(null);
 
-  const { data: currentUser } = useCurrentUser();
   const { data: mySub } = useMySubscription();
   const { data: plans = [] } = useSubscriptionPlans();
   const { data: storageSummary } = useStorageSummary();
@@ -102,14 +100,6 @@ export function BillingTab({ onSuccessToast }: BillingTabProps) {
 
   const aiDailyLimitText =
     limits?.aiDailyRequests ?? activePlan?.aiDailyRequests ?? (isFree ? 20 : 200);
-
-  // Derive card holder name from logged in user
-  const userFullName = currentUser
-    ? [currentUser.lastName, currentUser.middleName, currentUser.firstName]
-        .filter(Boolean)
-        .join(' ') || currentUser.email
-    : '';
-  const cardHolderName = userFullName ? userFullName.toUpperCase() : 'USER';
 
   const handleCancelAutoRenew = async () => {
     const ok = await confirm({
@@ -329,33 +319,22 @@ export function BillingTab({ onSuccessToast }: BillingTabProps) {
             <h3 className="text-sm font-bold text-[#1F1F1F] dark:text-[#E3E3E3]">
               {t('paymentMethodsTitle')}
             </h3>
-            <button
-              onClick={onSuccessToast}
-              className="px-5 py-2 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3] text-xs font-medium transition-colors flex items-center gap-1 border-none shadow-none cursor-pointer"
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[16px]">add</span>
-              {t('btnAddCard')}
-            </button>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] border-none flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#747775] dark:text-[#C4C7C5]">
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-[24px] text-[#0B57D0] dark:text-[#A8C7FA]">
-                account_balance_wallet
+                qr_code_2
               </span>
               <div className="flex flex-col">
                 <span className="font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">
-                  Hỗ trợ thanh toán đa kênh
+                  {t('vietqrTitle')}
                 </span>
                 <span>
-                  Hỗ trợ VNPAY, MoMo, Chuyển khoản ngân hàng QR Code và thẻ tín dụng Visa / MasterCard.
+                  {t('vietqrDesc')}
                 </span>
               </div>
             </div>
-            <span className="font-mono text-[11px] px-3 py-1 bg-white dark:bg-[#1E1F20] rounded-full self-start sm:self-auto font-medium">
-              Chủ thẻ: {cardHolderName}
-            </span>
           </div>
         </div>
 

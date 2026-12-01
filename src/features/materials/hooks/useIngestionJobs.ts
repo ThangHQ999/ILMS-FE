@@ -152,18 +152,21 @@ export function useReviewIngestionDraftMutation() {
       baseHash,
       decision,
       comment,
+      acknowledgedIssueIds,
     }: {
       jobId: string;
       baseRevisionId: string;
       baseHash: string;
       decision: ReviewDecision;
       comment?: string;
+      acknowledgedIssueIds?: string[];
     }) =>
       reviewIngestionDraft(jobId, {
         baseRevisionId,
         baseHash,
         decision,
         comment,
+        acknowledgedIssueIds,
       }),
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: ingestionKeys.list() });

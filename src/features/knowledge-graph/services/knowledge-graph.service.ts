@@ -1876,7 +1876,39 @@ export async function getPublishedConceptDetail(
   if (typeof parsed.description === 'string') {
     parsed.description = deduplicateParagraphs(parsed.description);
   }
-  return parsed;
+  return withContributionContent(parsed, res?.data, canonicalCode);
+}
+
+/**
+ * The backend sends a concept's definition, processes and exercises as the document graphs that
+ * contribute to it, so they are gathered the same way the document view gathers them.
+ */
+export function withContributionContent(
+  detail: ConceptDetail,
+  payload: unknown,
+  canonicalCode: string
+): ConceptDetail {
+  if (!Array.isArray(asRecord(payload)?.contributions)) return detail;
+  const { rawNodes, rawEdges, title } = parseGraphNodesAndEdges(payload);
+  const entities = mapRawGraphToCanvasData(rawNodes, rawEdges, title).nodes.filter(
+    (node) => !node.isAuxiliary && (node.kind ?? '').toUpperCase() !== 'TOPIC'
+  );
+  // Another concept's content must never be shown, so guess only when there is nothing to confuse.
+  const concept =
+    entities.find((node) => node.canonicalCode === canonicalCode) ??
+    (entities.length === 1 ? entities[0] : undefined);
+  if (!concept) return detail;
+
+  // Parsed again so the gathered content has the same shape as content the backend sends directly.
+  return conceptDetailSchema.parse({
+    ...detail,
+    definition: detail.definition || concept.definitionText || '',
+    processes: detail.processes.length ? detail.processes : concept.processes ?? [],
+    exercises: detail.exercises.length ? detail.exercises : concept.exercises ?? [],
+    examples: detail.examples.length ? detail.examples : concept.examples ?? [],
+    arguments: detail.arguments.length ? detail.arguments : concept.arguments ?? [],
+    materialTitle: detail.materialTitle ?? concept.materialTitle ?? null,
+  });
 }
 
 /**
@@ -2021,6 +2053,35 @@ export async function getStudioCourseOptions(
  */
 export async function retryGraphPublication(publicationId: string): Promise<void> {
   await api.post(`/knowledge-graphs/publications/${publicationId}/retry`);
+}
+
+export interface CourseClassScope {
+  classId: string;
+  courseId: string;
+  className: string;
+  courseName: string;
+}
+
+/**
+ * Every class and course pair the user belongs to, which mastery is measured per.
+ * GET /api/v1/courses/users/{userId}
+ */
+export async function getCourseClassScopes(userId: string): Promise<CourseClassScope[]> {
+  const { data } = await api.get<ApiResponse<unknown>>(`/courses/users/${userId}`, {
+    params: { page: 0, size: 100 },
+  });
+  const page = asRecord(data?.data);
+  const rows = Array.isArray(page?.items) ? page.items : [];
+  return rows.flatMap((item) => {
+    const row = asRecord(item);
+    if (!row || typeof row.classId !== 'string' || typeof row.courseId !== 'string') return [];
+    return [{
+      classId: row.classId,
+      courseId: row.courseId,
+      className: typeof row.className === 'string' ? row.className : row.classId,
+      courseName: typeof row.name === 'string' ? row.name : row.courseId,
+    }];
+  });
 }
 
 // --- Pure Graph Analytics Helpers (strictly operating on real passed-in graph data) ---

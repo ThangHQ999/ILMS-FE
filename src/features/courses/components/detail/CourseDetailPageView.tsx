@@ -6,6 +6,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { useUserRole } from '@/hooks/useUserRole';
+import { PillTabs, type PillTab } from '@/components/shared/PillTabs';
 import { ClassworkWorkspace } from '@/features/assignments';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
 import { DashboardHeader } from '@/features/dashboard/components/DashboardHeader';
@@ -14,18 +15,25 @@ import type { Chapter, Lesson, CreateChapterInput } from '../../schemas/course.s
 import { CourseBanner } from './CourseBanner';
 import { CourseSyllabusTab } from './CourseSyllabusTab';
 import { CourseMaterialsTab } from './CourseMaterialsTab';
-import { CourseKnowledgeGraphTab } from './CourseKnowledgeGraphTab';
 import { CourseAiTutorTab } from './CourseAiTutorTab';
 import { CreateChapterModal } from './CreateChapterModal';
+import { ChangeCourseInstructorModal } from './ChangeCourseInstructorModal';
+import { getUserFriendlyErrorMessage } from '@/lib/error-utils';
 
 interface CourseDetailPageViewProps {
   courseId: string;
   userFullName?: string;
+  /** The learning outcomes belong to another feature and are composed at route level. */
+  renderCloTab?: (context: { courseId: string; canEditCourse: boolean }) => React.ReactNode;
+  /** The knowledge graph belongs to another feature too. */
+  renderKnowledgeGraphTab: (context: { courseId: string; materialId: string | null }) => React.ReactNode;
 }
 
 export function CourseDetailPageView({
   courseId,
   userFullName = '',
+  renderCloTab,
+  renderKnowledgeGraphTab,
 }: CourseDetailPageViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -37,7 +45,7 @@ export function CourseDetailPageView({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
   const [isFocusMode, setIsFocusMode] = useState(false);
 
-  type CourseTabKey = 'syllabus' | 'materials' | 'knowledgeGraph' | 'aiTutor' | 'assignments' | 'gradebook';
+  type CourseTabKey = 'syllabus' | 'materials' | 'knowledgeGraph' | 'aiTutor' | 'assignments' | 'gradebook' | 'clo';
   const parseTabParam = (value: string | null): CourseTabKey => {
     if (
       value === 'syllabus' ||
@@ -45,7 +53,8 @@ export function CourseDetailPageView({
       value === 'knowledgeGraph' ||
       value === 'aiTutor' ||
       value === 'assignments' ||
-      value === 'gradebook'
+      value === 'gradebook' ||
+      value === 'clo'
     ) {
       return value;
     }
@@ -125,6 +134,7 @@ export function CourseDetailPageView({
 
   // Modals state
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
+  const [isChangeInstructorOpen, setIsChangeInstructorOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -146,17 +156,8 @@ export function CourseDetailPageView({
     deleteChapterMutation,
     addLessonMutation,
     deleteLessonMutation,
+    updateCourseInstructorMutation,
   } = useCourse(courseId);
-
-  const handleAskAiAboutConcept = useCallback(
-    (conceptLabel: string) => {
-      setAiPrefillPrompt(
-        `Hãy giải thích khái niệm "${conceptLabel}" trong môn ${course?.name || 'này'} theo phương pháp Socratic và cho mình 1 câu hỏi kiểm tra hiểu bài.`
-      );
-      setActiveTab('aiTutor');
-    },
-    [course?.name, setActiveTab]
-  );
 
   const canEditCourse = Boolean(
     user &&
@@ -342,80 +343,28 @@ export function CourseDetailPageView({
                 totalChapters={chapters.length}
                 totalHours={totalHours}
                 canEdit={canEditCourse}
+                canChangeInstructor={isAdmin}
+                onEditCourse={() => router.push(`/courses/${courseId}/edit`)}
+                onOpenChangeInstructor={() => setIsChangeInstructorOpen(true)}
                 onOpenAddChapter={() => setIsAddChapterOpen(true)}
                 onOpenAddLesson={() => handleQuickCreateAndEditLesson()}
                 onSelectTab={(tab) => setActiveTab(tab as any)}
               />
 
               {/* TABS NAVIGATION */}
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('syllabus')}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-bold border-[3px] transition-all cursor-pointer ${activeTab === 'syllabus'
-                      ? 'bg-[#0059bb] text-white border-[#0059bb] shadow-sm'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300/60 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 font-semibold'
-                    }`}
-                >
-                  <span className="material-symbols-outlined text-[20px]">format_list_bulleted</span>
-                  <span>{t('tabSyllabus')}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-mono ${activeTab === 'syllabus'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                      }`}
-                  >
-                    {chapters.length}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('materials')}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold border-[3px] transition-all cursor-pointer ${activeTab === 'materials'
-                      ? 'bg-[#0059bb] text-white border-[#0059bb] shadow-sm font-bold'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300/60 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
-                    }`}
-                >
-                  <span className="material-symbols-outlined text-[20px]">folder_open</span>
-                  <span>{t('tabMaterials')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('knowledgeGraph')}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold border-[3px] transition-all cursor-pointer ${activeTab === 'knowledgeGraph'
-                      ? 'bg-[#0059bb] text-white border-[#0059bb] shadow-sm font-bold'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300/60 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
-                    }`}
-                >
-                  <span className="material-symbols-outlined text-[20px]">hub</span>
-                  <span>{t('tabKnowledgeGraph')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('aiTutor')}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold border-[3px] transition-all cursor-pointer ${activeTab === 'aiTutor'
-                      ? 'bg-[#0059bb] text-white border-[#0059bb] shadow-sm font-bold'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300/60 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
-                    }`}
-                >
-                  <span className="material-symbols-outlined text-[20px] text-amber-500">smart_toy</span>
-                  <span>{t('tabAiTutor')}</span>
-                </button>
-                {(['assignments', 'gradebook'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    aria-pressed={activeTab === tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold ${activeTab === tab ? 'bg-primary-container text-on-primary-container' : 'bg-surface hover:bg-surface-hover'}`}
-                  >
-                    {tClasswork(tab)}
-                  </button>
-                ))}
-              </div>
+              <PillTabs<CourseTabKey>
+                value={activeTab}
+                onChange={(tab) => setActiveTab(tab)}
+                tabs={[
+                  { key: 'syllabus', label: t('tabSyllabus'), icon: 'format_list_bulleted', count: chapters.length },
+                  { key: 'materials', label: t('tabMaterials'), icon: 'folder_open' },
+                  { key: 'knowledgeGraph', label: t('tabKnowledgeGraph'), icon: 'hub' },
+                  { key: 'aiTutor', label: t('tabAiTutor'), icon: 'smart_toy', iconClassName: activeTab === 'aiTutor' ? '' : 'text-amber-500' },
+                  ...(renderCloTab ? [{ key: 'clo', label: t('tabClo'), icon: 'flag' } satisfies PillTab<CourseTabKey>] : []),
+                  { key: 'assignments', label: tClasswork('assignments'), icon: 'assignment' },
+                  { key: 'gradebook', label: tClasswork('gradebook'), icon: 'grading' },
+                ]}
+              />
 
               {/* Tab Contents */}
               {activeTab === 'syllabus' && (
@@ -445,15 +394,7 @@ export function CourseDetailPageView({
                 />
               )}
 
-              {activeTab === 'knowledgeGraph' && (
-                <CourseKnowledgeGraphTab
-                  courseId={courseId}
-                  courseName={course.name}
-                  canEdit={canEditCourse}
-                  initialMaterialId={focusedMaterialId}
-                  onAskAiConcept={handleAskAiAboutConcept}
-                />
-              )}
+              {activeTab === 'knowledgeGraph' && renderKnowledgeGraphTab({ courseId, materialId: focusedMaterialId })}
 
               {activeTab === 'aiTutor' && (
                 <CourseAiTutorTab
@@ -466,6 +407,7 @@ export function CourseDetailPageView({
                   )}
                 />
               )}
+              {activeTab === 'clo' && renderCloTab?.({ courseId, canEditCourse })}
               {(activeTab === 'assignments' || activeTab === 'gradebook') && (
                 <ClassworkWorkspace courseId={courseId} view={activeTab} />
               )}
@@ -484,6 +426,25 @@ export function CourseDetailPageView({
         onSubmit={handleCreateChapter}
         isLoading={addChapterMutation.isPending}
         onToast={showToast}
+      />
+
+      <ChangeCourseInstructorModal
+        isOpen={isChangeInstructorOpen}
+        courseName={course?.name || courseId}
+        currentInstructorName={course?.instructorName}
+        isPending={updateCourseInstructorMutation.isPending}
+        onClose={() => setIsChangeInstructorOpen(false)}
+        onConfirm={(instructorId) => {
+          updateCourseInstructorMutation.mutate(instructorId, {
+            onSuccess: () => {
+              setIsChangeInstructorOpen(false);
+              showToast(t('instructorModal.toastSuccess'));
+            },
+            onError: (err) => {
+              showToast(getUserFriendlyErrorMessage(err, t('instructorModal.toastError')));
+            },
+          });
+        }}
       />
     </div>
   );

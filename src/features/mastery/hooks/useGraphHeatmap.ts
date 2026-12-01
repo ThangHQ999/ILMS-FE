@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { ApiError } from '@/types/common';
 import { HEATMAP_STALE_TIME, masteryKeys } from '../constants';
 import { getGraphHeatmap, getMasteryDelta } from '../services/mastery.service';
 
@@ -15,6 +16,8 @@ export function useGraphHeatmap(
     queryFn: () => getGraphHeatmap(courseId, classId, studentId),
     enabled: isEnabled && Boolean(courseId && classId),
     staleTime: HEATMAP_STALE_TIME,
+    // 404 means the course has no published graph; asking again only delays saying so.
+    retry: (failures, error) => !(error instanceof ApiError && error.httpStatus === 404) && failures < 2,
   });
 }
 

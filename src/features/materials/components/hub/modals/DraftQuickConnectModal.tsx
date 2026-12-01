@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { RELATION_TYPES } from '../../../utils/draft-graph-crud';
 
 interface DraftQuickConnectModalProps {
   isOpen: boolean;
@@ -66,6 +67,8 @@ const COMMON_RELATIONS: RelationItem[] = [
 
 const PAGE_SIZE = 8; // 2 cột x 4 hàng
 
+const DRAFT_RELATIONS = COMMON_RELATIONS.filter((item) => (RELATION_TYPES as readonly string[]).includes(item.value));
+
 export function DraftQuickConnectModal({
   isOpen,
   sourceLabel,
@@ -76,7 +79,6 @@ export function DraftQuickConnectModal({
   onSubmit,
 }: DraftQuickConnectModalProps) {
   const [relationType, setRelationType] = useState('REQUIRES');
-  const [customRelation, setCustomRelation] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -84,26 +86,16 @@ export function DraftQuickConnectModal({
   // Gợi ý quan hệ mặc định thông minh theo loại node nguồn - đích
   useEffect(() => {
     if (isOpen) {
-      let defaultType = 'REQUIRES';
-      if (targetKind === 'Process') defaultType = 'HAS_PROCESS';
-      else if (targetKind === 'ProcessStep' || targetKind === 'ExerciseStep') defaultType = 'STEP';
-      else if (targetKind === 'Definition') defaultType = 'DEFINES';
-      else if (targetKind === 'Exercise') defaultType = 'HAS_EXERCISE';
-      else if (targetKind === 'Example') defaultType = 'HAS_EXAMPLE';
-      else if (targetKind === 'Argument') defaultType = 'HAS_ARGUMENT';
-      else if (sourceKind === 'Topic') defaultType = 'CONTAINS';
-
-      setRelationType(defaultType);
-      setCustomRelation('');
+      setRelationType('REQUIRES');
       setSearchQuery('');
       setActiveCategory('all');
       setCurrentPage(1);
     }
-  }, [isOpen, sourceKind, targetKind]);
+  }, [isOpen]);
 
   // Lọc theo từ khóa tìm kiếm & danh mục
   const filteredRelations = useMemo(() => {
-    return COMMON_RELATIONS.filter((r) => {
+    return DRAFT_RELATIONS.filter((r) => {
       const matchCat = activeCategory === 'all' || r.category === activeCategory;
       const q = searchQuery.trim().toLowerCase();
       const matchSearch =
@@ -135,13 +127,11 @@ export function DraftQuickConnectModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const finalType = (customRelation.trim() || relationType).toUpperCase().replace(/\s+/g, '_');
-    if (!finalType) return;
-    onSubmit(finalType);
+    onSubmit(relationType);
     onClose();
   };
 
-  const currentDisplayRelation = (customRelation.trim() || relationType).toUpperCase();
+  const currentDisplayRelation = relationType;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
@@ -217,7 +207,7 @@ export function DraftQuickConnectModal({
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Tìm loại quan hệ (VD: IS_A, REQUIRES, nguyên nhân, bao hàm...)"
+              placeholder="Tìm loại quan hệ (VD: IS_A, REQUIRES, bao hàm...)"
               className="w-full pl-9 pr-8 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-purple-500/30 font-medium"
             />
             {searchQuery && (
@@ -237,7 +227,7 @@ export function DraftQuickConnectModal({
           {/* Category Filter Horizontal Pills */}
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-xs scrollbar-none">
             {[
-              { id: 'all', label: 'Tất cả (28)' },
+              { id: 'all', label: `Tất cả (${DRAFT_RELATIONS.length})` },
               { id: 'dependency', label: 'Tiên quyết' },
               { id: 'hierarchy', label: 'Phân loại' },
               { id: 'composition', label: 'Bao hàm' },
@@ -245,7 +235,9 @@ export function DraftQuickConnectModal({
               { id: 'causality', label: 'Hệ quả' },
               { id: 'origin', label: 'Nguồn gốc' },
               { id: 'pedagogical', label: 'Sư phạm' },
-            ].map((cat) => (
+            ]
+              .filter((cat) => cat.id === 'all' || DRAFT_RELATIONS.some((item) => item.category === cat.id))
+              .map((cat) => (
               <button
                 key={cat.id}
                 type="button"
@@ -286,15 +278,12 @@ export function DraftQuickConnectModal({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {paginatedRelations.map((r) => {
-                  const isSelected = !customRelation && relationType === r.value;
+                  const isSelected = relationType === r.value;
                   return (
                     <button
                       key={r.value}
                       type="button"
-                      onClick={() => {
-                        setRelationType(r.value);
-                        setCustomRelation('');
-                      }}
+                      onClick={() => setRelationType(r.value)}
                       className={`text-left px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                         isSelected
                           ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20'
@@ -346,20 +335,6 @@ export function DraftQuickConnectModal({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Custom Relation input */}
-          <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-800 shrink-0">
-            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-              Hoặc nhập loại quan hệ tùy chỉnh:
-            </label>
-            <input
-              type="text"
-              placeholder="VD: IS_A, USES, CONTRASTS_WITH, OPTIMIZES_FOR..."
-              value={customRelation}
-              onChange={(e) => setCustomRelation(e.target.value)}
-              className="w-full px-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 uppercase font-mono outline-none focus:ring-2 focus:ring-purple-500/30"
-            />
           </div>
 
           {/* Action buttons */}

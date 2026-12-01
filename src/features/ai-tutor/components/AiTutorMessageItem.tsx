@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { SiteHelpAnswer } from '@/components/shared/SiteHelpAnswer';
 import { ChatMessage } from '../types';
+import { ConceptStudyCard } from './ConceptStudyCard';
 import { AiTutorMarkdownRenderer } from './AiTutorMarkdownRenderer';
 import { SocraticContextAccordion } from './SocraticContextAccordion';
 import styles from './AiTutorMessageItem.module.css';
@@ -15,6 +17,9 @@ interface AiTutorMessageItemProps {
   onRegenerate?: () => void;
   onFeedback?: (messageId: string, rating: 'LIKE' | 'DISLIKE', comment?: string) => void;
   isSubmittingFeedback?: boolean;
+  /** Set when this answer should offer the lesson of that concept. */
+  studyConceptCode?: string;
+  onAskTutor?: (question: string) => void;
 }
 
 export const AiTutorMessageItem = React.memo(function AiTutorMessageItem({
@@ -25,6 +30,8 @@ export const AiTutorMessageItem = React.memo(function AiTutorMessageItem({
   onRegenerate,
   onFeedback,
   isSubmittingFeedback = false,
+  studyConceptCode,
+  onAskTutor,
 }: AiTutorMessageItemProps) {
   const t = useTranslations('aiTutor');
   const [localFeedback, setLocalFeedback] = useState<'LIKE' | 'DISLIKE' | null>(
@@ -119,7 +126,23 @@ export const AiTutorMessageItem = React.memo(function AiTutorMessageItem({
         )}
 
         {/* Nội dung Markdown chính có KaTeX, Mermaid và Vis-3D */}
-        <AiTutorMarkdownRenderer content={message.content} isStreaming={message.isStreaming} />
+        {message.siteQuestion ? (
+          !message.isStreaming && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">{t('siteHelpLabel')}</p>
+              <SiteHelpAnswer markdown={message.content} />
+              {onAskTutor && (
+                <button type="button" className="text-xs font-semibold underline" onClick={() => onAskTutor(message.siteQuestion!)}>
+                  {t('askTutorInstead')}
+                </button>
+              )}
+            </div>
+          )
+        ) : (
+          <AiTutorMarkdownRenderer content={message.content} isStreaming={message.isStreaming} />
+        )}
+
+        {studyConceptCode && <ConceptStudyCard conceptCode={studyConceptCode} />}
 
         {/* Bảng biểu kỹ thuật (nếu có) */}
         {message.complexityTable && (
@@ -230,7 +253,7 @@ export const AiTutorMessageItem = React.memo(function AiTutorMessageItem({
           )}
 
         {/* Action Toolbar */}
-        {!message.isStreaming && !message.isIncomplete && (
+        {!message.isStreaming && !message.isIncomplete && !message.siteQuestion && (
           <div className="flex items-center gap-1 pt-1 text-slate-400">
             <button
               onClick={handleCopyAll}

@@ -7,3 +7,4 @@ export * from './hooks/useGraphData';
 export * from './hooks/useGraphMode';
 export * from './components/KnowledgeGraphPageView';
 export * from './components/canvas/GraphCanvas';
+export type { MasteryOverlay } from './model/mastery-overlay';

@@ -21,6 +21,8 @@ export const socraticChatMessageItemSchema = z.object({
   step_number_at_turn: z.number().nullable().optional(),
   referenced_chunk_ids: z.array(z.string()).optional().default([]),
   referenced_node_ids: z.array(z.string()).optional().default([]),
+  active_strategy: z.string().nullable().optional(),
+  active_canonical_code: z.string().nullable().optional(),
   user_feedback: z.string().nullable().optional(),
   feedback_rating: z.enum(['LIKE', 'DISLIKE', '1', '2', '3', '4', '5']).nullable().optional(),
   created_at: z.string(),
@@ -146,6 +148,8 @@ export const sseDoneDataSchema = z.object({
   is_completed: z.boolean(),
   referenced_chunk_ids: z.array(z.string()).default([]),
   referenced_node_ids: z.array(z.string()).default([]),
+  active_strategy: z.string().nullable().optional(),
+  active_canonical_code: z.string().nullable().optional(),
 });
 
 export const sseErrorDataSchema = z.object({

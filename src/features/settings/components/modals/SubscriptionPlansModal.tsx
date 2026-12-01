@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSubscriptionPlans, useMySubscription, useSubscribePlan } from '../../hooks/useSubscriptions';
 import { formatSubscriptionDate, isSubscriptionDowngrade } from '../../utils/subscription.utils';
@@ -18,12 +19,12 @@ export function SubscriptionPlansModal({
   onSuccessToast,
 }: SubscriptionPlansModalProps) {
   const t = useTranslations('settings');
+  const router = useRouter();
   const locale = useLocale();
   const { data: plans = [], isLoading: isLoadingPlans } = useSubscriptionPlans();
   const { data: currentSub } = useMySubscription();
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>('plan-pro');
-  const [paymentMethod, setPaymentMethod] = useState<'VNPAY' | 'MOMO' | 'BANK_TRANSFER' | 'CREDIT_CARD'>('VNPAY');
   const [autoRenew, setAutoRenew] = useState<boolean>(true);
 
   // QUY TẮC CỐT LÕI HỆ THỐNG: Mọi Entity ID trên Backend ILMS đều là UUID 36 ký tự.
@@ -54,9 +55,16 @@ export function SubscriptionPlansModal({
 
   const handleSubscribe = () => {
     if (!selectedPlanId) return;
+    const plan = plans.find((item) => item.id === selectedPlanId);
+    // A paid plan is only activated by a VietQR transfer, which the pricing page shows.
+    if (plan && plan.price > 0) {
+      onClose();
+      router.push(`/pricing?checkout=${encodeURIComponent(plan.code)}`);
+      return;
+    }
     subscribeMutation.mutate({
       planId: selectedPlanId,
-      paymentMethod,
+      paymentMethod: 'BANK_TRANSFER',
       autoRenew,
     });
   };
@@ -115,25 +123,23 @@ export function SubscriptionPlansModal({
                 <div
                   key={plan.id}
                   onClick={() => !isCurrent && setSelectedPlanId(plan.id)}
-                  className={`p-5 rounded-3xl flex flex-col justify-between transition-all relative border-2 ${
-                    isSelected
-                      ? 'border-[#0B57D0] dark:border-[#A8C7FA] bg-[#D3E3FD]/20 dark:bg-[#162B4D]/30 shadow-md'
-                      : isCurrent
+                  className={`p-5 rounded-3xl flex flex-col justify-between transition-all relative border-2 ${isSelected
+                    ? 'border-[#0B57D0] dark:border-[#A8C7FA] bg-[#D3E3FD]/20 dark:bg-[#162B4D]/30 shadow-md'
+                    : isCurrent
                       ? 'border-emerald-500/50 bg-emerald-50/30 dark:bg-emerald-950/20'
                       : 'border-slate-200/80 dark:border-[#282A2C] bg-white dark:bg-[#1E1F20] hover:border-slate-300 dark:hover:border-slate-600'
-                  } ${isCurrent ? 'cursor-default' : 'cursor-pointer'}`}
+                    } ${isCurrent ? 'cursor-default' : 'cursor-pointer'}`}
                 >
                   {/* Badge */}
                   {plan.badge && (
                     <div className="absolute -top-3 right-4">
                       <span
-                        className={`px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          plan.isPopular
-                            ? 'bg-[#0B57D0] text-white'
-                            : isCurrent
+                        className={`px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${plan.isPopular
+                          ? 'bg-[#0B57D0] text-white'
+                          : isCurrent
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-100 dark:bg-[#282A2C] text-slate-700 dark:text-slate-300'
-                        }`}
+                          }`}
                       >
                         {isCurrent ? 'Gói hiện tại' : plan.badge}
                       </span>
@@ -200,11 +206,10 @@ export function SubscriptionPlansModal({
                       <button
                         type="button"
                         onClick={() => setSelectedPlanId(plan.id)}
-                        className={`w-full py-2 rounded-full text-xs font-bold transition-all border-none cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#0B57D0] hover:bg-[#0842A0] text-white'
-                            : 'bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3]'
-                        }`}
+                        className={`w-full py-2 rounded-full text-xs font-bold transition-all border-none cursor-pointer ${isSelected
+                          ? 'bg-[#0B57D0] hover:bg-[#0842A0] text-white'
+                          : 'bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3]'
+                          }`}
                       >
                         {isSelected ? 'Đã chọn' : 'Chọn gói này'}
                       </button>
@@ -218,36 +223,12 @@ export function SubscriptionPlansModal({
 
         {/* Payment & Auto-Renew Options */}
         <div className="p-5 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C]/60 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
-            <span className="text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">
-              Phương thức thanh toán:
-            </span>
-            <div className="flex items-center gap-2 flex-wrap">
-              {(
-                [
-                  { id: 'VNPAY', label: 'Cổng VNPAY' },
-                  { id: 'MOMO', label: 'Ví MoMo' },
-                  { id: 'BANK_TRANSFER', label: 'Chuyển khoản QR' },
-                  { id: 'CREDIT_CARD', label: 'Thẻ Quốc tế' },
-                ] as const
-              ).map((method) => (
-                <button
-                  key={method.id}
-                  type="button"
-                  onClick={() => setPaymentMethod(method.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border-none cursor-pointer transition-colors ${
-                    paymentMethod === method.id
-                      ? 'bg-[#0B57D0] text-white dark:bg-[#A8C7FA] dark:text-[#062E6F]'
-                      : 'bg-white dark:bg-[#1E1F20] text-[#444746] dark:text-[#C4C7C5]'
-                  }`}
-                >
-                  {method.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="flex items-center gap-2 text-xs text-[#1F1F1F] dark:text-[#E3E3E3]">
+            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">qr_code_2</span>
+            {t('vietqrOnlyNote')}
+          </p>
 
-          <label className="flex items-center gap-2 text-xs text-[#444746] dark:text-[#C4C7C5] cursor-pointer self-start sm:self-auto">
+          {/* <label className="flex items-center gap-2 text-xs text-[#444746] dark:text-[#C4C7C5] cursor-pointer self-start sm:self-auto">
             <input
               type="checkbox"
               checked={autoRenew}
@@ -255,7 +236,7 @@ export function SubscriptionPlansModal({
               className="w-4 h-4 accent-[#0B57D0]"
             />
             <span>Tự động gia hạn hàng tháng</span>
-          </label>
+          </label> */}
         </div>
 
         {/* Transparent Downgrade Notice */}
@@ -267,12 +248,12 @@ export function SubscriptionPlansModal({
             <span>
               {formattedEndDate
                 ? t('downgradeNoticeWithDate', {
-                    currentPlanName: currentPlanLabel,
-                    endDate: formattedEndDate,
-                  })
+                  currentPlanName: currentPlanLabel,
+                  endDate: formattedEndDate,
+                })
                 : t('downgradeNoticeFallback', {
-                    currentPlanName: currentPlanLabel,
-                  })}
+                  currentPlanName: currentPlanLabel,
+                })}
             </span>
           </div>
         )}
@@ -280,7 +261,7 @@ export function SubscriptionPlansModal({
         {/* Footer Actions */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#282A2C]">
           <span className="text-xs text-[#747775] dark:text-[#8E918F]">
-            Thanh toán an toàn bảo mật chuẩn SSL 256-bit • Có thể hủy gia hạn bất kỳ lúc nào
+            Thanh toán an toàn bảo mật chuẩn SSL 256-bit
           </span>
 
           <div className="flex items-center gap-3">
@@ -306,7 +287,7 @@ export function SubscriptionPlansModal({
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[18px]">
-                    {isDowngrade ? 'event_upcoming' : 'credit_card'}
+                    {isDowngrade ? 'event_upcoming' : 'qr_code_2'}
                   </span>
                   <span>
                     {isDowngrade

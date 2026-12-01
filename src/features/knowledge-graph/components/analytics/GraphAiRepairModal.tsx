@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -35,7 +36,7 @@ export function GraphAiRepairModal({
   isOpen,
   onClose,
   courseId,
-  courseTitle = 'Môn học hiện tại',
+  courseTitle,
   courseOptions = [],
   currentNodes,
   currentEdges,
@@ -43,6 +44,7 @@ export function GraphAiRepairModal({
   onFocusIssueTarget,
 }: GraphAiRepairModalProps) {
   const [step, setStep] = useState<ModalStep>('VALIDATING');
+  const tx = useTranslations('knowledgeGraph.ui');
   const [instruction, setInstruction] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState<string>(courseId || courseOptions[0]?.courseId || '');
   const [validationData, setValidationData] = useState<GraphValidationResponseDTO | null>(null);
@@ -87,7 +89,7 @@ export function GraphAiRepairModal({
   const runValidation = async (targetId?: string) => {
     const cId = targetId || effectiveCourseId;
     if (!cId) {
-      toast.error('Vui lòng chọn môn học để kiểm tra đồ thị');
+      toast.error(tx('aiChooseCourse'));
       return;
     }
 
@@ -102,7 +104,7 @@ export function GraphAiRepairModal({
       setValidationData(res);
       setStep('REPORT');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể kiểm tra đồ thị';
+      const msg = err instanceof Error ? err.message : tx('aiCheckFailed');
       toast.error(msg);
       setStep('REPORT');
     }
@@ -144,9 +146,9 @@ export function GraphAiRepairModal({
       });
       setRepairData(res);
       setStep('PREVIEW');
-      toast.success('AI đã hoàn thành phân tích và đề xuất phương án sửa lỗi!');
+      toast.success(tx('aiDone'));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Quá trình sửa lỗi AI thất bại';
+      const msg = err instanceof Error ? err.message : tx('aiRepairFailed');
       toast.error(msg);
       setStep('REPORT');
     }
@@ -162,7 +164,7 @@ export function GraphAiRepairModal({
       const outcome = await graphSave.run({
         endpoint: graphWriteEndpoint(effectiveCourseId, 'apply-ai-repair'),
         body: {
-          repairSummary: repairData.summary || 'Áp dụng bản sửa đổi AI cho đồ thị môn học',
+          repairSummary: repairData.summary || tx('aiRepairSummary'),
           // The AI answer may drop the stored codes, so they are put back by node id.
           repairedNodes: repairData.repairedNodes.map((node) => {
             const code = codes.get(String(node.id));
@@ -176,11 +178,11 @@ export function GraphAiRepairModal({
         setStep('PREVIEW');
         return;
       }
-      toast.success('Đã áp dụng bản sửa đổi AI cho đồ thị môn học thành công!');
+      toast.success(tx('toastAiApplied'));
       onApplyRepairedGraph?.(repairData.repairedNodes, repairData.repairedEdges);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể lưu bản sửa đổi AI';
+      const msg = err instanceof Error ? err.message : tx('aiSaveFailed');
       toast.error(msg);
       setStep('PREVIEW');
     }
@@ -217,17 +219,17 @@ export function GraphAiRepairModal({
               <h2 className="text-base font-bold tracking-tight text-[#1F1F1F] dark:text-[#E3E3E3] flex items-center gap-2">
                 <span>
                   {step === 'PREVIEW'
-                    ? 'Đề xuất Sửa đổi từ Trợ lý AI'
-                    : 'Kiểm tra & Chuẩn hóa Đồ thị Tri thức'}
+                    ? tx('aiProposalTitle')
+                    : tx('aiCheckTitle')}
                 </span>
                 <span className="text-[11px] font-mono font-normal px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-[#C4C7C5]">
-                  {courseTitle}
+                  {courseTitle ?? tx('currentCourse')}
                 </span>
               </h2>
               <p className="text-xs text-[#444746] dark:text-[#8E918F] mt-0.5">
                 {step === 'PREVIEW'
-                  ? 'Xem xét các can thiệp sửa mã JSON trước khi xuất bản'
-                  : 'Phát hiện chu trình lặp vô hạn, cạnh trỏ vào hư vô và thực thể thiếu mô tả'}
+                  ? tx('aiProposalHint')
+                  : tx('aiCheckHint')}
               </p>
             </div>
           </div>
@@ -235,7 +237,7 @@ export function GraphAiRepairModal({
           <button
             onClick={onClose}
             className="text-[#444746] hover:text-[#1F1F1F] dark:text-[#8E918F] dark:hover:text-[#E3E3E3] hover:bg-[#E1E5EA] dark:hover:bg-white/10 p-2 rounded-full transition-colors cursor-pointer border-none bg-transparent"
-            title="Đóng"
+            title={tx('close')}
             type="button"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
@@ -248,10 +250,10 @@ export function GraphAiRepairModal({
             <div className="py-14 text-center space-y-3">
               <div className="inline-block w-10 h-10 border-3 border-[#0B57D0] border-t-transparent rounded-full animate-spin" />
               <p className="font-bold text-sm text-[#1F1F1F] dark:text-[#E3E3E3]">
-                Đang quét cấu trúc topo đồ thị tri thức...
+                {tx('aiScanning')}
               </p>
               <p className="text-[#444746] dark:text-[#8E918F] max-w-sm mx-auto">
-                Thuật toán DFS 3 màu đang truy vết chu trình lặp vô hạn và kiểm tra tính toàn vẹn của {currentNodes.length} nút &amp; {currentEdges.length} cạnh.
+                {tx('aiScanningHint', { nodes: currentNodes.length, edges: currentEdges.length })}
               </p>
             </div>
           )}
@@ -268,10 +270,10 @@ export function GraphAiRepairModal({
               </div>
               <div className="space-y-1">
                 <p className="font-bold text-sm text-[#1F1F1F] dark:text-[#E3E3E3]">
-                  AI đang tiến hành phân tích &amp; sửa lỗi cấu trúc...
+                  {tx('aiRepairing')}
                 </p>
                 <p className="text-[#444746] dark:text-[#8E918F] max-w-md mx-auto text-xs">
-                  Mô hình LLM đang ngắt cạnh gây chu trình lặp vô hạn, tự động tổng hợp mô tả học thuật chuẩn cho các khái niệm và dọn sạch các liên kết không hợp lệ.
+                  {tx('aiRepairingHint')}
                 </p>
               </div>
             </div>
@@ -281,10 +283,10 @@ export function GraphAiRepairModal({
             <div className="py-14 text-center space-y-3">
               <div className="inline-block w-10 h-10 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
               <p className="font-bold text-sm text-[#1F1F1F] dark:text-[#E3E3E3]">
-                Đang lưu và xuất bản đồ thị đã sửa lên hệ thống...
+                {tx('aiSaving')}
               </p>
               <p className="text-[#444746] dark:text-[#8E918F]">
-                Đồng bộ hóa các thay đổi vào cơ sở dữ liệu Neo4j &amp; cập nhật lại Canvas.
+                {tx('aiSavingHint')}
               </p>
             </div>
           )}
@@ -298,9 +300,9 @@ export function GraphAiRepairModal({
                     verified
                   </span>
                   <div>
-                    <h4 className="font-bold text-sm">Đồ thị đạt chuẩn 100% (DAG Valid)</h4>
+                    <h4 className="font-bold text-sm">{tx('aiValid')}</h4>
                     <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
-                      Không phát hiện chu trình lặp vô hạn nào. Toàn bộ {currentNodes.length} thực thể và {currentEdges.length} liên kết đều hợp lệ.
+                      {tx('aiValidHint', { nodes: currentNodes.length, edges: currentEdges.length })}
                     </p>
                   </div>
                 </div>
@@ -312,10 +314,10 @@ export function GraphAiRepairModal({
                     </span>
                     <div>
                       <h4 className="font-bold text-sm text-red-950 dark:text-red-200">
-                        Phát hiện {validationData.totalBlockers + validationData.totalWarnings} vấn đề cần lưu ý
+                        {tx('aiIssues', { count: validationData.totalBlockers + validationData.totalWarnings })}
                       </h4>
                       <p className="text-[11px] text-red-800/90 dark:text-red-300 mt-0.5">
-                        Bao gồm {blockers.length} lỗi nghiêm trọng (Blocker) và {warnings.length} cảnh báo (Warning).
+                        {tx('aiIssuesDetail', { blockers: blockers.length, warnings: warnings.length })}
                       </p>
                     </div>
                   </div>
@@ -331,7 +333,7 @@ export function GraphAiRepairModal({
                           : 'bg-white/80 dark:bg-white/10 text-slate-700 dark:text-[#C4C7C5]'
                       }`}
                     >
-                      Tất cả ({validationData.issues.length})
+                      {tx('allCount', { count: validationData.issues.length })}
                     </button>
                     {blockers.length > 0 && (
                       <button
@@ -343,7 +345,7 @@ export function GraphAiRepairModal({
                             : 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                         }`}
                       >
-                        Lỗi ({blockers.length})
+                        {tx('errorCount', { count: blockers.length })}
                       </button>
                     )}
                     {warnings.length > 0 && (
@@ -356,7 +358,7 @@ export function GraphAiRepairModal({
                             : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                         }`}
                       >
-                        Cảnh báo ({warnings.length})
+                        {tx('warningCount', { count: warnings.length })}
                       </button>
                     )}
                   </div>
@@ -367,7 +369,7 @@ export function GraphAiRepairModal({
               <div className="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
                 {displayedIssues.length === 0 ? (
                   <p className="text-center py-6 text-slate-400 italic">
-                    Không có vấn đề nào trong bộ lọc này.
+                    {tx('noIssues')}
                   </p>
                 ) : (
                   displayedIssues.map((issue: GraphValidationIssue) => {
@@ -390,7 +392,7 @@ export function GraphAiRepairModal({
                                   : 'bg-amber-500 text-white'
                               }`}
                             >
-                              {isBlocker ? 'BLOCKER' : 'CẢNH BÁO'}
+                              {isBlocker ? tx('blocker') : tx('warning')}
                             </span>
                             <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                               {issue.code}
@@ -407,7 +409,7 @@ export function GraphAiRepairModal({
                               className="text-[11px] font-medium text-[#0B57D0] dark:text-[#A8C7FA] hover:underline flex items-center gap-1 cursor-pointer border-none bg-transparent"
                             >
                               <span className="material-symbols-outlined text-[14px]">center_focus_strong</span>
-                              <span>Định vị</span>
+                              <span>{tx('locate')}</span>
                             </button>
                           )}
                         </div>
@@ -437,13 +439,13 @@ export function GraphAiRepairModal({
                     <span className="material-symbols-outlined text-[15px] text-purple-600 dark:text-purple-400">
                       psychology
                     </span>
-                    <span>Chỉ dẫn sư phạm cho AI (Tùy chọn):</span>
+                    <span>{tx('aiInstruction')}</span>
                   </label>
                   <input
                     type="text"
                     value={instruction}
                     onChange={(e) => setInstruction(e.target.value)}
-                    placeholder="VD: Ưu tiên ngắt cạnh chu trình b ➔ a và bổ sung mô tả học thuật chi tiết..."
+                    placeholder={tx('aiInstructionExample')}
                     className="w-full px-4 py-2.5 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] border border-transparent focus:border-[#0B57D0] dark:focus:border-[#A8C7FA] text-[#1F1F1F] dark:text-[#E3E3E3] text-xs outline-none transition-all"
                   />
                 </div>
@@ -460,7 +462,7 @@ export function GraphAiRepairModal({
                     auto_awesome
                   </span>
                   <span className="font-bold text-xs uppercase tracking-wide">
-                    Tóm tắt Phân tích &amp; Can thiệp của AI
+                    {tx('aiSummary')}
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
@@ -471,7 +473,7 @@ export function GraphAiRepairModal({
               {/* Changes Action Table */}
               <div className="space-y-2">
                 <span className="text-[11px] font-bold text-[#444746] dark:text-[#C4C7C5] block">
-                  Danh sách {repairData.changes.length} hành động can thiệp trực tiếp:
+                  {tx('aiChanges', { count: repairData.changes.length })}
                 </span>
                 <div className="space-y-2 max-h-[240px] overflow-y-auto pr-1">
                   {repairData.changes.map((ch: AiRepairAction, idx: number) => {
@@ -527,15 +529,15 @@ export function GraphAiRepairModal({
               <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/50 dark:border-white/5 text-center">
                 <div>
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
-                    Đồ thị sau khi sửa
+                    {tx('aiAfter')}
                   </span>
                   <span className="text-sm font-bold text-[#0B57D0] dark:text-[#A8C7FA] font-mono">
-                    {repairData.repairedNodes.length} nút &bull; {repairData.repairedEdges.length} liên kết
+                    {tx('counts', { nodes: repairData.repairedNodes.length, edges: repairData.repairedEdges.length })}
                   </span>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider block">
-                    Lỗi nghiêm trọng còn lại
+                    {tx('aiRemaining')}
                   </span>
                   <span
                     className={`text-sm font-bold font-mono ${
@@ -543,8 +545,8 @@ export function GraphAiRepairModal({
                     }`}
                   >
                     {repairData.remainingIssues.length === 0
-                      ? '0 (Đạt chuẩn DAG)'
-                      : `${repairData.remainingIssues.length} vấn đề`}
+                      ? '0'
+                      : tx('issueCount', { count: repairData.remainingIssues.length })}
                   </span>
                 </div>
               </div>
@@ -561,7 +563,7 @@ export function GraphAiRepairModal({
                 onClick={onClose}
                 className="px-5 py-2.5 rounded-full text-xs font-bold text-[#444746] dark:text-[#C4C7C5] hover:bg-[#E1E5EA] dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent"
               >
-                Đóng
+                {tx('close')}
               </button>
 
               <div className="flex items-center gap-2">
@@ -572,7 +574,7 @@ export function GraphAiRepairModal({
                   className="px-4 py-2.5 rounded-full text-xs font-bold text-[#0B57D0] dark:text-[#A8C7FA] bg-[#D3E3FD] dark:bg-[#162B4D] hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors cursor-pointer border-none flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">refresh</span>
-                  <span>Quét lại</span>
+                  <span>{tx('rescan')}</span>
                 </button>
 
                 {validationData && !validationData.valid && (
@@ -583,7 +585,7 @@ export function GraphAiRepairModal({
                     className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-md transition-all cursor-pointer border-none flex items-center gap-2"
                   >
                     <span className="material-symbols-outlined text-[17px]">auto_awesome</span>
-                    <span>AI Gợi ý &amp; Sửa lỗi</span>
+                    <span>{tx('aiSuggest')}</span>
                   </button>
                 )}
               </div>
@@ -598,7 +600,7 @@ export function GraphAiRepairModal({
                 className="px-4 py-2.5 rounded-full text-xs font-bold text-[#444746] dark:text-[#C4C7C5] hover:bg-[#E1E5EA] dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent flex items-center gap-1.5"
               >
                 <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                <span>Quay lại báo cáo</span>
+                <span>{tx('backToReport')}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -607,7 +609,7 @@ export function GraphAiRepairModal({
                   onClick={onClose}
                   className="px-4 py-2.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 transition-colors cursor-pointer border-none"
                 >
-                  Từ chối &amp; Giữ nguyên
+                  {tx('reject')}
                 </button>
 
                 <button
@@ -617,7 +619,7 @@ export function GraphAiRepairModal({
                   className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition-all cursor-pointer border-none flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-[17px]">check_circle</span>
-                  <span>Chấp nhận bản sửa (Accept)</span>
+                  <span>{tx('accept')}</span>
                 </button>
               </div>
             </>
@@ -630,7 +632,7 @@ export function GraphAiRepairModal({
                 onClick={onClose}
                 className="px-4 py-2 rounded-full text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors border-none bg-transparent cursor-pointer"
               >
-                Hủy tác vụ
+                {tx('cancelTask')}
               </button>
             </div>
           )}

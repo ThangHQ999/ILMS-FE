@@ -10,10 +10,11 @@ export * from './hooks/useIngestionJobs';
 
 // Unified AI Materials Processing & Draft Review Hub (Phase 2)
 export { MaterialsHubPageView } from './components/hub/MaterialsHubPageView';
-export { PipelineStepper } from './components/hub/PipelineStepper';
+export { DraftSaveStatus } from './components/hub/DraftSaveStatus';
+export { useDraftAutosave } from './hooks/useDraftAutosave';
 export { DraftEntitiesChecklist } from './components/hub/DraftEntitiesChecklist';
 export { DirectUploadModal } from './components/hub/DirectUploadModal';
-export { JobDetailReviewPanel } from './components/hub/JobDetailReviewPanel';
+export { JobDetail } from './components/hub/JobDetail';
 
 // Legacy Background Tasks UI exports (kept for backwards compatibility)
 export { BackgroundTasksPageView } from './components/tasks/BackgroundTasksPageView';

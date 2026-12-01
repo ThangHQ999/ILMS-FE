@@ -7,4 +7,5 @@ export * from './components/CloConceptMappingDrawer';
 export * from './components/CloPloMatrixTable';
 export * from './components/OutcomeAttainmentDashboard';
 export * from './components/CourseOutcomesPageView';
+export * from './components/CourseCloTab';
 

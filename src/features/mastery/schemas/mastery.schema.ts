@@ -183,6 +183,8 @@ const graphNodeSchema = z.object({
     totalStudents: z.number().nullish(),
   }),
   hasQuestions: z.boolean().nullish(),
+  /** A bank question that allows practice; absent from older servers. */
+  hasPracticeQuestions: z.boolean().nullish(),
 });
 
 export const graphHeatmapSchema = z.object({
@@ -198,6 +200,8 @@ export const graphHeatmapSchema = z.object({
       target: z.string(),
       relation: z.string(),
       isPrerequisite: z.boolean(),
+      /** Set for a link a teacher added, which can be removed. */
+      prerequisiteId: z.string().nullish(),
     })
   ),
   rootCauseHints: z.array(

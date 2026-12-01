@@ -33,7 +33,8 @@ export function useSocraticSessionDetail(sessionId: string | null) {
     queryKey: socraticKeys.detail(sessionId || ''),
     queryFn: () => getSessionDetail(sessionId!),
     enabled: Boolean(sessionId),
-    staleTime: 1000 * 60 * 5, // 5 minutes cache for instant switching
+    // The chat takes the history once when opened, so an older cached copy would hide later messages for good.
+    gcTime: 0,
   });
 }
 

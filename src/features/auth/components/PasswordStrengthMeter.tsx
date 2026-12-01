@@ -21,7 +21,7 @@ export function PasswordStrengthMeter({ strength }: PasswordStrengthMeterProps) 
   };
 
   return (
-    <div className="bg-[#F0F4F9] dark:bg-[#282A2C] rounded-2xl p-3 border-none shadow-none">
+    <div className="ilms-strength bg-[#F0F4F9] dark:bg-[#282A2C] rounded-2xl p-3 border-none shadow-none">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-[#C4C7C5] font-medium">
           <span className="material-symbols-outlined text-[#0B57D0] dark:text-[#A8C7FA] text-[16px]">

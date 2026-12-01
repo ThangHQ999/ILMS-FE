@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { RELATION_TYPES } from '../../../utils/draft-graph-crud';
 
 interface DraftEdgeEditModalProps {
   isOpen: boolean;
@@ -14,33 +15,7 @@ interface DraftEdgeEditModalProps {
   onDeleteEdge: () => void;
 }
 
-const COMMON_RELATIONS = [
-  'IS_A',
-  'HAS_CATEGORY',
-  'HAS_SUBTYPE',
-  'CLASSIFIED_INTO',
-  'IS_VARIANT_OF',
-  'PART_OF',
-  'COMPOSED_OF',
-  'CONTAINS',
-  'REQUIRES',
-  'DEPENDS_ON',
-  'APPLIES_TO',
-  'ASSOCIATED_WITH',
-  'USES',
-  'CONTRASTS_WITH',
-  'IMPROVES_UPON',
-  'CAUSES',
-  'LEADS_TO',
-  'SOLVES',
-  'PRODUCES',
-  'YIELDS',
-  'CREATED_BY',
-  'DISCOVERED_BY',
-  'RELATES_TO',
-  'EXTENDS',
-  'INCLUDES',
-];
+const COMMON_RELATIONS = RELATION_TYPES;
 
 export function DraftEdgeEditModal({
   isOpen,
@@ -54,20 +29,16 @@ export function DraftEdgeEditModal({
   onDeleteEdge,
 }: DraftEdgeEditModalProps) {
   const [currentType, setCurrentType] = useState(relationType);
-  const [customInput, setCustomInput] = useState('');
 
   useEffect(() => {
     setCurrentType(relationType);
-    setCustomInput('');
   }, [relationType, isOpen]);
 
   if (!isOpen) return null;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const finalType = (customInput.trim() || currentType).toUpperCase();
-    if (!finalType) return;
-    onUpdateRelationType(finalType);
+    onUpdateRelationType(currentType);
     onClose();
   };
 
@@ -117,7 +88,7 @@ export function DraftEdgeEditModal({
               arrow_forward
             </span>
             <span className="text-[10px] font-mono font-extrabold text-purple-700 dark:text-purple-300">
-              {customInput.trim().toUpperCase() || currentType}
+              {currentType}
             </span>
           </div>
 
@@ -142,12 +113,9 @@ export function DraftEdgeEditModal({
                   <button
                     key={r}
                     type="button"
-                    onClick={() => {
-                      setCurrentType(r);
-                      setCustomInput('');
-                    }}
+                    onClick={() => setCurrentType(r)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                      !customInput && currentType === r
+                      currentType === r
                         ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-purple-300'
                     }`}
@@ -156,19 +124,6 @@ export function DraftEdgeEditModal({
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Hoặc nhập loại quan hệ mới:
-              </label>
-              <input
-                type="text"
-                placeholder="VD: COVERS, LEADS_TO, DEPENDS_ON..."
-                value={customInput}
-                onChange={(e) => setCustomInput(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 uppercase font-mono outline-none focus:ring-2 focus:ring-purple-500/30"
-              />
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">

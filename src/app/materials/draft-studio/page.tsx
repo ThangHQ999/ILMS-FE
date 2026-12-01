@@ -1,113 +1,19 @@
 'use client';
 
-import React, { Suspense, useState, useEffect, useMemo } from 'react';
+import React, { Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import type { ApiError } from '@/types/common';
-import {
-  useIngestionJobDetail,
-  useSaveDraftRevisionMutation,
-} from '@/features/materials';
-import { DraftGraphEditor } from '@/features/materials';
+import { useDraftAutosave, useIngestionJobDetail } from '@/features/materials';
+import { DraftGraphEditor, DraftSaveStatus } from '@/features/materials';
 
 function DraftStudioPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-
   const jobId = searchParams.get('jobId');
-  const revisionIdParam = searchParams.get('revisionId');
 
-  const { data: job, isLoading: isJobLoading, isError: isJobError } = useIngestionJobDetail(jobId);
-
-  // If job has a draft, use it; otherwise create a safe fallback draft so the studio never crashes
-  const activeDraft = useMemo(() => {
-    if (!job) return null;
-    if (job.draft) return job.draft;
-    return {
-      id: revisionIdParam || `draft-${job.jobId}`,
-      revision: 1,
-      hash: '',
-      reviewStatus: job.status || 'PENDING_REVIEW',
-      graph: {},
-      source: {},
-    };
-  }, [job, revisionIdParam]);
-
-  const [graphText, setGraphText] = useState('');
-  const [savedText, setSavedText] = useState('');
-  const [, setSaveError] = useState('');
-
-  // Sync draft state whenever job or draft revision changes from server
-  const serverDraftId = activeDraft?.id ?? null;
-  const serverDraftHash = activeDraft?.hash ?? null;
-
-  useEffect(() => {
-    if (!activeDraft) {
-      setGraphText('');
-      setSavedText('');
-      setSaveError('');
-      return;
-    }
-    const initialGraph = activeDraft.graph ?? {};
-    const serialized = JSON.stringify(initialGraph, null, 2);
-    setGraphText(serialized);
-    setSavedText(serialized);
-    setSaveError('');
-  }, [job?.jobId, serverDraftId, serverDraftHash, activeDraft]);
-
-  const isDirty = graphText !== savedText;
-  const isAwaitingReview = job?.status === 'AWAITING_REVIEW';
-  const isEditable = Boolean(activeDraft && isAwaitingReview);
-  const saveDraftMutation = useSaveDraftRevisionMutation();
-
-  // Debounced autosave (800ms) with optimistic concurrency (baseRevisionId + baseHash)
-  useEffect(() => {
-    if (
-      !isEditable ||
-      !activeDraft ||
-      !jobId ||
-      !isDirty ||
-      saveDraftMutation.isPending
-    ) {
-      return;
-    }
-
-    let parsedGraph: Record<string, unknown>;
-    try {
-      const candidate = JSON.parse(graphText);
-      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return;
-      parsedGraph = candidate as Record<string, unknown>;
-    } catch {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      saveDraftMutation.mutate(
-        {
-          jobId,
-          baseRevisionId: activeDraft.id,
-          baseHash: activeDraft.hash,
-          graph: parsedGraph,
-        },
-        {
-          onSuccess: () => {
-            setSavedText(graphText);
-            setSaveError('');
-          },
-          onError: (err) => {
-            const apiErr = err as ApiError;
-            setSaveError(
-              apiErr.httpStatus === 409
-                ? 'Bản nháp đã thay đổi trên máy chủ (409 Conflict). Hãy tải lại bản mới nhất trước khi tiếp tục.'
-                : apiErr.message || 'Không thể lưu bản nháp.'
-            );
-          },
-        }
-      );
-    }, 800);
-
-    return () => clearTimeout(timer);
-  }, [activeDraft, graphText, isDirty, isEditable, jobId, saveDraftMutation]);
+  const { data: job, isLoading: isJobLoading, isError: isJobError, refetch } = useIngestionJobDetail(jobId);
+  const autosave = useDraftAutosave(job, refetch);
+  const activeDraft = autosave.draft;
 
   if (!jobId) {
     return (
@@ -128,7 +34,8 @@ function DraftStudioPageContent() {
     );
   }
 
-  if (isJobLoading) {
+  // The local copy is filled one render after the job arrives.
+  if (isJobLoading || (job?.draft && !activeDraft)) {
     return (
       <div className="min-h-screen bg-[#0B0F19] flex flex-col items-center justify-center text-white space-y-3">
         <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -160,18 +67,24 @@ function DraftStudioPageContent() {
   return (
     <main className="w-screen h-screen overflow-hidden bg-[#0B0F19] select-none">
       <DraftGraphEditor
-        key={`dedicated-${job.jobId}-${activeDraft.id}`}
+        key={`dedicated-${job.jobId}`}
         jobId={job.jobId}
         revisionId={activeDraft.id}
         jobStatus={job.status}
         courseId={job.courseId}
         courseTitle={job.courseTitle ?? undefined}
-        text={graphText}
-        editable={isEditable}
-        onChange={setGraphText}
+        text={autosave.text}
+        editable={autosave.editable}
+        onChange={autosave.setText}
         isDedicatedRoute={true}
         onExitDedicatedRoute={() => router.push(`/materials?jobId=${job.jobId}`)}
       />
+      {/* Above the editor's full-screen layer, below its dialogs. */}
+      {autosave.editable && (
+        <div className="fixed bottom-4 left-1/2 z-[101] -translate-x-1/2 rounded-full bg-surface px-4 py-2 shadow-sm">
+          <DraftSaveStatus autosave={autosave} />
+        </div>
+      )}
     </main>
   );
 }

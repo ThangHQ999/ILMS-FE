@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getPublishedKnowledgeGraphs,
@@ -98,6 +99,44 @@ export function useCourseKnowledgeGraphQuery(courseId: string | null, enabled = 
     staleTime: 60_000,
     enabled: Boolean(courseId) && enabled,
   });
+}
+
+/** How many concepts on screen have their content fetched before anyone clicks. */
+const PREFETCH_LIMIT = 12;
+
+/**
+ * Fetches concept content ahead of the click, one at a time so the page stays responsive. The hovered
+ * concept jumps the queue.
+ */
+export function usePrefetchConceptDetails(codes: string[], hoveredCode: string | null) {
+  const queryClient = useQueryClient();
+  const key = JSON.stringify(codes.slice(0, PREFETCH_LIMIT));
+  const prefetch = useCallback(
+    (code: string) =>
+      queryClient.prefetchQuery({
+        queryKey: knowledgeGraphKeys.concept(code),
+        queryFn: () => getPublishedConceptDetail(code),
+        staleTime: 5 * 60_000,
+      }),
+    [queryClient],
+  );
+
+  useEffect(() => {
+    let isActive = true;
+    void (async () => {
+      for (const code of JSON.parse(key) as string[]) {
+        if (!isActive) return;
+        await prefetch(code);
+      }
+    })();
+    return () => {
+      isActive = false;
+    };
+  }, [key, prefetch]);
+
+  useEffect(() => {
+    if (hoveredCode) void prefetch(hoveredCode);
+  }, [hoveredCode, prefetch]);
 }
 
 export function usePublishedConceptDetail(canonicalCode: string | null, enabled = true) {

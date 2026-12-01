@@ -1,6 +1,10 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { translateSublabel } from '../../utils/sublabel';
+import { useTranslations } from 'next-intl';
+import { MasteryCell } from '../mastery/MasteryCell';
+import type { NodeProgress } from '../../model/mastery-overlay';
 import { KnowledgeNodeData } from '../../types';
 import { deriveTopicDisplayName } from '../../services/knowledge-graph.service';
 
@@ -9,6 +13,8 @@ interface KnowledgeMatrixTableProps {
   selectedNodeId: string | null;
   onSelectNode: (id: string) => void;
   onSwitchToGraph: () => void;
+  /** Absent when the mastery layer is off or no course is known. */
+  progress?: ReadonlyMap<string, NodeProgress>;
 }
 
 export function KnowledgeMatrixTable({
@@ -16,7 +22,10 @@ export function KnowledgeMatrixTable({
   selectedNodeId,
   onSelectNode,
   onSwitchToGraph,
+  progress,
 }: KnowledgeMatrixTableProps) {
+  const t = useTranslations('knowledgeGraph.mastery');
+  const tx = useTranslations('knowledgeGraph.ui');
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
   // Filter out satellite/auxiliary nodes so only true Knowledge Entities appear in the matrix
@@ -70,49 +79,49 @@ export function KnowledgeMatrixTable({
 
   const getCategoryName = (category: string, kind?: string) => {
     const normKind = (kind || '').trim().toUpperCase();
-    if (normKind === 'DEFINITION') return 'Định nghĩa';
-    if (normKind === 'CHUNK') return 'Đoạn trích';
-    if (normKind === 'TOPIC') return 'Chủ đề';
-    if (normKind === 'ARGUMENT') return 'Luận cứ';
-    if (normKind === 'KNOWLEDGE_ENTITY' || normKind === 'KNOWLEDGEENTITY' || normKind === 'CONCEPT') return 'Thực thể tri thức';
-    if (normKind === 'PROCESS') return 'Quy trình';
-    if (normKind === 'PROCESS_STEP' || normKind === 'PROCESSSTEP') return 'Bước quy trình';
-    if (normKind === 'EXERCISE') return 'Bài tập';
-    if (normKind === 'EXAMPLE') return 'Ví dụ';
+    if (normKind === 'DEFINITION') return tx('kindDefinition');
+    if (normKind === 'CHUNK') return tx('kindExcerpt');
+    if (normKind === 'TOPIC') return tx('topic');
+    if (normKind === 'ARGUMENT') return tx('kindArgument');
+    if (normKind === 'KNOWLEDGE_ENTITY' || normKind === 'KNOWLEDGEENTITY' || normKind === 'CONCEPT') return tx('kindEntity');
+    if (normKind === 'PROCESS') return tx('tabProcesses');
+    if (normKind === 'PROCESS_STEP' || normKind === 'PROCESSSTEP') return tx('kindStep');
+    if (normKind === 'EXERCISE') return tx('tabExercises');
+    if (normKind === 'EXAMPLE') return tx('tabExamples');
 
     switch (category) {
       case 'ds':
-        return 'Cấu trúc DL';
+        return tx('categoryData');
       case 'algo':
-        return 'Thuật toán';
+        return tx('categoryAlgorithm');
       case 'icpc':
         return 'ICPC Lab';
       case 'plo':
-        return 'Chuẩn PLO';
+        return tx('categoryPlo');
       default:
-        return 'Toán học';
+        return tx('categoryMath');
     }
   };
 
   const getComplexityDisplay = (time: string, kind?: string) => {
     const raw = (time || '').trim();
     if (raw.toUpperCase().startsWith('O(')) return raw;
-    if (raw.toUpperCase() === 'BEGINNER') return 'Cơ bản';
-    if (raw.toUpperCase() === 'INTERMEDIATE') return 'Trung bình';
-    if (raw.toUpperCase() === 'ADVANCED') return 'Nâng cao';
+    if (raw.toUpperCase() === 'BEGINNER') return tx('levelBasic');
+    if (raw.toUpperCase() === 'INTERMEDIATE') return tx('levelMedium');
+    if (raw.toUpperCase() === 'ADVANCED') return tx('levelAdvanced');
 
     const norm = (kind || time || '').trim().toUpperCase();
-    if (norm === 'PROCESS_STEP' || norm === 'PROCESSSTEP') return 'Bước quy trình';
-    if (norm === 'PROCESS') return 'Quy trình';
-    if (norm === 'EXERCISE' || norm === 'EXERCISE_STEP') return 'Bài tập';
-    if (norm === 'DEFINITION') return 'Định nghĩa';
-    if (norm === 'CHUNK') return 'Đoạn trích';
-    if (norm === 'TOPIC') return 'Tổng quan';
-    if (norm === 'ARGUMENT') return 'Luận cứ';
-    if (norm === 'EXAMPLE') return 'Ví dụ';
-    if (norm.includes('KNOWLEDGE') || norm === 'CONCEPT') return 'Cơ bản';
+    if (norm === 'PROCESS_STEP' || norm === 'PROCESSSTEP') return tx('kindStep');
+    if (norm === 'PROCESS') return tx('tabProcesses');
+    if (norm === 'EXERCISE' || norm === 'EXERCISE_STEP') return tx('tabExercises');
+    if (norm === 'DEFINITION') return tx('kindDefinition');
+    if (norm === 'CHUNK') return tx('kindExcerpt');
+    if (norm === 'TOPIC') return tx('tabOverview');
+    if (norm === 'ARGUMENT') return tx('kindArgument');
+    if (norm === 'EXAMPLE') return tx('tabExamples');
+    if (norm.includes('KNOWLEDGE') || norm === 'CONCEPT') return tx('levelBasic');
 
-    return 'Cơ bản';
+    return tx('levelBasic');
   };
 
   return (
@@ -120,10 +129,10 @@ export function KnowledgeMatrixTable({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <h3 className="text-lg font-bold text-slate-900 dark:text-[#E3E3E3]">
-            Bảng Ma Trận Thực Thể Tri Thức (Knowledge Matrix)
+            {tx('matrixTitle')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-[#C4C7C5] mt-0.5">
-            Chế độ danh mục chuẩn cho khả năng truy cập dễ dàng &amp; tra cứu nhanh ({coreNodes.length} thực thể)
+            {tx('matrixSubtitle', { count: coreNodes.length })}
           </p>
         </div>
         <button
@@ -132,7 +141,7 @@ export function KnowledgeMatrixTable({
           type="button"
         >
           <span className="material-symbols-outlined text-[18px]">bubble_chart</span>
-          <span>Xem trên mạng lưới 2D</span>
+          <span>{tx('viewOnGraph')}</span>
         </button>
       </div>
 
@@ -140,12 +149,12 @@ export function KnowledgeMatrixTable({
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-700 dark:text-[#C4C7C5] font-semibold border-none">
-              <th className="py-3 px-4 rounded-l-2xl">Thực thể</th>
-              <th className="py-3 px-4">Phân loại</th>
-              <th className="py-3 px-4">Độ phức tạp</th>
-              <th className="py-3 px-4">Liên kết kề</th>
-              <th className="py-3 px-4">Độ thành thạo</th>
-              <th className="py-3 px-4 rounded-r-2xl text-right">Thao tác</th>
+              <th className="py-3 px-4 rounded-l-2xl">{tx('columnConcept')}</th>
+              <th className="py-3 px-4">{tx('columnKind')}</th>
+              <th className="py-3 px-4">{tx('columnLevel')}</th>
+              <th className="py-3 px-4">{tx('columnLinks')}</th>
+              <th className="py-3 px-4">{t('title')}</th>
+              <th className="py-3 px-4 rounded-r-2xl text-right">{tx('columnActions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F0F4F9] dark:divide-[#282A2C]/50">
@@ -195,8 +204,8 @@ export function KnowledgeMatrixTable({
                           {displayLabel}
                         </span>
                         {node.sublabel && (
-                          <span className="text-[10px] text-slate-400 dark:text-slate-400 block font-normal truncate mt-0.5" title={node.sublabel}>
-                            {node.sublabel}
+                          <span className="text-[10px] text-slate-400 dark:text-slate-400 block font-normal truncate mt-0.5" title={translateSublabel(tx, node.sublabel)}>
+                            {translateSublabel(tx, node.sublabel)}
                           </span>
                         )}
                       </div>
@@ -228,21 +237,11 @@ export function KnowledgeMatrixTable({
                         )}
                       </div>
                     ) : (
-                      <span className="text-slate-400 dark:text-slate-500 italic">Độc lập</span>
+                      <span className="text-slate-400 dark:text-slate-500 italic">{tx('standalone')}</span>
                     )}
                   </td>
                   <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-20 bg-[#E1E5EA] dark:bg-[#282A2C] h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#0B57D0] dark:bg-[#A8C7FA] h-full rounded-full transition-all"
-                          style={{ width: `${node.masteryScore}%` }}
-                        />
-                      </div>
-                      <span className="font-bold text-[#0B57D0] dark:text-[#A8C7FA]">
-                        {node.masteryScore}%
-                      </span>
-                    </div>
+                    <MasteryCell progress={progress?.get(node.id)} />
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <button
@@ -254,7 +253,7 @@ export function KnowledgeMatrixTable({
                       className="px-4 py-1.5 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3] font-medium text-[11px] border-none shadow-none transition-colors"
                       type="button"
                     >
-                      Định vị
+                      {tx('locate')}
                     </button>
                   </td>
                 </tr>

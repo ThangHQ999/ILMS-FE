@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useMemo, useState } from 'react';
 import type { KnowledgeNodeData } from '../../types';
 import type { ConceptDetail } from '../../knowledge-graph.schema';
@@ -8,6 +9,7 @@ import {
   getPedagogicalDefinition,
   deduplicateParagraphs,
 } from '../../services/knowledge-graph.service';
+import { translateLevel } from '../../utils/sublabel';
 import { askOwlAboutConcept } from '@/hooks/useSocraticLessonContext';
 
 interface FloatingNodeCardProps {
@@ -15,10 +17,12 @@ interface FloatingNodeCardProps {
   allNodes?: KnowledgeNodeData[];
   conceptDetail?: ConceptDetail | null;
   isConceptLoading?: boolean;
-  canOpenLesson?: boolean;
+  /** The learner's mastery of this concept, shown above its content. */
+  progressSlot?: React.ReactNode;
+  /** Takes the reader to the lesson teaching this concept; absent outside a course. */
+  studySlot?: React.ReactNode;
   onClose: () => void;
   onSelectNode?: (id: string) => void;
-  onOpenLesson?: (node: KnowledgeNodeData) => void;
   onAskAiTutor?: (node: KnowledgeNodeData) => void;
 }
 
@@ -36,20 +40,21 @@ export function FloatingNodeCard({
   allNodes = [],
   conceptDetail,
   isConceptLoading = false,
-  canOpenLesson = false,
+  progressSlot,
+  studySlot,
   onClose,
   onSelectNode,
-  onOpenLesson,
   onAskAiTutor,
 }: FloatingNodeCardProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const tx = useTranslations('knowledgeGraph.ui');
 
   const topicDisplayName = useMemo(() => {
-    if (!node) return 'Khái niệm cốt lõi';
+    if (!node) return tx('coreConcept');
     return (
       deriveTopicDisplayName(node.topic || node.materialTitle) ||
       (node.sublabel && !node.sublabel.includes('trung tâm') ? node.sublabel : null) ||
-      'Khái niệm cốt lõi'
+      tx('coreConcept')
     );
   }, [node]);
 
@@ -116,7 +121,7 @@ export function FloatingNodeCard({
       });
       if (linkedSteps.length > 0) {
         linkedSteps.sort((a, b) => a.stepNumber - b.stepNumber);
-        return [{ name: `Quy trình thực thi: ${node.label}`, steps: linkedSteps }];
+        return [{ name: tx('processOf', { name: node.label }), steps: linkedSteps }];
       }
     }
     return [];
@@ -142,8 +147,8 @@ export function FloatingNodeCard({
         if (isLinked && (k === 'EXERCISE' || k === 'EXERCISE_STEP' || n.label.toLowerCase().startsWith('bài tập'))) {
           linkedEx.push({
             id: n.id,
-            title: n.label || 'Bài tập rèn luyện',
-            content: n.description || n.auxiliaryActionText || 'Thực hành áp dụng giải thuật.',
+            title: n.label || tx('practiceExercise'),
+            content: n.description || n.auxiliaryActionText || tx('applyIt'),
           });
         }
       });
@@ -172,7 +177,7 @@ export function FloatingNodeCard({
         if (isLinked && (k === 'EXAMPLE' || n.label.toLowerCase().startsWith('ví dụ'))) {
           linkedEg.push({
             id: n.id,
-            title: n.label || 'Ví dụ minh họa',
+            title: n.label || tx('example'),
             explanation: n.description || '',
           });
         }
@@ -207,6 +212,15 @@ export function FloatingNodeCard({
 
   const totalStepsCount = processes.reduce((acc, p) => acc + (p.steps?.length ?? 0), 0) || processes.length;
 
+  // Until the content arrives an empty tab must not claim there is none.
+  const hasContent = {
+    overview: Boolean(definition),
+    processes: processes.length > 0,
+    exercises: exercises.length > 0,
+    examples: examples.length > 0,
+  }[activeTab];
+  const isWaiting = isConceptLoading && !hasContent;
+
   const handleAskAi = () => {
     askOwlAboutConcept({
       id: node.id,
@@ -235,7 +249,7 @@ export function FloatingNodeCard({
               <span className="truncate">{topicDisplayName}</span>
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-[#C4C7C5] text-[10px] font-semibold">
-              {node.complexity?.time || 'Cơ bản'}
+              {translateLevel(tx, node.complexity?.time) || tx('levelBasic')}
             </span>
             {node.canonicalCode && (
               <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate max-w-[120px]">
@@ -248,7 +262,7 @@ export function FloatingNodeCard({
           </h3>
           {node.materialTitle && (
             <p className="text-[11px] text-[#444746] dark:text-[#C4C7C5] font-medium mt-0.5 truncate">
-              Nguồn: {node.materialTitle}
+              {tx('source', { name: node.materialTitle })}
             </p>
           )}
         </div>
@@ -260,47 +274,24 @@ export function FloatingNodeCard({
             onClose();
           }}
           className="relative z-50 text-[#444746] hover:text-[#1F1F1F] dark:text-[#8E918F] dark:hover:text-[#E3E3E3] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] p-2 rounded-full transition-colors cursor-pointer shrink-0 border-none bg-transparent"
-          title="Đóng bảng chi tiết (ESC)"
+          title={tx('closeDetailKey')}
           type="button"
-          aria-label="Đóng bảng chi tiết"
+          aria-label={tx('closeDetail')}
         >
           <span className="material-symbols-outlined text-[20px] pointer-events-none">close</span>
         </button>
       </div>
 
-      {/* Mastery Progress Bar */}
-      {typeof node.masteryScore === 'number' && node.masteryScore > 0 ? (
-        <div className="py-2.5 border-b border-slate-100 dark:border-white/5 shrink-0">
-          <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-[#444746] dark:text-[#8E918F] text-[11px] font-medium">
-              Độ thành thạo kiến thức
-            </span>
-            <span className="text-[#0B57D0] dark:text-[#A8C7FA] font-bold font-mono text-[11px]">
-              {node.masteryScore}%
-            </span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-[#E1E5EA] dark:bg-[#131314] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] transition-all duration-500"
-              style={{ width: `${Math.min(100, Math.max(0, node.masteryScore))}%` }}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="py-2 border-b border-slate-100 dark:border-white/5 shrink-0 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
-          <span>Độ thành thạo kiến thức</span>
-          <span className="font-mono text-[10px]">Chưa có dữ liệu học tập</span>
-        </div>
-      )}
+      {progressSlot}
 
       {/* 4 Multi-purpose Knowledge Tabs */}
       <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] my-3 shrink-0">
         {(
           [
-            ['overview', 'Tổng quan', null],
-            ['processes', 'Quy trình', totalStepsCount],
-            ['exercises', 'Bài tập', exercises.length],
-            ['examples', 'Ví dụ', examples.length],
+            ['overview', tx('tabOverview'), null],
+            ['processes', tx('tabProcesses'), totalStepsCount],
+            ['exercises', tx('tabExercises'), exercises.length],
+            ['examples', tx('tabExamples'), examples.length],
           ] as const
         ).map(([key, label, count]) => (
           <button
@@ -323,8 +314,9 @@ export function FloatingNodeCard({
 
       {/* Scrollable Tab Content Body */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 text-xs max-h-[440px]">
-        {isConceptLoading && activeTab !== 'overview' ? (
-          <div className="space-y-3 animate-pulse p-2">
+        {isWaiting ? (
+          <div role="status" className="space-y-3 animate-pulse p-2">
+            <p className="text-muted-foreground">{tx('loadingKnowledge')}</p>
             <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
             <div className="h-20 w-full rounded-2xl bg-slate-100 dark:bg-slate-800/60" />
             <div className="h-20 w-full rounded-2xl bg-slate-100 dark:bg-slate-800/60" />
@@ -334,7 +326,7 @@ export function FloatingNodeCard({
             {/* Definition Section */}
             <div className="space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                Định nghĩa &amp; Nội dung cốt lõi
+                {tx('definitionHeading')}
               </span>
               {definition ? (
                 <p className="text-[#444746] dark:text-[#C4C7C5] leading-relaxed whitespace-pre-line text-xs font-normal">
@@ -342,7 +334,7 @@ export function FloatingNodeCard({
                 </p>
               ) : (
                 <p className="text-slate-400 italic text-xs">
-                  Chưa có mô tả chi tiết cho khái niệm này trên Neo4j.
+                  {tx('noDescription')}
                 </p>
               )}
             </div>
@@ -351,7 +343,7 @@ export function FloatingNodeCard({
             {argumentsList.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300 block">
-                  Luận cứ &amp; Giả thuyết ({argumentsList.length})
+                  {tx('argumentsHeading', { count: argumentsList.length })}
                 </span>
                 {argumentsList.map((arg, idx) => (
                   <div
@@ -384,7 +376,7 @@ export function FloatingNodeCard({
                 {prereqNodes.length > 0 && (
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 block">
-                      Kiến thức tiên quyết ({prereqNodes.length})
+                      {tx('prerequisitesHeading', { count: prereqNodes.length })}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {prereqNodes.map((pre) => (
@@ -393,7 +385,7 @@ export function FloatingNodeCard({
                           type="button"
                           onClick={() => onSelectNode?.(pre.id)}
                           className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-800 dark:text-[#E3E3E3] text-[11px] font-semibold transition-colors cursor-pointer border-none flex items-center gap-1"
-                          title={`Xem chi tiết: ${pre.label}`}
+                          title={tx('viewDetail', { name: pre.label })}
                         >
                           <span className="material-symbols-outlined text-[13px] text-blue-500">
                             arrow_back
@@ -408,7 +400,7 @@ export function FloatingNodeCard({
                 {successorNodes.length > 0 && (
                   <div className="mt-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 block">
-                      Mở rộng / Kế tiếp ({successorNodes.length})
+                      {tx('successorsHeading', { count: successorNodes.length })}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {successorNodes.map((succ) => (
@@ -417,7 +409,7 @@ export function FloatingNodeCard({
                           type="button"
                           onClick={() => onSelectNode?.(succ.id)}
                           className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-800 dark:text-[#E3E3E3] text-[11px] font-semibold transition-colors cursor-pointer border-none flex items-center gap-1"
-                          title={`Xem chi tiết: ${succ.label}`}
+                          title={tx('viewDetail', { name: succ.label })}
                         >
                           <span>{succ.label}</span>
                           <span className="material-symbols-outlined text-[13px] text-emerald-500">
@@ -435,7 +427,7 @@ export function FloatingNodeCard({
           <div className="space-y-3">
             {processes.length === 0 ? (
               <p className="text-slate-400 italic text-xs text-center py-6">
-                Chưa có quy trình giải thuật nào được ghi nhận cho khái niệm này.
+                {tx('noProcess')}
               </p>
             ) : (
               processes.map((proc, pIdx) => (
@@ -448,7 +440,7 @@ export function FloatingNodeCard({
                       {pIdx + 1}
                     </span>
                     <span className="font-bold text-[#041E49] dark:text-[#A8C7FA] text-xs">
-                      {proc.name || `Quy trình thực thi #${pIdx + 1}`}
+                      {proc.name || tx('processNumber', { number: pIdx + 1 })}
                     </span>
                   </div>
                   {proc.description && (
@@ -464,7 +456,7 @@ export function FloatingNodeCard({
                         return (
                           <div key={`st-${sIdx}`} className="flex items-start gap-2.5 text-[11px]">
                             <span className="px-1.5 py-0.5 rounded-md bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] font-bold font-mono text-[10px] shrink-0">
-                              B{stepNum}
+                              {tx('stepShort', { number: stepNum })}
                             </span>
                             <span className="text-[#444746] dark:text-[#E3E3E3] leading-relaxed">
                               {stepText}
@@ -482,7 +474,7 @@ export function FloatingNodeCard({
           <div className="space-y-3">
             {exercises.length === 0 ? (
               <p className="text-slate-400 italic text-xs text-center py-6">
-                Chưa có bài tập rèn luyện nào được gán cho khái niệm này.
+                {tx('noExercise')}
               </p>
             ) : (
               exercises.map((ex, eIdx) => (
@@ -495,7 +487,7 @@ export function FloatingNodeCard({
                       fitness_center
                     </span>
                     <span className="font-bold text-emerald-900 dark:text-emerald-200 text-xs">
-                      {ex.title || `Bài tập #${eIdx + 1}`}
+                      {ex.title || tx('exerciseNumber', { number: eIdx + 1 })}
                     </span>
                   </div>
                   {ex.content && (
@@ -506,7 +498,7 @@ export function FloatingNodeCard({
                   {ex.steps && ex.steps.length > 0 && (
                     <div className="space-y-1.5 pt-1.5 border-t border-emerald-200/50 dark:border-emerald-800/30">
                       <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider block">
-                        Các bước giải quyết:
+                        {tx('solutionSteps')}
                       </span>
                       {ex.steps.map((st: { stepNumber?: number; action?: string } | string, sIdx: number) => {
                         const stepText = typeof st === 'string' ? st : (st.action || '');
@@ -530,7 +522,7 @@ export function FloatingNodeCard({
           <div className="space-y-3">
             {examples.length === 0 ? (
               <p className="text-slate-400 italic text-xs text-center py-6">
-                Chưa có ví dụ thực tế hoặc đoạn mã minh họa nào.
+                {tx('noExample')}
               </p>
             ) : (
               examples.map((eg, egIdx) => (
@@ -543,7 +535,7 @@ export function FloatingNodeCard({
                       lightbulb
                     </span>
                     <span className="font-bold text-amber-900 dark:text-amber-200 text-xs">
-                      {eg.title || `Ví dụ minh họa #${egIdx + 1}`}
+                      {eg.title || tx('exampleNumber', { number: egIdx + 1 })}
                     </span>
                   </div>
                   {eg.explanation && (
@@ -565,25 +557,16 @@ export function FloatingNodeCard({
 
       {/* Bottom Action Footer */}
       <div className="pt-3 mt-2 border-t border-slate-100 dark:border-white/5 flex items-center gap-2 shrink-0">
-        {canOpenLesson && (
-          <button
-            onClick={() => onOpenLesson?.(node)}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#162B4D] dark:hover:bg-[#1f3a63] dark:text-[#A8C7FA] font-bold text-xs transition-colors cursor-pointer border-none"
-            type="button"
-          >
-            <span>Vào bài học</span>
-            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-          </button>
-        )}
+        {studySlot}
         <button
           onClick={handleAskAi}
           className={`${
-            canOpenLesson ? 'px-4' : 'flex-1'
+            studySlot ? 'px-4 self-start' : 'flex-1'
           } flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-[#0B57D0] hover:bg-blue-700 text-white font-bold text-xs transition-all shadow-sm cursor-pointer border-none`}
           type="button"
         >
           <span className="material-symbols-outlined text-[17px]">smart_toy</span>
-          <span>Hỏi Gia sư AI</span>
+          <span>{tx('askTutor')}</span>
         </button>
       </div>
     </div>

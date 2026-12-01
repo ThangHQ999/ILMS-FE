@@ -30,6 +30,17 @@ export async function register(input: RegisterInput): Promise<UserProfile> {
   return userProfileSchema.parse(data.data);
 }
 
+export async function verifyEmail(token: string): Promise<void> {
+  await api.get<ApiResponse<unknown>>(AUTH_ENDPOINTS.VERIFY_EMAIL, { params: { token } });
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  // A form body, so the address stays out of server access logs.
+  await api.post<ApiResponse<unknown>>(AUTH_ENDPOINTS.RESEND_VERIFICATION, new URLSearchParams({ email }), {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  });
+}
+
 export async function getMe(): Promise<UserProfile> {
   const { data } = await api.get<ApiResponse<unknown>>(AUTH_ENDPOINTS.ME);
   return userProfileSchema.parse(data.data);

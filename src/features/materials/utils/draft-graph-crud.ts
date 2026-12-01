@@ -185,10 +185,12 @@ export function updateEntityInDraft(
 
   prevEntity.name = newName;
   prevEntity.description = params.description?.trim() ?? prevEntity.description ?? '';
-  if (typeof prevEntity.definition === 'object' && prevEntity.definition !== null) {
-    prevEntity.definition = { content: params.definition?.trim() ?? '' };
-  } else {
-    prevEntity.definition = params.definition?.trim() ?? '';
+  if (params.definition !== undefined) {
+    if (typeof prevEntity.definition === 'object' && prevEntity.definition !== null) {
+      prevEntity.definition = { ...prevEntity.definition, content: params.definition.trim() };
+    } else {
+      prevEntity.definition = params.definition.trim();
+    }
   }
 
   // If name changed, rename occurrences across topics and relations
@@ -207,10 +209,10 @@ export function updateEntityInDraft(
 
     if (Array.isArray(next.knowledge_relations)) {
       for (const rel of next.knowledge_relations) {
-        if (rel.source.trim().toLowerCase() === oldName.trim().toLowerCase()) {
+        if ((rel.source ?? '').trim().toLowerCase() === oldName.trim().toLowerCase()) {
           rel.source = newName;
         }
-        if (rel.target.trim().toLowerCase() === oldName.trim().toLowerCase()) {
+        if ((rel.target ?? '').trim().toLowerCase() === oldName.trim().toLowerCase()) {
           rel.target = newName;
         }
       }
@@ -233,7 +235,16 @@ export function deleteEntityFromDraft(
   }
 
   const targetName = next.entities[entityIndex].name;
+  const targetId = (next.entities[entityIndex] as { id?: string }).id;
   next.entities.splice(entityIndex, 1);
+
+  // Stored relations point at ids; one left dangling would make the draft unsaveable.
+  if (targetId && Array.isArray(next.knowledge_relations)) {
+    next.knowledge_relations = next.knowledge_relations.filter((rel) => {
+      const edge = rel as { source_id?: string; target_id?: string };
+      return edge.source_id !== targetId && edge.target_id !== targetId;
+    });
+  }
 
   // Clean from topics
   if (targetName && Array.isArray(next.topics)) {
@@ -250,8 +261,8 @@ export function deleteEntityFromDraft(
   if (targetName && Array.isArray(next.knowledge_relations)) {
     next.knowledge_relations = next.knowledge_relations.filter(
       (rel) =>
-        rel.source.trim().toLowerCase() !== targetName.trim().toLowerCase() &&
-        rel.target.trim().toLowerCase() !== targetName.trim().toLowerCase()
+        (rel.source ?? '').trim().toLowerCase() !== targetName.trim().toLowerCase() &&
+        (rel.target ?? '').trim().toLowerCase() !== targetName.trim().toLowerCase()
     );
   }
 
@@ -361,8 +372,8 @@ export function deleteRelationBySourceTarget(
 
   next.knowledge_relations = next.knowledge_relations.filter((rel) => {
     const matchEnds =
-      rel.source.trim().toLowerCase() === s &&
-      rel.target.trim().toLowerCase() === t;
+      (rel.source ?? '').trim().toLowerCase() === s &&
+      (rel.target ?? '').trim().toLowerCase() === t;
     if (!matchEnds) return true;
     if (r && rel.relation_type.toUpperCase() !== r) return true;
     return false; // delete this match

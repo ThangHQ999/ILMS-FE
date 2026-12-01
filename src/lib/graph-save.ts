@@ -1,6 +1,7 @@
 /**
  * Safe save of a course knowledge graph. Saving can rename or drop concept codes that questions are
- * tagged with, so every destructive write is previewed first and needs confirmation when it would.
+ * tagged with, and replaces the published graphs of the course's documents, so every destructive write
+ * is previewed first and needs confirmation when it would.
  */
 import { z } from 'zod';
 import { api } from '@/lib/axios';
@@ -22,6 +23,10 @@ export const graphSavePreviewSchema = z.object({
   ),
   addedCount: z.number(),
   requiresConfirmation: z.boolean(),
+  /** Documents whose published graph the save replaces; absent from older servers. */
+  replacedDocuments: z
+    .array(z.object({ materialId: z.string(), title: z.string().nullish() }))
+    .default([]),
 });
 export type GraphSavePreview = z.infer<typeof graphSavePreviewSchema>;
 
@@ -68,11 +73,13 @@ export async function saveGraphSafely<Body extends object, T>({
       return { status: 'failed', reason: httpStatus(error) === 502 ? 'aiUnavailable' : 'previewFailed' };
     }
     // After a conflict the user is asked again even if the new preview looks clean.
-    const needsConfirm = preview.requiresConfirmation || attempt > 0;
+    const confirmsCodes = preview.requiresConfirmation || attempt > 0;
+    const needsConfirm = confirmsCodes || preview.replacedDocuments.length > 0;
     if (needsConfirm && !(await confirm(preview))) return { status: 'cancelled' };
 
     try {
-      const value = await save(needsConfirm ? { ...body, confirmCodeChanges: true } : body);
+      // Replaced documents alone do not set the flag: the server still refuses new code changes.
+      const value = await save(confirmsCodes ? { ...body, confirmCodeChanges: true } : body);
       return { status: 'saved', value };
     } catch (error) {
       if (httpStatus(error) === 502) return { status: 'failed', reason: 'aiUnavailable' };

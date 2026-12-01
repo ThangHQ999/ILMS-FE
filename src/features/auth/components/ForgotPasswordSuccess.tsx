@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2, Mail, Info, ExternalLink, RefreshCw, BadgeCheck } from 'lucide-react';
+import { useOwlSignals } from './scene/OwlContext';
 
 interface ForgotPasswordSuccessProps {
   email: string;
@@ -20,6 +21,8 @@ export function ForgotPasswordSuccess({
   onResend,
 }: ForgotPasswordSuccessProps) {
   const t = useTranslations('auth.forgotPasswordPage');
+  const errors = useMemo(() => ({}), []);
+  useOwlSignals({ isPasswordShown: false, errors, isSuccess: true });
 
   return (
     <div className="w-full space-y-6">
@@ -30,14 +33,14 @@ export function ForgotPasswordSuccess({
 
       {/* Heading & Subtext */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#E3E3E3] text-center mb-2 tracking-tight">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white text-center mb-2">
           {t('successTitle')}
         </h1>
-        <p className="text-sm text-slate-600 dark:text-[#C4C7C5] text-center px-1 leading-relaxed">
+        <p className="text-sm text-slate-600 dark:text-sky-100/80 text-center px-1 leading-relaxed">
           {t.rich('successDescription', {
             email,
             bold: (chunks) => (
-              <span className="font-semibold text-slate-900 dark:text-[#E3E3E3] bg-white dark:bg-[#282A2C] px-2.5 py-0.5 rounded-full font-mono text-xs inline-block my-0.5">
+              <span className="font-semibold ilms-auth-chip px-2.5 py-0.5 rounded-full font-mono text-xs inline-block my-0.5">
                 {chunks}
               </span>
             ),
@@ -46,9 +49,9 @@ export function ForgotPasswordSuccess({
       </div>
 
       {/* Recipient Details Card */}
-      <div className="p-5 rounded-3xl bg-[#F0F4F9] dark:bg-[#1E1F20] border-none shadow-none text-left space-y-2.5">
+      <div className="ilms-auth-chip p-5 rounded-3xl text-left space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-[#C4C7C5] font-medium">
+          <span className="text-xs uppercase tracking-wider text-slate-600 dark:text-sky-100/70 font-medium">
             {t('recipientLabel')}
           </span>
           <span className="inline-flex items-center gap-1 font-mono text-xs text-[#0D652D] dark:text-[#81C995] bg-[#C4EED0] dark:bg-[#142E20] px-2.5 py-0.5 rounded-full border-none font-medium">
@@ -57,12 +60,12 @@ export function ForgotPasswordSuccess({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-slate-900 dark:text-[#E3E3E3] text-sm font-medium">
-          <Mail className="w-4 h-4 text-[#0B57D0] dark:text-[#A8C7FA]" />
+        <div className="flex items-center gap-2 font-mono text-slate-900 dark:text-white text-sm font-medium">
+          <Mail className="w-4 h-4 text-blue-700 dark:text-sky-200" />
           <span>{email}</span>
         </div>
 
-        <div className="pt-1 text-slate-500 dark:text-[#C4C7C5] text-xs flex items-start gap-1.5 leading-relaxed">
+        <div className="pt-1 text-slate-600 dark:text-sky-100/70 text-xs flex items-start gap-1.5 leading-relaxed">
           <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
           <span>{t('spamNotice')}</span>
         </div>
@@ -71,7 +74,7 @@ export function ForgotPasswordSuccess({
       {/* Open Email Client CTA */}
       <a
         href="mailto:"
-        className="w-full bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] dark:text-[#062E6F] font-medium text-sm sm:text-base py-3.5 px-6 rounded-full border-none shadow-none transition-colors flex items-center justify-center gap-2 group cursor-pointer whitespace-nowrap"
+        className="ilms-auth-primary w-full py-3.5 px-6 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap group"
       >
         <ExternalLink className="w-4 h-4" />
         <span>{t('openEmailApp')}</span>
@@ -85,8 +88,8 @@ export function ForgotPasswordSuccess({
           disabled={!canResend || isLoading}
           className={`text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
             canResend && !isLoading
-              ? 'text-[#0B57D0] dark:text-[#A8C7FA] hover:underline'
-              : 'text-slate-400 dark:text-[#8E918F] cursor-not-allowed'
+              ? 'text-blue-700 dark:text-sky-200 hover:underline'
+              : 'text-slate-400 dark:text-sky-200/50 cursor-not-allowed'
           }`}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />

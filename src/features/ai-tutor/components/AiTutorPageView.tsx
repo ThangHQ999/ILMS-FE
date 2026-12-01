@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, usePathname } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
 import { AI_TUTOR_STORAGE_KEYS } from '../constants';
 import { useTutorClasses } from '../hooks/useTutorClasses';
 import { ChatMessage, SocraticSessionSidebarItem } from '../types';
+import { clearLiveTurn } from '../utils/live-turns';
+import { clearDraftSiteTurns, loadSiteTurns, withSiteTurns } from '../utils/site-turns';
 import {
   useSocraticSessions,
   useSocraticSessionDetail,
@@ -28,12 +30,17 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
   const router = useRouter();
   const params = useParams();
   const urlSessionId = typeof params?.sessionId === 'string' ? params.sessionId : undefined;
-  const routeSessionId = propSessionId || urlSessionId || null;
+  // A new conversation only rewrites the address, so the route still has no id; coming back to it with the
+  // browser's Back button would otherwise show an empty chat.
+  const pathSessionId = usePathname()?.match(/^\/ai-tutor\/([^/]+)$/)?.[1];
+  const routeSessionId = pathSessionId || propSessionId || urlSessionId || null;
 
   const { data: user } = useCurrentUser();
   const userFullName = user
     ? `${user.lastName || ''} ${user.middleName || ''} ${user.firstName || ''}`.trim()
     : '';
+
+  const userId = user?.id ? String(user.id) : '';
 
   const tutorClasses = useTutorClasses(user?.id ? String(user.id) : undefined);
   const { currentClass, subjectCode } = tutorClasses;
@@ -67,10 +74,14 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
     useSocraticSessionDetail(activeSessionId);
 
   const mappedInitialMessages: ChatMessage[] = useMemo(() => {
-    if (!activeSessionId || sessionDetail?.id !== activeSessionId || !sessionDetail?.messages) {
+    // The messages are taken only once, so they wait until it is known whose kept questions to add.
+    if (!userId) return [];
+    if (!activeSessionId) return withSiteTurns([], loadSiteTurns(userId, null));
+    // Wait for the history, so the kept questions are not shown without it.
+    if (sessionDetail?.id !== activeSessionId || !sessionDetail?.messages) {
       return [];
     }
-    return sessionDetail.messages.map((m) => {
+    const history = sessionDetail.messages.map((m): ChatMessage => {
       let timeStr = 'Vừa xong';
       if (m.created_at) {
         const d = new Date(m.created_at);
@@ -88,11 +99,14 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
         step_progress: m.step_progress,
         referenced_chunk_ids: m.referenced_chunk_ids,
         referenced_node_ids: m.referenced_node_ids,
+        active_strategy: m.active_strategy,
+        active_canonical_code: m.active_canonical_code,
         user_feedback: m.user_feedback,
         feedback_rating: m.feedback_rating,
       };
     });
-  }, [activeSessionId, sessionDetail]);
+    return withSiteTurns(history, loadSiteTurns(userId, activeSessionId));
+  }, [activeSessionId, sessionDetail, userId]);
 
   // 3. Mutations for Session & Feedback
   const updateSessionMutation = useUpdateSocraticSession();
@@ -102,12 +116,14 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
   // 4. Real-time Socratic SSE Stream
   const {
     messages,
+    setMessages,
     isStreaming,
     progressState,
     sendMessage: sendStreamMessage,
   } = useSocraticStream({
     sessionId: activeSessionId,
     initialMessages: mappedInitialMessages,
+    userId,
     onSessionCreated: (newId) => {
       setActiveSessionId(newId);
       window.history.replaceState(null, '', `/ai-tutor/${newId}`);
@@ -160,8 +176,12 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setIsSidebarCollapsed(true);
     }
+    clearDraftSiteTurns(userId);
+    clearLiveTurn('');
+    // Already on the new-chat page: nothing navigates, so the questions are removed here.
+    if (!activeSessionId) setMessages([]);
     router.push('/ai-tutor');
-  }, [router]);
+  }, [router, userId, activeSessionId, setMessages]);
 
   // Select Session handler: navigate to /ai-tutor/{id}
   const handleSelectSession = useCallback(
@@ -221,6 +241,12 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
       sendStreamMessage(text);
     },
     [isStreaming, sendStreamMessage]
+  );
+
+  // A message taken as a request for a page can still be sent to the tutor.
+  const handleAskTutor = useCallback(
+    (question: string) => void sendStreamMessage(question, { toTutor: true }),
+    [sendStreamMessage]
   );
 
   // Regenerate last user turn
@@ -331,6 +357,7 @@ export function AiTutorPageView({ sessionId: propSessionId }: AiTutorPageViewPro
               threadEndRef={threadEndRef}
               progressState={progressState}
               onFeedback={handleFeedback}
+              onAskTutor={handleAskTutor}
               isSubmittingFeedback={feedbackMutation.isPending}
               isLoadingDetail={isWaitingSessionMessages}
             />

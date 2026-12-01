@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { missingPasswordRules } from '../utils/password-rules';
 
 export const userProfileSchema = z.object({
   id: z.string(),
@@ -32,7 +33,7 @@ export const registerInputSchema = z
       .email({ message: 'validation.emailInvalid' }),
     password: z
       .string()
-      .min(8, { message: 'validation.passwordMin8' }),
+      .refine((password) => missingPasswordRules(password).length === 0, { message: 'validation.passwordWeak' }),
     confirmPassword: z
       .string()
       .min(1, { message: 'validation.confirmPasswordRequired' }),
@@ -74,7 +75,9 @@ export type OAuthExchangeInput = z.infer<typeof oauthExchangeInputSchema>;
 export const resetPasswordInputSchema = z
   .object({
     token: z.string().min(1, { message: 'validation.required' }),
-    newPassword: z.string().min(8, { message: 'validation.passwordMin8' }),
+    newPassword: z
+      .string()
+      .refine((password) => missingPasswordRules(password).length === 0, { message: 'validation.passwordWeak' }),
     confirmPassword: z.string().min(1, { message: 'validation.confirmPasswordRequired' }),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

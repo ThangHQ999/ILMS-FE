@@ -15,6 +15,7 @@ import {
   getClassExams,
   getClassGradeReports,
   assignCourseToClass,
+  updateClassCourse,
   removeCourseFromClass,
   postClassAnnouncement,
   pinClassAnnouncement,
@@ -28,6 +29,7 @@ import {
 } from '../services/class-detail.service';
 import { updateClass, inviteMemberByEmail, leaveClass } from '../services/class.service';
 import type { UpdateClassRequest, ClassItem } from '../schemas/class.schema';
+import type { AssignCourseInput, UpdateClassCourseInput } from '../schemas/class-detail.schema';
 import type { ClassAnnouncement, ClassDetailData } from '../schemas/class-detail.schema';
 import { classDetailKeys } from '../constants';
 
@@ -254,12 +256,24 @@ export function useClassDetail(
   ]);
 
   const assignCourseMutation = useMutation({
-    mutationFn: (courseId: string) => assignCourseToClass(classId, courseId),
+    mutationFn: (input: string | AssignCourseInput) => assignCourseToClass(classId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classDetailKeys.courses(classId) });
       queryClient.invalidateQueries({ queryKey: classDetailKeys.availableCourses(classId) });
+      queryClient.invalidateQueries({ queryKey: classDetailKeys.members(classId) });
       queryClient.invalidateQueries({ queryKey: classDetailKeys.stats(classId) });
       queryClient.invalidateQueries({ queryKey: classDetailKeys.materials(classId) });
+      void invalidateOverview();
+    },
+  });
+
+  const updateClassCourseMutation = useMutation({
+    mutationFn: ({ courseId, input }: { courseId: string; input: UpdateClassCourseInput }) =>
+      updateClassCourse(classId, courseId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: classDetailKeys.courses(classId) });
+      queryClient.invalidateQueries({ queryKey: classDetailKeys.members(classId) });
+      queryClient.invalidateQueries({ queryKey: classDetailKeys.stats(classId) });
       void invalidateOverview();
     },
   });
@@ -396,6 +410,7 @@ export function useClassDetail(
     classError: isStreamOverview ? overviewQuery.error : infoQuery.error,
     refetch,
     assignCourseMutation,
+    updateClassCourseMutation,
     removeCourseMutation,
     postAnnouncementMutation,
     pinAnnouncementMutation,

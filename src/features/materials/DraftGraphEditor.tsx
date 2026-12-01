@@ -16,6 +16,7 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { useTheme } from 'next-themes';
 import { CustomSelect } from '@/components/shared';
 import '@xyflow/react/dist/style.css';
@@ -143,6 +144,7 @@ export function DraftGraphEditor({
   const router = useRouter();
   const confirm = useConfirm();
   const t = useTranslations('materialsHub.draftGraph');
+  const tRelations = useTranslations('materialsHub.relationRules');
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
 
@@ -891,6 +893,16 @@ export function DraftGraphEditor({
     (relationType: string) => {
       if (!quickConnectState) return;
       let next = structuredClone(data);
+      // A draft only relates two concepts; a topic holds concepts instead of relating to them.
+      const isConcept = (id: string) =>
+        /^entities\/\d+$/.test(diagram.rawNodes.find((node) => node.id === id)?.path ?? '');
+      const isTopicLink = quickConnectState.sourceKind === 'Topic' && isConcept(quickConnectState.targetId);
+      if (!isTopicLink && !(isConcept(quickConnectState.sourceId) && isConcept(quickConnectState.targetId))) {
+        toast.error(tRelations('conceptsOnly'));
+        setIsQuickConnectOpen(false);
+        setQuickConnectState(null);
+        return;
+      }
 
       if (
         quickConnectState.sourceKind === 'Topic' &&
@@ -913,17 +925,19 @@ export function DraftGraphEditor({
         }
       }
 
-      next = addRelationToDraft(next, {
-        source: quickConnectState.sourceLabel,
-        target: quickConnectState.targetLabel,
-        relation_type: relationType,
-      });
+      if (!isTopicLink) {
+        next = addRelationToDraft(next, {
+          source: quickConnectState.sourceLabel,
+          target: quickConnectState.targetLabel,
+          relation_type: relationType,
+        });
+      }
 
       onChange(stringifyDraftGraph(next));
       setIsQuickConnectOpen(false);
       setQuickConnectState(null);
     },
-    [data, onChange, quickConnectState]
+    [data, diagram.rawNodes, onChange, quickConnectState, tRelations]
   );
 
   // Click directly on edge to edit or delete relation

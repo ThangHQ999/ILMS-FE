@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCurrentUser } from '@/features/auth';
 import { ClassListPageView } from '@/features/classes';
@@ -16,11 +16,18 @@ export default function ClassesPage() {
     }
   }, [isLoading, isError, user, router]);
 
+  if (isLoading || isError || !user) {
+    return <div className="min-h-screen bg-[#F0F4F8] dark:bg-[#0B0F19]" />;
+  }
+
   const userFullName =
-    user?.firstName || user?.lastName
+    user.firstName || user.lastName
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
       : '';
 
-  return <ClassListPageView userFullName={userFullName} />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F0F4F8] dark:bg-[#0B0F19]" />}>
+      <ClassListPageView userFullName={userFullName} />
+    </Suspense>
+  );
 }
-

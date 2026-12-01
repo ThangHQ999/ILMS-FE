@@ -109,7 +109,8 @@ export function EditClassPageView({
       major: classInfo.major || AVAILABLE_MAJORS[0],
       maxCapacity: classInfo.maxCapacity ?? classInfo.maxStudents ?? 60,
       visibility: classInfo.visibility ?? 'PUBLIC',
-      requireApproval: Boolean(classInfo.requireApproval ?? true),
+      requireApproval:
+        classInfo.visibility === 'PRIVATE' ? true : Boolean(classInfo.requireApproval ?? true),
       isCodeActive: classInfo.isCodeActive !== false && !classInfo.isCodeClosed,
       backgroundUrl: classInfo.backgroundUrl || '',
       startAt: extractDateInputValue(classInfo.startAt),
@@ -119,9 +120,16 @@ export function EditClassPageView({
   }, [classInfo, reset]);
 
   const watched = watch();
+  const isPrivateVisibility = watched.visibility === 'PRIVATE';
   const backgroundUrl = watched.backgroundUrl || '';
   const startAt = watched.startAt || '';
   const todayIso = getTodayIsoDate();
+
+  useEffect(() => {
+    if (isPrivateVisibility && !watched.requireApproval) {
+      setValue('requireApproval', true);
+    }
+  }, [isPrivateVisibility, watched.requireApproval, setValue]);
 
   const resolveFieldError = (msg?: string): string | undefined => {
     if (!msg) return undefined;
@@ -134,24 +142,35 @@ export function EditClassPageView({
     return msg;
   };
 
+  const watchedName = watched.name?.trim() || '';
+  const watchedTitle = watched.title?.trim() || '';
+  const watchedDescription = watched.description?.trim() || '';
+  const watchedAcademicYear = watched.academicYear?.trim() || '';
+  const watchedMajor = watched.major?.trim() || '';
+  const watchedMaxCapacity = watched.maxCapacity;
+  const watchedVisibility = watched.visibility;
+  const watchedRequireApproval = watched.requireApproval;
+  const watchedIsCodeActive = watched.isCodeActive;
+
   const previewClassItem = useMemo<ClassItem>(
     () => ({
       id: classInfo?.id || classId,
-      name: watched.name?.trim() || classInfo?.name || 'D21CNPM01',
-      title: watched.title?.trim() || classInfo?.title || tCreate('previewDefaultTitle'),
-      description: watched.description?.trim() || '',
-      academicYear: watched.academicYear?.trim() || DEFAULT_ACADEMIC_YEAR,
-      semester: watched.academicYear?.trim() || DEFAULT_ACADEMIC_YEAR,
-      major: watched.major?.trim() || AVAILABLE_MAJORS[0],
-      maxStudents: Number(watched.maxCapacity) || 60,
-      maxCapacity: Number(watched.maxCapacity) || 60,
+      name: watchedName || classInfo?.name || 'D21CNPM01',
+      classCode: watchedName || classInfo?.classCode || classInfo?.name || 'D21CNPM01',
+      title: watchedTitle || classInfo?.title || tCreate('previewDefaultTitle'),
+      description: watchedDescription,
+      academicYear: watchedAcademicYear || DEFAULT_ACADEMIC_YEAR,
+      semester: watchedAcademicYear || DEFAULT_ACADEMIC_YEAR,
+      major: watchedMajor || AVAILABLE_MAJORS[0],
+      maxStudents: Number(watchedMaxCapacity) || 60,
+      maxCapacity: Number(watchedMaxCapacity) || 60,
       enrolledCount,
-      enrollmentKey: classInfo?.enrollmentKey || classInfo?.classCode || 'D42DBDD9',
+      enrollmentKey: classInfo?.enrollmentKey || classInfo?.classCode || watchedName || 'D21CNPM01',
       backgroundUrl: backgroundUrl || undefined,
-      visibility: watched.visibility ?? 'PUBLIC',
-      requireApproval: Boolean(watched.requireApproval),
-      isCodeActive: Boolean(watched.isCodeActive),
-      isCodeClosed: !watched.isCodeActive,
+      visibility: watchedVisibility ?? 'PUBLIC',
+      requireApproval: Boolean(watchedRequireApproval),
+      isCodeActive: Boolean(watchedIsCodeActive),
+      isCodeClosed: !watchedIsCodeActive,
       status: classInfo?.status ?? 'ACTIVE',
       teachingRole: classInfo?.teachingRole ?? 'OWNER',
       instructor: classInfo?.instructor ?? {
@@ -159,7 +178,23 @@ export function EditClassPageView({
       },
       schedule: classInfo?.schedule,
     }),
-    [watched, backgroundUrl, classInfo, classId, enrolledCount, userFullName, tCreate]
+    [
+      watchedName,
+      watchedTitle,
+      watchedDescription,
+      watchedAcademicYear,
+      watchedMajor,
+      watchedMaxCapacity,
+      watchedVisibility,
+      watchedRequireApproval,
+      watchedIsCodeActive,
+      backgroundUrl,
+      classInfo,
+      classId,
+      enrolledCount,
+      userFullName,
+      tCreate,
+    ]
   );
 
   useEffect(() => {
@@ -211,7 +246,8 @@ export function EditClassPageView({
         maxCapacity: Number(values.maxCapacity) || 60,
         maxStudents: Number(values.maxCapacity) || 60,
         visibility: values.visibility,
-        requireApproval: values.requireApproval,
+        requireApproval:
+          values.visibility === 'PRIVATE' ? true : values.requireApproval,
         isCodeActive: values.isCodeActive,
         backgroundUrl: values.backgroundUrl || undefined,
         thumbnailUrl: values.backgroundUrl || undefined,
@@ -496,19 +532,26 @@ export function EditClassPageView({
                         />
                       </label>
 
-                      <label className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] cursor-pointer">
+                      <label
+                        className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F0F4F8] dark:bg-[#131314] ${
+                          isPrivateVisibility ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'
+                        }`}
+                      >
                         <div className="flex flex-col">
                           <span className="text-xs font-semibold text-gray-900 dark:text-[#E3E3E3]">
                             {tCreate('requireApprovalLabel')}
                           </span>
                           <span className="text-[11px] text-gray-500 dark:text-[#8E918F]">
-                            {tCreate('requireApprovalHint')}
+                            {isPrivateVisibility
+                              ? tCreate('requireApprovalPrivateHint')
+                              : tCreate('requireApprovalHint')}
                           </span>
                         </div>
                         <input
                           type="checkbox"
+                          disabled={isPrivateVisibility}
                           {...register('requireApproval')}
-                          className="w-4 h-4 accent-[#0B57D0]"
+                          className="w-4 h-4 accent-[#0B57D0] disabled:cursor-not-allowed"
                         />
                       </label>
                     </div>
@@ -692,14 +735,14 @@ export function EditClassPageView({
       {/* Preview Class Card Modal matching Class List Card */}
       {isPreviewOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
           onClick={() => setIsPreviewOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="preview-edit-class-card-title"
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-[#F0F4F8] dark:bg-[#131314] border border-slate-200 dark:border-[#3c4043] p-5 shadow-2xl space-y-4"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-[#F0F4F8] dark:bg-[#131314] border border-slate-200 dark:border-[#3c4043] p-5 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -730,6 +773,7 @@ export function EditClassPageView({
                 onArchiveClick={() => {}}
                 isCopied={false}
                 onCopyCode={() => {}}
+                isPreview
               />
             </div>
           </div>

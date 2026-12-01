@@ -84,15 +84,15 @@ export function DashboardPageView({ reviewSlot }: DashboardPageViewProps) {
         userFullName={fullName}
       />
       <main className={`mx-auto max-w-7xl space-y-5 px-4 pb-16 pt-20 sm:px-8 ${isCollapsed ? 'lg:pl-24' : 'lg:pl-72'}`}>
-        <header className="flex flex-wrap items-end justify-between gap-3">
+        <header className="flex flex-wrap items-end justify-between gap-3 rounded-3xl bg-info p-6 text-info-foreground">
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-bold">{t('greeting', { name: fullName })}</h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {new Intl.DateTimeFormat(locale, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(today)}
             </p>
           </div>
           {views.length > 1 && (
-            <nav aria-label={t('viewsLabel')} className="inline-flex gap-1 rounded-full bg-surface p-1">
+            <nav aria-label={t('viewsLabel')} className="inline-flex gap-1 rounded-full bg-surface p-1 text-foreground">
               {views.map((item) => (
                 <button
                   key={item}

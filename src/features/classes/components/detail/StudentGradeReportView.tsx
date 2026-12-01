@@ -364,7 +364,7 @@ export function StudentGradeReportView({ classId, courseId }: StudentGradeReport
                             {tOutcome(`bloom.${clo.bloomLevel}` as any)}
                           </span>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {t('targetLabel', { score: clo.targetScore })}
+                            {t('targetLabel', { score: clo.targetScore ?? '—' })}
                           </span>
                         </div>
                       </div>

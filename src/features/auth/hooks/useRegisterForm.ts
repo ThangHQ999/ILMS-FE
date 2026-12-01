@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useMemo, ChangeEvent, FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRegister } from './useRegister';
 import { registerInputSchema } from '../schemas/auth.schema';
 import { RegisterFormState, RegisterFormErrors } from '../types';
+import { missingPasswordRules, PASSWORD_RULES } from '../utils/password-rules';
+import { authErrorKey, errorCodeOf } from '../utils/auth-errors';
+import { expectFirstSignIn } from '../utils/first-visit';
 
 const INITIAL_FORM_STATE: RegisterFormState = {
   lastName: '',
@@ -24,16 +26,17 @@ export interface PasswordStrength {
 }
 
 export function useRegisterForm() {
-  const router = useRouter();
   const tRegister = useTranslations('auth.register');
   const tValidation = useTranslations('validation');
   const tErrors = useTranslations('errors');
+  const tVerification = useTranslations('auth.verification');
 
   const [formData, setFormData] = useState<RegisterFormState>(INITIAL_FORM_STATE);
   const [errors, setErrors] = useState<RegisterFormErrors>({});
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  // The address the verification mail went to; set once registration succeeds.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const registerMutation = useRegister();
 
@@ -41,11 +44,7 @@ export function useRegisterForm() {
     const pwd = formData.password;
     if (!pwd) return { score: 0, label: tRegister('strengthEmpty'), isMax: false };
 
-    let passedCriteria = 0;
-    if (pwd.length >= 8) passedCriteria += 1;
-    if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) passedCriteria += 1;
-    if (/\d/.test(pwd)) passedCriteria += 1;
-    if (/[!@#$%^&*(),.?":{}|<>]/.test(pwd)) passedCriteria += 1;
+    const passedCriteria = Object.keys(PASSWORD_RULES).length - missingPasswordRules(pwd).length;
 
     let label = tRegister('strengthWeak');
     if (passedCriteria === 2) label = tRegister('strengthMedium');
@@ -90,7 +89,12 @@ export function useRegisterForm() {
         const fieldName = issue.path[0] as keyof RegisterFormErrors;
         if (!fieldErrors[fieldName]) {
           const rawMessage = issue.message;
-          if (rawMessage.startsWith('validation.')) {
+          if (rawMessage === 'validation.passwordWeak') {
+            const missing = missingPasswordRules(formData.password)
+              .map((rule) => tValidation(`passwordRule.${rule}`))
+              .join(', ');
+            fieldErrors[fieldName] = tValidation('passwordWeak', { missing });
+          } else if (rawMessage.startsWith('validation.')) {
             const key = rawMessage.replace('validation.', '') as Parameters<typeof tValidation>[0];
             fieldErrors[fieldName] = tValidation(key);
           } else {
@@ -104,15 +108,20 @@ export function useRegisterForm() {
 
     try {
       await registerMutation.mutateAsync(validationResult.data);
-      setIsSuccess(true);
-      setTimeout(() => {
-        router.push('/onboarding');
-      }, 1500);
-    } catch {
+      expectFirstSignIn(validationResult.data.email);
+      setSentTo(validationResult.data.email);
+    } catch (error) {
+      const key = authErrorKey(errorCodeOf(error));
       setErrors({
-        general: tErrors('registerFailed'),
+        general: key ? tVerification(key) : tErrors('registerFailed'),
       });
     }
+  };
+
+  /** Back to the form, for someone who typed the wrong address. */
+  const startOver = (): void => {
+    setSentTo(null);
+    setFormData((prev) => ({ ...prev, email: '' }));
   };
 
   return {
@@ -122,7 +131,9 @@ export function useRegisterForm() {
     showConfirmPassword,
     passwordStrength,
     isLoading: registerMutation.isPending,
-    isSuccess,
+    isSuccess: sentTo !== null,
+    sentTo,
+    startOver,
     handleChange,
     togglePasswordVisibility,
     toggleConfirmPasswordVisibility,

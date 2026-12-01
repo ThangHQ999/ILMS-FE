@@ -1,13 +1,11 @@
 'use client';
 
-import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/GraphSaveGuard';
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useUserRole } from '@/hooks/useUserRole';
 import {
   useValidateDraftKnowledgeGraphMutation,
   useAiRepairDraftKnowledgeGraphMutation,
-  useApplyAiRepairDraftKnowledgeGraphMutation,
 } from '../../../hooks/useIngestionJobs';
 import { fetchUserCourseOptions, type IngestionCourseOption } from '../../../services/ingestion.service';
 import type {
@@ -57,8 +55,6 @@ export function DraftAiRepairModal({
 
   const validateMutation = useValidateDraftKnowledgeGraphMutation();
   const repairMutation = useAiRepairDraftKnowledgeGraphMutation();
-  const applyMutation = useApplyAiRepairDraftKnowledgeGraphMutation();
-  const graphSave = useGraphSaveGuard();
 
   // Load course options if courseId is missing
   useEffect(() => {
@@ -67,12 +63,9 @@ export function DraftAiRepairModal({
     } else if (user?.id) {
       fetchUserCourseOptions(user.id).then((opts) => {
         setCourseOptions(opts);
-        if (opts.length > 0 && !selectedCourseId) {
-          setSelectedCourseId(opts[0].courseId);
-        }
       });
     }
-  }, [courseId, user?.id, selectedCourseId]);
+  }, [courseId, user?.id]);
 
   // Parse draft data
   const currentDraftData = useMemo<DraftGraphData>(() => {
@@ -98,7 +91,8 @@ export function DraftAiRepairModal({
     return { nodes, edges };
   };
 
-  const effectiveCourseId = selectedCourseId || courseId || courseOptions[0]?.courseId || '';
+  // Only used to check the draft; it is never guessed, and nothing is written to a course.
+  const effectiveCourseId = courseId || selectedCourseId;
 
   // Run validation on modal open
   const runValidation = async (targetId?: string) => {
@@ -127,7 +121,7 @@ export function DraftAiRepairModal({
 
   useEffect(() => {
     if (isOpen) {
-      const cId = courseId || courseOptions[0]?.courseId || '';
+      const cId = courseId || '';
       if (cId) {
         setSelectedCourseId(cId);
         runValidation(cId);
@@ -241,20 +235,6 @@ export function DraftAiRepairModal({
           relation_type: re.relation || 'REQUIRES',
         }));
 
-      // The course graph is written first: cancelling must leave the draft untouched as well.
-      if (effectiveCourseId) {
-        const outcome = await graphSave.run({
-          endpoint: graphWriteEndpoint(effectiveCourseId, 'apply-ai-repair'),
-          body: {
-            repairSummary: repairData.summary,
-            repairedNodes: repairData.repairedNodes,
-            repairedEdges: repairData.repairedEdges,
-          },
-          save: (payload) => applyMutation.mutateAsync({ courseId: effectiveCourseId, payload }),
-        });
-        if (outcome.status !== 'saved') return;
-      }
-
       // Apply to Draft
       const serialized = stringifyDraftGraph(next);
       onApplyRepairedDraft(serialized);
@@ -287,7 +267,6 @@ export function DraftAiRepairModal({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#1E1F20] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 flex flex-col overflow-hidden text-slate-800 dark:text-[#E3E3E3] animate-scale-up"
       >
-          {graphSave.dialog}
       {/* Header Row */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -343,7 +322,7 @@ export function DraftAiRepairModal({
           {step === 'REPORT' && (
             <div className="space-y-4">
               {/* Course Selector if multiple courses available */}
-              {courseOptions.length > 1 && (
+              {!courseId && courseOptions.length > 0 && (
                 <div className="flex items-center gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
                     Môn học đối chiếu:
@@ -356,6 +335,9 @@ export function DraftAiRepairModal({
                     }}
                     className="flex-1 text-xs bg-white dark:bg-[#1E1F20] border border-slate-200 dark:border-white/10 rounded-xl px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
                   >
+                    <option value="" disabled>
+                      Chọn môn để đối chiếu
+                    </option>
                     {courseOptions.map((opt) => (
                       <option key={opt.courseId} value={opt.courseId}>
                         {opt.name} {opt.className ? `(${opt.className})` : ''}
@@ -366,7 +348,11 @@ export function DraftAiRepairModal({
               )}
 
               {/* Status Summary Banner */}
-              {validationData?.valid ? (
+              {!validationData ? (
+                <p role="status" className="text-xs text-slate-500 dark:text-slate-400">
+                  {effectiveCourseId ? 'Chưa có kết quả kiểm tra.' : 'Chọn môn học để đối chiếu rồi bấm quét.'}
+                </p>
+              ) : validationData.valid ? (
                 <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start gap-3">
                   <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[24px] shrink-0 mt-0.5">
                     check_circle

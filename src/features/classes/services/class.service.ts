@@ -122,20 +122,6 @@ export async function getClasses(
     totalElements = 0;
   }
 
-  // Merge locally created classes at top (guarantees newly created classes persist across F5 refresh)
-  const localClasses = getLocalCreatedClasses();
-  if (localClasses.length > 0) {
-    const existingIds = new Set(backendItems.map((c) => String(c.id)));
-    const existingNames = new Set(backendItems.map((c) => c.name?.toLowerCase()));
-
-    const newLocalItems = localClasses.filter(
-      (c) => !existingIds.has(String(c.id)) && (!c.name || !existingNames.has(c.name.toLowerCase()))
-    );
-
-    backendItems = [...newLocalItems, ...backendItems];
-    totalElements += newLocalItems.length;
-  }
-
   return {
     items: backendItems,
     pageNumber,
@@ -268,9 +254,7 @@ export async function createClass(payload: CreateClassRequest): Promise<ClassIte
   if (!resData) {
     throw new Error('Server did not return created class data');
   }
-  const finalItem = classItemSchema.parse(resData);
-  saveLocalCreatedClass(finalItem);
-  return finalItem;
+  return classItemSchema.parse(resData);
 }
 
 /**

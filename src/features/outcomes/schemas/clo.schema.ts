@@ -8,6 +8,8 @@ export const cloSchema = z.object({
   description: z.string(),
   bloomLevel: bloomLevelSchema,
   orderIndex: z.number().int().default(1),
+  /** Score from which the outcome is met; absent from older servers. */
+  targetScore: z.number().nullish(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
@@ -31,6 +33,7 @@ export const createCloSchema = z.object({
   description: z.string().min(1, 'Mô tả CLO không được để trống'),
   bloomLevel: bloomLevelSchema,
   orderIndex: z.number().int().default(1),
+  targetScore: z.number().min(1).max(100).optional(),
 });
 export type CreateCloInput = z.infer<typeof createCloSchema>;
 

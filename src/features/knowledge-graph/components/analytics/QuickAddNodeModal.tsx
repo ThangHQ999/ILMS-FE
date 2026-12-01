@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState, useEffect } from 'react';
 import { CustomSelect } from '@/components/shared';
 import type { KnowledgeCategory, KnowledgeNodeData, KnowledgeStatus } from '../../types';
@@ -13,18 +14,18 @@ interface QuickAddNodeModalProps {
 }
 
 const CATEGORY_OPTIONS = [
-  { value: 'ds', label: 'Cấu trúc dữ liệu (Data Structures)' },
-  { value: 'algo', label: 'Thuật toán & Kỹ thuật (Algorithms)' },
-  { value: 'math', label: 'Toán học & Nền tảng (Foundations)' },
-  { value: 'icpc', label: 'Bài tập nâng cao & Ứng dụng (ICPC)' },
-  { value: 'plo', label: 'Chuẩn đầu ra môn học (PLO/CLO)' },
+  { value: 'ds', labelKey: 'optionData' },
+  { value: 'algo', labelKey: 'optionAlgorithm' },
+  { value: 'math', labelKey: 'optionMath' },
+  { value: 'icpc', labelKey: 'optionAdvanced' },
+  { value: 'plo', labelKey: 'optionOutcome' },
 ];
 
 const STATUS_OPTIONS = [
-  { value: 'mastered', label: 'Đã thông thạo (Mastered)' },
-  { value: 'learning', label: 'Đang học / Khái niệm cốt lõi (Core)' },
-  { value: 'prerequisite', label: 'Kiến thức nền tảng / Tiên quyết (Prerequisite)' },
-  { value: 'locked', label: 'Khái niệm chuyên sâu (Advanced)' },
+  { value: 'mastered', labelKey: 'statusMastered' },
+  { value: 'learning', labelKey: 'statusLearning' },
+  { value: 'prerequisite', labelKey: 'statusPrerequisite' },
+  { value: 'locked', labelKey: 'statusAdvanced' },
 ];
 
 export function QuickAddNodeModal({
@@ -35,6 +36,7 @@ export function QuickAddNodeModal({
   initialPosition = null,
 }: QuickAddNodeModalProps) {
   const isEditing = Boolean(initialNode);
+  const tx = useTranslations('knowledgeGraph.ui');
 
   const [label, setLabel] = useState('');
   const [topic, setTopic] = useState('');
@@ -72,7 +74,7 @@ export function QuickAddNodeModal({
 
     const data: Partial<KnowledgeNodeData> = {
       label: label.trim(),
-      topic: topic.trim() || 'Chủ đề chung',
+      topic: topic.trim() || tx('generalTopic'),
       category,
       status,
       description: definition.trim(),
@@ -114,12 +116,12 @@ export function QuickAddNodeModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {isEditing ? 'Chỉnh sửa Khái niệm Tri thức' : 'Thêm Node Tri thức Mới'}
+                {isEditing ? tx('editConcept') : tx('newConcept')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#8E918F]">
                 {isEditing
-                  ? 'Cập nhật trực tiếp thông tin khái niệm vào bản nháp đồ thị'
-                  : 'Tạo nhanh một thực thể kiến thức trực tiếp trên Canvas'}
+                  ? tx('editConceptHint')
+                  : tx('newConceptHint')}
               </p>
             </div>
           </div>
@@ -136,14 +138,14 @@ export function QuickAddNodeModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-[#E3E3E3] mb-1.5">
-              Tên khái niệm / Thực thể tri thức <span className="text-rose-500">*</span>
+              {tx('conceptName')} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="Ví dụ: Cây đỏ đen (Red-Black Tree), Tìm kiếm nhị phân..."
+              placeholder={tx('conceptNameExample')}
               className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-slate-50 dark:bg-[#282A2C] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -151,10 +153,10 @@ export function QuickAddNodeModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-[#E3E3E3] mb-1.5">
-                Phân loại tri thức
+                {tx('conceptKind')}
               </label>
               <CustomSelect
-                options={CATEGORY_OPTIONS}
+                options={CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: tx(o.labelKey) }))}
                 value={category}
                 onChange={(val) => setCategory(val as Exclude<KnowledgeCategory, 'all'>)}
                 className="w-full text-xs"
@@ -162,10 +164,10 @@ export function QuickAddNodeModal({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-[#E3E3E3] mb-1.5">
-                Mức độ / Trạng thái
+                {tx('conceptStatus')}
               </label>
               <CustomSelect
-                options={STATUS_OPTIONS}
+                options={STATUS_OPTIONS.map((o) => ({ value: o.value, label: tx(o.labelKey) }))}
                 value={status}
                 onChange={(val) => setStatus(val as KnowledgeStatus)}
                 className="w-full text-xs"
@@ -175,27 +177,27 @@ export function QuickAddNodeModal({
 
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-[#E3E3E3] mb-1.5">
-              Chủ đề lớn (Topic)
+              {tx('mainTopic')}
             </label>
             <input
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="Ví dụ: Cấu trúc dữ liệu cây, Kỹ thuật chia để trị..."
+              placeholder={tx('topicExample')}
               className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-slate-50 dark:bg-[#282A2C] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-[#E3E3E3] mb-1.5">
-              Định nghĩa cốt lõi &amp; Bản chất sư phạm <span className="text-rose-500">*</span>
+              {tx('definitionField')} <span className="text-rose-500">*</span>
             </label>
             <textarea
               rows={3}
               required
               value={definition}
               onChange={(e) => setDefinition(e.target.value)}
-              placeholder="Giải thích ngắn gọn bản chất của khái niệm này để sinh viên và AI Tutor tra cứu (Bắt buộc)..."
+              placeholder={tx('definitionExample')}
               className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-slate-50 dark:bg-[#282A2C] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 resize-none"
             />
           </div>
@@ -203,7 +205,7 @@ export function QuickAddNodeModal({
           <div className="grid grid-cols-2 gap-3.5 pt-1">
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                Độ phức tạp thời gian
+                {tx('timeComplexity')}
               </label>
               <input
                 type="text"
@@ -215,7 +217,7 @@ export function QuickAddNodeModal({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                Độ phức tạp không gian
+                {tx('spaceComplexity')}
               </label>
               <input
                 type="text"
@@ -234,14 +236,14 @@ export function QuickAddNodeModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer border-none bg-transparent"
             >
-              Hủy bỏ
+              {tx('cancel')}
             </button>
             <button
               type="submit"
               disabled={!label.trim() || !definition.trim()}
               className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer border-none shadow-md"
             >
-              {isEditing ? 'Lưu cập nhật' : 'Thêm vào Đồ thị'}
+              {isEditing ? tx('saveChanges') : tx('addToGraph')}
             </button>
           </div>
         </form>

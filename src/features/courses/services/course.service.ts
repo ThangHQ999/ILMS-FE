@@ -1,5 +1,5 @@
 import { api } from '@/lib/axios';
-import type { ApiResponse } from '@/types/common';
+import type { ApiResponse, PaginatedResponse } from '@/types/common';
 import {
   type CourseDetail,
   type Chapter,
@@ -10,10 +10,15 @@ import {
   type CourseMaterialItem,
   type CourseKnowledgeGraph,
   type CourseConceptDetail,
+  type MyCourseItem,
+  type MyCourseFilters,
+  type CourseInstructorOption,
   courseDetailSchema,
   courseMaterialItemSchema,
   courseKnowledgeGraphSchema,
   courseConceptDetailSchema,
+  myCourseItemSchema,
+  courseInstructorOptionSchema,
 } from '../schemas/course.schema';
 import { MOCK_COURSE_DETAILS, DEFAULT_MOCK_CHAPTERS } from '../constants';
 
@@ -416,4 +421,54 @@ export async function getCourseConceptDetail(
     `/knowledge-graphs/published/concepts/${encodeURIComponent(canonicalCode)}`
   );
   return courseConceptDetailSchema.parse(res.data ?? {});
+}
+
+export async function getMyClassCourses(
+  filters: MyCourseFilters = {}
+): Promise<PaginatedResponse<MyCourseItem>> {
+  const params: Record<string, string | number> = {
+    page: filters.page ?? 0,
+    size: filters.size ?? 12,
+  };
+  if (filters.classId) params.classId = filters.classId;
+  if (filters.search?.trim()) params.search = filters.search.trim();
+  if (filters.status && filters.status !== 'ALL') params.status = filters.status;
+  if (filters.semester?.trim()) params.semester = filters.semester.trim();
+
+  const { data: res } = await api.get<ApiResponse<PaginatedResponse<unknown>>>('/courses/my', {
+    params,
+  });
+
+  const payload = res.data;
+  const items = Array.isArray(payload?.items)
+    ? payload.items.map((item) => myCourseItemSchema.parse(item))
+    : [];
+
+  return {
+    items,
+    pageNumber: Number(payload?.pageNumber ?? params.page),
+    pageSize: Number(payload?.pageSize ?? params.size),
+    totalElements: Number(payload?.totalElements ?? items.length),
+    totalPages: Number(payload?.totalPages ?? (items.length > 0 ? 1 : 0)),
+    isLast: Boolean(payload?.isLast ?? true),
+  };
+}
+
+export async function searchCourseInstructors(q: string): Promise<CourseInstructorOption[]> {
+  if (!q.trim()) return [];
+  const { data: res } = await api.get<ApiResponse<unknown>>('/chat/users/search', {
+    params: { q: q.trim() },
+  });
+  const list = res?.data ?? res;
+  if (!Array.isArray(list)) return [];
+  return list.map((item) => courseInstructorOptionSchema.parse(item));
+}
+
+export async function updateCourseInstructor(
+  courseId: string,
+  instructorId: string
+): Promise<void> {
+  await api.patch<ApiResponse<unknown>>(`/courses/${courseId}/instructor`, {
+    instructorId,
+  });
 }

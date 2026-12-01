@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ClassItem, ClassViewMode, WorkspaceRoleMode } from '../types';
@@ -14,6 +14,7 @@ export interface ClassCardItemProps {
   onLeaveClick?: (item: ClassItem) => void;
   isCopied: boolean;
   onCopyCode: (code: string) => void;
+  isPreview?: boolean;
 }
 
 export const ClassCardItem = React.memo(function ClassCardItem({
@@ -25,11 +26,18 @@ export const ClassCardItem = React.memo(function ClassCardItem({
   onLeaveClick,
   isCopied,
   onCopyCode,
+  isPreview = false,
 }: ClassCardItemProps) {
   const t = useTranslations('classes');
   const tCard = useTranslations('classes.card');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [bgFailed, setBgFailed] = useState(false);
   const isPendingMember = item.memberStatus === 'PENDING';
+  const coverUrl = item.backgroundUrl || item.thumbnailUrl;
+
+  useEffect(() => {
+    setBgFailed(false);
+  }, [coverUrl]);
 
   // Dynamic Tech Gradient, Diagram & Accent Tag (with smart fallback hashing for short/custom names like 'd1')
   const getTechDetails = (major: string = '', title: string = '', name: string = '') => {
@@ -138,6 +146,26 @@ export const ClassCardItem = React.memo(function ClassCardItem({
             <rect height="70" rx="6" strokeWidth="1.5" width="80" x="220" y="30" />
             <path d="M130,65 L220,65" strokeDasharray="3 3" strokeWidth="2" />
             <polygon fill="currentColor" points="215,60 225,65 215,70" />
+          </svg>
+        ),
+      };
+    }
+
+    // 5b. Software Engineering (CNPM)
+    if (text.includes('phần mềm') || text.includes('cnpm') || text.includes('software')) {
+      return {
+        type: 'software-eng',
+        gradient: 'from-slate-950 via-teal-950 to-emerald-900',
+        tag: 'SOFTWARE ENGINEERING & ARCHITECTURE',
+        icon: 'developer_board',
+        textColor: 'text-teal-200',
+        progressGradient: 'from-teal-500 to-emerald-600',
+        diagram: (
+          <svg className="absolute inset-0 w-full h-full opacity-30 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 400 150">
+            <path d="M40,75 L120,35 L200,105 L280,45 L360,75" strokeWidth="2" />
+            <circle cx="120" cy="35" fill="currentColor" r="4" />
+            <circle cx="200" cy="105" fill="currentColor" r="5" />
+            <circle cx="280" cy="45" fill="currentColor" r="4" />
           </svg>
         ),
       };
@@ -270,8 +298,19 @@ export const ClassCardItem = React.memo(function ClassCardItem({
   const tech = getTechDetails(item.major, item.title, item.name);
   const isArchived = item.status === 'ARCHIVED' || Boolean(item.deletedAt);
   const isOwner =
+    item.teachingRole === 'OWNER' ||
     item.teachingRole === 'PRIMARY_INSTRUCTOR' ||
     (!item.teachingRole && (item.name.includes('CSDL') || item.name.includes('OOP')));
+
+  const isUnscheduledDay = (day?: string | null): boolean => {
+    const trimmed = day?.trim();
+    return (
+      !trimmed ||
+      trimmed === 'Chưa xếp lịch' ||
+      trimmed === 'Chưa xếp lịch học' ||
+      trimmed === tCard('unscheduled')
+    );
+  };
 
   // Student mode specific metrics from real class item data
   const getStudentMetrics = () => {
@@ -301,10 +340,9 @@ export const ClassCardItem = React.memo(function ClassCardItem({
       : '';
 
     const teacherName = item.instructor?.fullName || tCard('unassignedTeacher');
-    const scheduleText =
-      item.schedule?.dayOfWeek && item.schedule?.dayOfWeek !== 'Chưa xếp lịch'
-        ? `${item.schedule.dayOfWeek} (${item.schedule.timeSlot || tCard('flexibleTime')}) • ${item.schedule.room || tCard('roomDefault')}`
-        : tCard('unscheduled');
+    const scheduleText = !isUnscheduledDay(item.schedule?.dayOfWeek)
+      ? `${item.schedule?.dayOfWeek} (${item.schedule?.timeSlot || tCard('flexibleTime')}) • ${item.schedule?.room || tCard('roomDefault')}`
+      : tCard('unscheduled');
 
     const upcomingAssignments = item.stats?.ungradedAssignmentsCount ?? 0;
 
@@ -383,26 +421,31 @@ export const ClassCardItem = React.memo(function ClassCardItem({
 
   // Schedule display for Faculty mode
   const getFacultySchedule = () => {
-    if (item.schedule?.dayOfWeek && item.schedule.dayOfWeek !== 'Chưa xếp lịch') {
-      return `${item.schedule.dayOfWeek} (${item.schedule.timeSlot || tCard('defaultSlot')})`;
+    if (!isUnscheduledDay(item.schedule?.dayOfWeek)) {
+      return `${item.schedule?.dayOfWeek} (${item.schedule?.timeSlot || tCard('defaultSlot')})`;
     }
     return tCard('flexibleSchedule');
   };
 
   return (
     <article
-      className={`group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between relative shadow-2xs ${
+      className={`group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 ${
+        isPreview ? '' : 'hover:shadow-xl hover:-translate-y-1'
+      } transition-all duration-300 flex flex-col justify-between relative shadow-2xs ${
         isMenuOpen ? 'z-30' : ''
       }`}
     >
       {/* 1. GRAPHIC HEADER BANNER */}
       <div className={`h-24 w-full relative p-3.5 flex flex-col justify-between bg-gradient-to-tr ${tech.gradient} text-white select-none rounded-t-2xl`}>
         <div className="absolute inset-0 overflow-hidden rounded-t-2xl pointer-events-none">
-          {(item.backgroundUrl || item.thumbnailUrl) ? (
+          {coverUrl && !bgFailed ? (
             <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={item.backgroundUrl || item.thumbnailUrl}
+                src={coverUrl}
                 alt={item.title || item.name}
+                referrerPolicy="no-referrer"
+                onError={() => setBgFailed(true)}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/40" />
@@ -446,99 +489,101 @@ export const ClassCardItem = React.memo(function ClassCardItem({
           </div>
 
           {/* More Actions Dropdown Button */}
-          <div className="relative">
-            <button
-              type="button"
-              aria-label={tCard('actionsAria')}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="w-8 h-8 rounded-lg bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">more_vert</span>
-            </button>
+          {!isPreview && (
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={tCard('actionsAria')}
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="w-8 h-8 rounded-lg bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">more_vert</span>
+              </button>
 
-            {isMenuOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
-                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 z-50">
-                  <Link
-                    href={`/classes/${item.id}`}
-                    className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-blue-600">login</span>
-                    <span>{t('enterClassSpace')}</span>
-                  </Link>
-
-                  {!isPendingMember && (
+              {isMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 z-50">
                     <Link
-                      href={`/classes/${item.id}?tab=members`}
+                      href={`/classes/${item.id}`}
                       className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
                       onClick={() => setIsMenuOpen(false)}
                     >
-                      <span className="material-symbols-outlined text-[16px] text-slate-400">group</span>
-                      <span>{tCard('viewMembersCount', { count: item.enrolledCount ?? 0 })}</span>
+                      <span className="material-symbols-outlined text-[16px] text-blue-600">login</span>
+                      <span>{t('enterClassSpace')}</span>
                     </Link>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      onCopyCode(item.enrollmentKey || item.name);
-                    }}
-                    className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-slate-400">content_copy</span>
-                    <span>{t('copyCode')}</span>
-                  </button>
+                    {!isPendingMember && (
+                      <Link
+                        href={`/classes/${item.id}?tab=members`}
+                        className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-slate-400">group</span>
+                        <span>{tCard('viewMembersCount', { count: item.enrolledCount ?? 0 })}</span>
+                      </Link>
+                    )}
 
-                  {isOwner && (
-                    <Link
-                      href={`/classes/${item.id}?tab=settings`}
-                      className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
-                      onClick={() => setIsMenuOpen(false)}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onCopyCode(item.enrollmentKey || item.name);
+                      }}
+                      className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px] text-slate-400">settings</span>
-                      <span>{tCard('classSettings')}</span>
-                    </Link>
-                  )}
+                      <span className="material-symbols-outlined text-[16px] text-slate-400">content_copy</span>
+                      <span>{t('copyCode')}</span>
+                    </button>
 
-                  {!isOwner && !isPendingMember && onLeaveClick && (
-                    <>
-                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          onLeaveClick(item);
-                        }}
-                        className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
+                    {isOwner && (
+                      <Link
+                        href={`/classes/${item.id}?tab=settings`}
+                        className="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200"
+                        onClick={() => setIsMenuOpen(false)}
                       >
-                        <span className="material-symbols-outlined text-[16px]">logout</span>
-                        <span>{tCard('leaveClass')}</span>
-                      </button>
-                    </>
-                  )}
-                  {isOwner && (
-                    <>
-                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          onArchiveClick(item);
-                        }}
-                        className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">archive</span>
-                        <span>{t('menuArchive')}</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+                        <span className="material-symbols-outlined text-[16px] text-slate-400">settings</span>
+                        <span>{tCard('classSettings')}</span>
+                      </Link>
+                    )}
+
+                    {!isOwner && !isPendingMember && onLeaveClick && (
+                      <>
+                        <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            onLeaveClick(item);
+                          }}
+                          className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">logout</span>
+                          <span>{tCard('leaveClass')}</span>
+                        </button>
+                      </>
+                    )}
+                    {isOwner && (
+                      <>
+                        <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            onArchiveClick(item);
+                          }}
+                          className="w-full text-left flex items-center gap-2 px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">archive</span>
+                          <span>{t('menuArchive')}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Banner Footer Info */}

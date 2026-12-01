@@ -1,12 +1,18 @@
 'use client';
 
+import { translateLevel, translateSublabel } from '../../utils/sublabel';
+import { useTranslations } from 'next-intl';
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
 import { KnowledgeNodeData } from '../../types';
+import { NodeProgressBadge, type NodeBadgeProgress } from './NodeProgressBadge';
 
 export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
   const nodeData = data as unknown as KnowledgeNodeData;
+  const tx = useTranslations('knowledgeGraph.ui');
   const isCenterpiece = Boolean(nodeData.isCenterpiece);
+  const progress = nodeData.progress as NodeBadgeProgress | undefined;
+  const lockedClass = progress?.state === 'locked' ? 'opacity-60 grayscale' : '';
 
   const normKind = (nodeData.kind ?? '').trim().toUpperCase();
   const labelLower = (nodeData.label ?? '').toLowerCase();
@@ -38,7 +44,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
         iconText: 'text-[#21005D] dark:text-[#D0BCFF]',
         chipBg: 'bg-[#E8DEF8]/60 dark:bg-[#381E72]/60',
         chipText: 'text-[#21005D] dark:text-[#D0BCFF]',
-        tag: 'Thuật toán / Quy trình',
+        tag: tx('categoryProcess'),
       };
     }
 
@@ -49,7 +55,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
           iconText: 'text-[#041E49] dark:text-[#A8C7FA]',
           chipBg: 'bg-[#D3E3FD]/60 dark:bg-[#162B4D]/60',
           chipText: 'text-[#041E49] dark:text-[#A8C7FA]',
-          tag: 'Khái niệm lõi',
+          tag: tx('categoryCore'),
         };
       case 'icpc':
         return {
@@ -57,7 +63,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
           iconText: 'text-[#0D652D] dark:text-[#81C995]',
           chipBg: 'bg-[#C4EED0]/60 dark:bg-[#142E20]/60',
           chipText: 'text-[#0D652D] dark:text-[#81C995]',
-          tag: 'Bài tập rèn luyện',
+          tag: tx('practiceExercise'),
         };
       case 'plo':
         return {
@@ -65,7 +71,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
           iconText: 'text-[#725200] dark:text-[#FFB784]',
           chipBg: 'bg-[#FCEBA4]/60 dark:bg-[#3C2A1E]/60',
           chipText: 'text-[#725200] dark:text-[#FFB784]',
-          tag: 'Chủ đề học phần',
+          tag: tx('courseTopic'),
         };
       default:
         return {
@@ -73,7 +79,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
           iconText: 'text-[#444746] dark:text-[#C4C7C5]',
           chipBg: 'bg-[#F0F4F9] dark:bg-[#282A2C]',
           chipText: 'text-[#444746] dark:text-[#C4C7C5]',
-          tag: 'Khái niệm',
+          tag: tx('concept'),
         };
     }
   };
@@ -83,7 +89,8 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
   // 1. Topic Node (Chủ đề học thuật / PLO)
   if (isTopic) {
     return (
-      <div className="relative group cursor-pointer select-none">
+      <div className={`relative group cursor-pointer select-none ${lockedClass}`}>
+        {progress && <NodeProgressBadge progress={progress} />}
         {/* Connection Handles (Invisible by default, revealed on hover) */}
         <Handle
           type="target"
@@ -118,7 +125,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
           </div>
           <div className="min-w-0 pr-1">
             <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">
-              Chủ đề
+              {tx('topic')}
             </span>
             <span
               className="text-xs font-bold text-slate-900 dark:text-[#E3E3E3] truncate block max-w-[170px]"
@@ -134,7 +141,8 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
 
   // 2. Core Knowledge Node (Centerpiece or Regular Concept)
   return (
-    <div className="relative group cursor-pointer select-none">
+    <div className={`relative group cursor-pointer select-none ${lockedClass}`}>
+      {progress && <NodeProgressBadge progress={progress} />}
       {/* Connection Handles (Invisible by default, revealed on hover) */}
       <Handle
         type="target"
@@ -178,23 +186,10 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
               </span>
             </div>
             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${styles.chipBg} ${styles.chipText}`}>
-              {nodeData.complexity?.time || styles.tag}
+              {translateLevel(tx, nodeData.complexity?.time) || styles.tag}
             </span>
           </div>
 
-          {/* Centerpiece or Mastered badge */}
-          {isCenterpiece ? (
-            <span className="px-2 py-0.5 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] text-[9px] font-bold tracking-wide uppercase shrink-0">
-              Đang học
-            </span>
-          ) : nodeData.status === 'mastered' ? (
-            <div
-              className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"
-              title="Đã thành thạo"
-            >
-              <span className="material-symbols-outlined text-[13px] font-bold">check</span>
-            </div>
-          ) : null}
         </div>
 
         {/* Concept Title */}
@@ -210,10 +205,7 @@ export const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
         {/* Footer info: Mastery progress or related stats */}
         <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#C4C7C5] pt-1 border-t border-slate-100 dark:border-white/5">
           <span className="truncate">
-            {nodeData.sublabel || (nodeData.topic ? `Chủ đề: ${nodeData.topic}` : 'Khái niệm')}
-          </span>
-          <span className="font-semibold text-slate-700 dark:text-[#E3E3E3] shrink-0 ml-1">
-            {nodeData.masteryScore && nodeData.masteryScore > 0 ? `${nodeData.masteryScore}%` : '--'}
+            {translateSublabel(tx, nodeData.sublabel) || (nodeData.topic ? tx('topicNamed', { name: nodeData.topic }) : tx('concept'))}
           </span>
         </div>
       </div>

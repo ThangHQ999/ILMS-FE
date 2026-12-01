@@ -54,10 +54,11 @@ export function DashboardSidebar({
 
   // Active route matching (includes teammate routes: /courses, /competency, /timetable)
   const isOverviewActive = pathname === '/dashboard';
-const isClassesActive =
-    (pathname.startsWith('/classes') || pathname.startsWith('/courses')) &&
+  const isClassesActive =
+    pathname.startsWith('/classes') &&
     !pathname.includes('discussions') &&
     !pathname.includes('assignments');
+  const isCoursesActive = pathname.startsWith('/courses');
   const isMaterialsActive = pathname.startsWith('/materials');
   const isScheduleActive =
     pathname.startsWith('/lesson-sessions') ||
@@ -118,6 +119,12 @@ const isClassesActive =
           icon: 'school',
           label: t('navMyClasses'),
           active: isClassesActive,
+        },
+        {
+          href: '/courses',
+          icon: 'menu_book',
+          label: t('navCourses'),
+          active: isCoursesActive,
         },
         {
           href: '/materials',
@@ -206,13 +213,11 @@ const isClassesActive =
 
       {/* 2. Unified Sidebar: Off-canvas Drawer on Mobile, Fixed Column on Desktop */}
       <aside
-        className={`fixed left-0 top-0 h-screen z-50 flex flex-col justify-between select-none transition-all duration-300 bg-white dark:bg-[#121620] border-r border-slate-200/80 dark:border-slate-800 ${
-          isMobileOpen
+        className={`fixed left-0 top-0 h-screen z-50 flex flex-col justify-between select-none transition-all duration-300 bg-white dark:bg-[#121620] border-r border-slate-200/80 dark:border-slate-800 ${isMobileOpen
             ? 'translate-x-0 w-72 max-w-[85vw] shadow-2xl'
             : '-translate-x-full lg:translate-x-0'
-        } ${
-          isDesktopCollapsed ? 'lg:w-[72px]' : 'lg:w-64'
-        }`}
+          } ${isDesktopCollapsed ? 'lg:w-[72px]' : 'lg:w-64'
+          }`}
       >
         {/* 1. Header */}
         <div className="h-[60px] px-3.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 shrink-0">
@@ -304,9 +309,8 @@ const isClassesActive =
         {/* 2. Scrollable Navigation Area */}
         <nav
           suppressHydrationWarning
-          className={`flex-1 overflow-y-auto py-3 space-y-4 scrollbar-none px-3 ${
-            isDesktopCollapsed ? 'lg:px-2' : 'lg:px-3'
-          }`}
+          className={`flex-1 overflow-y-auto py-3 space-y-4 scrollbar-none px-3 ${isDesktopCollapsed ? 'lg:px-2' : 'lg:px-3'
+            }`}
         >
           {navGroups.map((group) => (
             <div key={group.key} className="space-y-1" suppressHydrationWarning>
@@ -333,9 +337,8 @@ const isClassesActive =
                         title={item.label}
                         onClick={() => setIsMobileOpen(false)}
                         suppressHydrationWarning
-                        className={`flex items-center justify-between gap-3 px-3 h-10 rounded-xl text-sm transition-all duration-200 ${
-                          item.active ? activeClass : inactiveClass
-                        } ${isDesktopCollapsed ? 'lg:hidden' : ''}`}
+                        className={`flex items-center justify-between gap-3 px-3 h-10 rounded-xl text-sm transition-all duration-200 ${item.active ? activeClass : inactiveClass
+                          } ${isDesktopCollapsed ? 'lg:hidden' : ''}`}
                       >
                         <div className="flex items-center gap-3 min-w-0" suppressHydrationWarning>
                           {item.href === '/ai-tutor' ? (
@@ -346,9 +349,8 @@ const isClassesActive =
                             />
                           ) : (
                             <span
-                              className={`material-symbols-outlined text-[20px] shrink-0 ${
-                                !item.active && item.iconColor ? item.iconColor : ''
-                              }`}
+                              className={`material-symbols-outlined text-[20px] shrink-0 ${!item.active && item.iconColor ? item.iconColor : ''
+                                }`}
                             >
                               {item.icon}
                             </span>
@@ -368,9 +370,8 @@ const isClassesActive =
                           title={item.label}
                           onClick={() => setIsMobileOpen(false)}
                           suppressHydrationWarning
-                          className={`hidden lg:flex relative items-center justify-center w-11 h-11 mx-auto rounded-xl transition-all duration-200 ${
-                            item.active ? activeClass : inactiveClass
-                          }`}
+                          className={`hidden lg:flex relative items-center justify-center w-11 h-11 mx-auto rounded-xl transition-all duration-200 ${item.active ? activeClass : inactiveClass
+                            }`}
                         >
                           {item.href === '/ai-tutor' ? (
                             <img
@@ -380,9 +381,8 @@ const isClassesActive =
                             />
                           ) : (
                             <span
-                              className={`material-symbols-outlined text-[20px] ${
-                                !item.active && item.iconColor ? item.iconColor : ''
-                              }`}
+                              className={`material-symbols-outlined text-[20px] ${!item.active && item.iconColor ? item.iconColor : ''
+                                }`}
                             >
                               {item.icon}
                             </span>
@@ -402,28 +402,28 @@ const isClassesActive =
 
         {/* 3. Pinned Footer */}
         <div
-          className={`shrink-0 pt-2 pb-2.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col gap-1 px-3 ${
-            isDesktopCollapsed ? 'lg:px-2 lg:items-center' : 'lg:px-3'
-          }`}
+          className={`shrink-0 pt-2 pb-2.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col gap-1 px-3 ${isDesktopCollapsed ? 'lg:px-2 lg:items-center' : 'lg:px-3'
+            }`}
         >
           {/* Help link */}
           <Link
-            href="/settings"
+            href="/help"
+            aria-current={pathname === '/help' ? 'page' : undefined}
             prefetch={true}
             onClick={() => setIsMobileOpen(false)}
-            className={`flex items-center gap-3 px-3 h-9 rounded-xl text-xs transition-colors ${inactiveClass} ${
-              isDesktopCollapsed ? 'lg:hidden' : ''
-            }`}
+            className={`flex items-center gap-3 px-3 h-9 rounded-xl text-xs transition-colors ${pathname === '/help' ? activeClass : inactiveClass} ${isDesktopCollapsed ? 'lg:hidden' : ''
+              }`}
           >
             <span className="material-symbols-outlined text-[19px] shrink-0">help_outline</span>
             <span className="truncate">{t('navHelp')}</span>
           </Link>
           {isDesktopCollapsed && (
             <Link
-              href="/settings"
+              href="/help"
+              aria-current={pathname === '/help' ? 'page' : undefined}
               prefetch={true}
               onClick={() => setIsMobileOpen(false)}
-              className={`hidden lg:flex items-center justify-center w-11 h-11 rounded-xl transition-colors ${inactiveClass}`}
+              className={`hidden lg:flex items-center justify-center w-11 h-11 rounded-xl transition-colors ${pathname === '/help' ? activeClass : inactiveClass}`}
               title={t('navHelp')}
             >
               <span className="material-symbols-outlined text-[20px]">help_outline</span>
@@ -435,9 +435,8 @@ const isClassesActive =
             href="/settings"
             prefetch={true}
             onClick={() => setIsMobileOpen(false)}
-            className={`flex items-center gap-3 px-3 h-9 rounded-xl text-xs transition-colors ${
-              isSettingsActive ? activeClass : inactiveClass
-            } ${isDesktopCollapsed ? 'lg:hidden' : ''}`}
+            className={`flex items-center gap-3 px-3 h-9 rounded-xl text-xs transition-colors ${isSettingsActive ? activeClass : inactiveClass
+              } ${isDesktopCollapsed ? 'lg:hidden' : ''}`}
           >
             <span className="material-symbols-outlined text-[19px] shrink-0">settings</span>
             <span className="truncate">{t('navSettings')}</span>
@@ -447,9 +446,8 @@ const isClassesActive =
               href="/settings"
               prefetch={true}
               onClick={() => setIsMobileOpen(false)}
-              className={`hidden lg:flex items-center justify-center w-11 h-11 rounded-xl transition-colors ${
-                isSettingsActive ? activeClass : inactiveClass
-              }`}
+              className={`hidden lg:flex items-center justify-center w-11 h-11 rounded-xl transition-colors ${isSettingsActive ? activeClass : inactiveClass
+                }`}
               title={t('navSettings')}
             >
               <span className="material-symbols-outlined text-[20px]">settings</span>
@@ -457,7 +455,7 @@ const isClassesActive =
           )}
 
           {/* Version badge */}
-          <div
+          {/* <div
             className={`pt-2 px-3 flex items-center justify-between text-[10.5px] text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/60 mt-1 ${
               isDesktopCollapsed ? 'lg:hidden' : ''
             }`}
@@ -466,7 +464,7 @@ const isClassesActive =
             <span className="font-mono text-[10px] font-semibold text-slate-400">
               {t('systemVersion')}
             </span>
-          </div>
+          </div> */}
           {isDesktopCollapsed && (
             <div className="hidden lg:block pt-1.5 text-center text-[9px] font-mono font-semibold text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/60 w-8 mx-auto mt-1">
               {t('systemVersion')}

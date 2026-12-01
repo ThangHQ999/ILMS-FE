@@ -1,12 +1,20 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { CustomSelect } from '@/components/shared';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { DashboardSidebar } from '@/features/dashboard/components/DashboardSidebar';
 import { DashboardHeader } from '@/features/dashboard/components/DashboardHeader';
 import { GraphCanvas } from '../canvas/GraphCanvas';
+import { Graph3DView } from '../scene3d/Graph3DView';
+import { useGraphViewMode, type GraphViewMode } from '../../hooks/useGraphViewMode';
+import { GraphToolbar } from './GraphToolbar';
+import { MasteryBar } from '../mastery/MasteryBar';
+import { LearningPathPanel } from '../mastery/LearningPathPanel';
+import { MasteryDetail } from '../mastery/MasteryDetail';
+import { StudyConceptButton } from '../StudyConceptButton';
+import type { MasteryViewState } from '../../hooks/useAppliedMastery';
 import { GraphFilterBar } from './GraphFilterBar';
 import { NodeInspectorPanel } from './NodeInspectorPanel';
 import { KnowledgeMatrixTable } from './KnowledgeMatrixTable';
@@ -32,6 +40,9 @@ import type { StudioCourseOption } from '../../services/knowledge-graph.service'
 import type { Node, Edge } from '@xyflow/react';
 
 interface KnowledgeAnalyticsViewProps {
+  mastery: MasteryViewState;
+  /** Shown inside another page, without sidebar and header. */
+  isEmbedded?: boolean;
   userFullName?: string;
   canManageGraph?: boolean;
   graphTitle?: string;
@@ -96,6 +107,8 @@ interface KnowledgeAnalyticsViewProps {
 }
 
 export function KnowledgeAnalyticsView({
+  mastery,
+  isEmbedded = false,
   userFullName = '',
   canManageGraph = false,
   graphTitle,
@@ -160,12 +173,28 @@ export function KnowledgeAnalyticsView({
 }: KnowledgeAnalyticsViewProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useSidebarCollapsed();
   const [isInspectorCollapsed, setIsInspectorCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState<'graph' | 'table'>('graph');
+  const { mode: viewMode, selectMode, isSceneAvailable, disableScene } = useGraphViewMode();
+  // Editing tools only exist on the flat canvas.
+  const view: GraphViewMode = isEditMode && viewMode === 'scene' ? 'flat' : viewMode;
+  const [graphViewBeforeTable, setGraphViewBeforeTable] = useState<GraphViewMode>('flat');
+  const handleSelectView = (next: GraphViewMode) => {
+    if (next === 'scene' && isEditMode) onToggleEditMode();
+    if (next === 'table' && view !== 'table') setGraphViewBeforeTable(view);
+    selectMode(next);
+  };
   const [isPathModalOpen, setIsPathModalOpen] = useState(false);
   const [highlightPathIds, setHighlightPathIds] = useState<string[] | null>(null);
+  // A learning path takes precedence over the shortest-path highlight.
+  const learningWay = mastery.placed?.nodeIds.length ? mastery.placed : null;
+  // While a path is open it takes the side column, even a collapsed one.
+  const isPathOpen = Boolean(mastery.overlay.learningPath?.targetCode);
+  const studyCode = selectedNode
+    ? mastery.applied?.codeByNodeId.get(selectedNode.id) ?? selectedNode.storedCanonicalCode ?? selectedNode.canonicalCode
+    : undefined;
   const [isImportJsonModalOpen, setIsImportJsonModalOpen] = useState(false);
   const [isAiRepairModalOpen, setIsAiRepairModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const tx = useTranslations('knowledgeGraph.ui');
 
   // Quick CRUD States
   const [isAddNodeModalOpen, setIsAddNodeModalOpen] = useState(false);
@@ -196,11 +225,11 @@ export function KnowledgeAnalyticsView({
   const handleSubmitNodeModal = (data: Partial<KnowledgeNodeData>) => {
     if (editingNode) {
       onUpdateNode?.(editingNode.id, data);
-      showToast(`Đã cập nhật khái niệm "${data.label || editingNode.label}"`);
+      showToast(tx('toastConceptUpdated', { name: data.label || editingNode.label }));
     } else {
       const newNode = data as KnowledgeNodeData;
       onAddNode?.(newNode);
-      showToast(`Đã thêm khái niệm "${newNode.label}" vào đồ thị`);
+      showToast(tx('toastConceptAdded', { name: newNode.label }));
     }
   };
 
@@ -217,7 +246,7 @@ export function KnowledgeAnalyticsView({
   const handleConfirmConnect = (relationType: string, label: string) => {
     if (connectSourceNode && connectTargetNode) {
       onConnectNodes?.(connectSourceNode.id, connectTargetNode.id, relationType, label);
-      showToast(`Đã tạo liên kết ${label} giữa "${connectSourceNode.label}" và "${connectTargetNode.label}"`);
+      showToast(tx('toastLinked', { label, from: connectSourceNode.label, to: connectTargetNode.label }));
       setConnectPendingNodeId(null);
     }
   };
@@ -225,7 +254,7 @@ export function KnowledgeAnalyticsView({
   const handleConfirmPath = (result: ShortestPathResult) => {
     setHighlightPathIds(result.pathIds);
     showToast(
-      `Đã kích hoạt lộ trình học tối ưu (${result.stepsCount} chặng - ${result.totalTimeEstimate})`
+      tx('toastPath', { count: result.stepsCount, time: result.totalTimeEstimate })
     );
   };
 
@@ -254,19 +283,13 @@ export function KnowledgeAnalyticsView({
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-    showToast('Đã xuất dữ liệu đồ thị JSON thành công!');
+    showToast(tx('toastExported'));
   };
-
-  const activeScopeLabel =
-    graphTitle ||
-    publishedGraphs.find((g) => g.materialId === selectedMaterialId)?.title ||
-    courseOptions.find((c) => c.courseId === selectedCourseId)?.name ||
-    'Neo4j Knowledge Graph';
 
   const visibleToast = externalToastMessage || toastMessage;
 
   return (
-    <div className="min-h-screen bg-[#E1E5EA] dark:bg-[#131314] font-sans text-[#1F1F1F] dark:text-[#E3E3E3]">
+    <div className={`font-sans text-foreground ${isEmbedded ? '' : 'min-h-screen bg-background'}`}>
       {visibleToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-5 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2">
           <span className="material-symbols-outlined text-[18px] text-emerald-400 dark:text-emerald-600">
@@ -277,246 +300,71 @@ export function KnowledgeAnalyticsView({
       )}
 
       {/* 1. Global Navigation Sidebar */}
+      {!isEmbedded && (
       <DashboardSidebar
         isFocus={false}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
       />
 
+      )}
+
       {/* 2. Global Top Header */}
+      {!isEmbedded && (
       <DashboardHeader
         isFocus={false}
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleMode={onSwitchToFocus}
         userFullName={userFullName}
       />
+      )}
 
       {/* 3. Main Stage Content */}
       <div
-        className={`pt-20 px-4 sm:px-6 pb-12 transition-all duration-300 ${
-          isSidebarCollapsed ? 'md:pl-[96px]' : 'md:pl-[280px]'
-        }`}
+        className={
+          isEmbedded
+            ? 'xl:flex xl:h-[1040px] xl:flex-col xl:overflow-hidden'
+            : `pt-20 px-4 sm:px-6 pb-4 transition-all duration-300 xl:flex xl:h-dvh xl:flex-col xl:overflow-hidden ${
+                isSidebarCollapsed ? 'md:pl-[96px]' : 'md:pl-[280px]'
+              }`
+        }
       >
-        <div className="flex flex-col w-full max-w-[1720px] mx-auto gap-5">
-          {/* Unified Google Studio Ribbon */}
-          <div className="bg-white dark:bg-[#1E1F20] rounded-3xl p-4 flex flex-col gap-3.5 shadow-xs border border-slate-200/60 dark:border-white/5">
-            {/* Top Row: Title, Scope Badge, Mode Switch & Focus */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#D3E3FD] dark:bg-[#162B4D] flex items-center justify-center text-[#041E49] dark:text-[#A8C7FA]">
-                  <span className="material-symbols-outlined text-[22px]">hub</span>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-lg font-bold text-slate-900 dark:text-[#E3E3E3] tracking-tight">
-                      Knowledge Graph Studio
-                    </h1>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] font-medium text-[11px] max-w-[240px] truncate">
-                      {activeScopeLabel}
-                    </span>
-                    {isFetching && !isLoading && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B57D0] dark:text-[#A8C7FA]">
-                        <span className="material-symbols-outlined text-[13px] animate-spin">
-                          sync
-                        </span>
-                        Đang tải...
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-[#C4C7C5] mt-0.5">
-                    {nodesData.length} khái niệm tri thức · {edgesData.length} liên kết học tập
-                    {auxiliaryCount > 0 && !showAuxiliaryNodes && (
-                      <span className="text-slate-400 dark:text-slate-500 font-normal">
-                        {' '}(đã gom gọn {auxiliaryCount} chi tiết phụ trợ)
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
+        <div className="mx-auto flex w-full max-w-[1920px] flex-col gap-3 xl:min-h-0 xl:flex-1">
+          <GraphToolbar
+            nodeCount={nodesData.length}
+            edgeCount={mastery.sceneEdges.length}
+            isRefreshing={isFetching && !isLoading}
+            courseOptions={courseOptions}
+            publishedGraphs={publishedGraphs}
+            selectedCourseId={selectedCourseId}
+            selectedMaterialId={selectedMaterialId}
+            onSelectCourse={(id) => onSelectCourse?.(id)}
+            onSelectMaterial={(id) => onSelectMaterial?.(id)}
+            view={view}
+            isSceneAvailable={isSceneAvailable}
+            onSelectView={handleSelectView}
+            layoutMode={layoutMode}
+            onLayoutModeChange={onLayoutModeChange}
+            canManageGraph={canManageGraph}
+            isEditMode={isEditMode}
+            onToggleEditMode={onToggleEditMode}
+            isSaving={isSavingCourseGraph}
+            onSave={onSaveCourseGraph}
+            onOpenPath={() => setIsPathModalOpen(true)}
+            onOpenImport={() => setIsImportJsonModalOpen(true)}
+            onOpenAiCheck={() => setIsAiRepairModalOpen(true)}
+            onExport={handleExportJson}
+            onFullscreen={onSwitchToFocus}
+            isCourseFixed={isEmbedded}
+          />
 
-              {/* Top-Right: Tab Switch & Action Links */}
-              <div className="flex items-center flex-wrap gap-2">
-                <div className="flex items-center bg-[#F0F4F9] dark:bg-[#282A2C] p-1 rounded-full">
-                  <button
-                    onClick={() => setActiveTab('graph')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border-none ${
-                      activeTab === 'graph'
-                        ? 'bg-white dark:bg-[#1E1F20] text-[#041E49] dark:text-[#E3E3E3] shadow-xs'
-                        : 'text-slate-600 dark:text-[#C4C7C5]'
-                    }`}
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">bubble_chart</span>
-                    <span>Mạng lưới 2D</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('table')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border-none ${
-                      activeTab === 'table'
-                        ? 'bg-white dark:bg-[#1E1F20] text-[#041E49] dark:text-[#E3E3E3] shadow-xs'
-                        : 'text-slate-600 dark:text-[#C4C7C5]'
-                    }`}
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">table_rows</span>
-                    <span>Bảng ma trận</span>
-                  </button>
-                </div>
-
-                {nodesData.length > 0 && (
-                  <button
-                    onClick={onSwitchToFocus}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] dark:text-[#062E6F] text-xs font-bold transition-all cursor-pointer whitespace-nowrap border-none shadow-xs"
-                    type="button"
-                    title="Mở toàn màn hình Canvas (Phím F)"
-                  >
-                    <span className="material-symbols-outlined text-[17px]">
-                      fullscreen
-                    </span>
-                    <span>Toàn màn hình</span>
-                  </button>
-                )}
-
-                {canManageGraph && (
-                  <Link
-                    href="/materials/tasks"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] text-slate-700 dark:text-[#E3E3E3] text-xs font-semibold transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">fact_check</span>
-                    <span>Quản lý AI</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            {/* Bottom Row: Scope Selectors & Operation Controls */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-white/5">
-              {/* Scope Dropdowns */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 min-w-[210px]">
-                  <span className="text-xs font-bold text-slate-500 dark:text-[#C4C7C5] whitespace-nowrap">
-                    Khóa học:
-                  </span>
-                  <CustomSelect<string>
-                    value={selectedCourseId ?? ''}
-                    onChange={(val) => onSelectCourse?.(val || null)}
-                    options={[
-                      { value: '', label: 'Tất cả đồ thị đã xuất bản' },
-                      ...courseOptions.map((c) => ({
-                        value: c.courseId,
-                        label: c.className ? `${c.name} (${c.className})` : c.name,
-                      })),
-                    ]}
-                    className="flex-1 min-w-[190px]"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 min-w-[230px]">
-                  <span className="text-xs font-bold text-slate-500 dark:text-[#C4C7C5] whitespace-nowrap">
-                    Tài liệu:
-                  </span>
-                  <CustomSelect<string>
-                    value={selectedMaterialId ?? ''}
-                    onChange={(val) => onSelectMaterial?.(val || null)}
-                    options={[
-                      ...(selectedCourseId
-                        ? [{ value: '', label: 'Toàn bộ đồ thị của khóa học' }]
-                        : [{ value: '', label: 'Chọn tài liệu đã xuất bản...' }]),
-                      ...publishedGraphs.map((g) => ({
-                        value: g.materialId,
-                        label: `${g.title}${g.conceptsCount ? ` (${g.conceptsCount} kn)` : ''}`,
-                      })),
-                    ]}
-                    className="flex-1 min-w-[200px]"
-                  />
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center flex-wrap gap-2 justify-end">
-                <CustomSelect<LayoutMode>
-                  variant="pill"
-                  value={layoutMode}
-                  onChange={onLayoutModeChange}
-                  options={[
-                    { value: 'force', label: 'Force-Directed (Lực hút đẩy)', icon: 'account_tree' },
-                    { value: 'hierarchical', label: 'Hierarchical (Phân cấp DAG)', icon: 'account_tree' },
-                    { value: 'circular', label: 'Circular (Cụm xoay tròn)', icon: 'account_tree' },
-                  ]}
-                  className="min-w-[200px]"
-                />
-
-                {nodesData.length >= 2 && (
-                  <button
-                    onClick={() => setIsPathModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] text-slate-700 dark:text-[#E3E3E3] text-xs font-medium transition-all cursor-pointer whitespace-nowrap border-none"
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-[#0B57D0] dark:text-[#A8C7FA] text-[16px]">
-                      route
-                    </span>
-                    <span>Lộ trình A → B</span>
-                  </button>
-                )}
-
-                {canManageGraph && (
-                  <button
-                    onClick={() => setIsImportJsonModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[#0059bb] dark:text-[#A8C7FA] text-xs font-bold border border-blue-200/80 dark:border-blue-800 transition-all cursor-pointer whitespace-nowrap"
-                    type="button"
-                    title="Nạp và xuất bản đồ thị tri thức từ dữ liệu JSON"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">add_chart</span>
-                    <span>Tạo từ JSON</span>
-                  </button>
-                )}
-
-                {nodesData.length > 0 && (
-                  <button
-                    onClick={handleExportJson}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] hover:bg-slate-200 dark:hover:bg-[#333537] text-slate-700 dark:text-[#E3E3E3] text-xs font-medium transition-all cursor-pointer whitespace-nowrap border-none"
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">download</span>
-                    <span>Xuất JSON</span>
-                  </button>
-                )}
-
-                {canManageGraph && onToggleEditMode && (
-                  <button
-                    type="button"
-                    onClick={onToggleEditMode}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border-none shadow-xs ${
-                      isEditMode
-                        ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-400 dark:ring-blue-500'
-                        : 'bg-amber-100 dark:bg-amber-950/70 hover:bg-amber-200 dark:hover:bg-amber-900/70 text-amber-800 dark:text-amber-200'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      {isEditMode ? 'edit_square' : 'architecture'}
-                    </span>
-                    <span>{isEditMode ? 'Đang Chỉnh Sửa' : 'Bật Chỉnh Sửa'}</span>
-                  </button>
-                )}
-
-                {canManageGraph && onSaveCourseGraph && (
-                  <button
-                    type="button"
-                    disabled={isSavingCourseGraph}
-                    onClick={onSaveCourseGraph}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50 border-none"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      {isSavingCourseGraph ? 'sync' : 'save'}
-                    </span>
-                    <span>
-                      {isSavingCourseGraph ? 'Đang lưu...' : 'Lưu đồ thị khóa học'}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+          <MasteryBar
+            overlay={mastery.overlay}
+            applied={mastery.applied}
+            isOn={mastery.isOn}
+            onToggle={mastery.toggle}
+            onSelectNode={onSelectNode}
+          />
 
           {/* 7-State Matrix for Main Stage */}
           {isLoading ? (
@@ -530,17 +378,17 @@ export function KnowledgeAnalyticsView({
                 <span className="material-symbols-outlined text-[30px]">cloud_off</span>
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-[#E3E3E3]">
-                Không thể tải dữ liệu Đồ thị tri thức từ Neo4j
+                {tx('loadFailed')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#C4C7C5] max-w-md">
-                Vui lòng kiểm tra kết nối máy chủ hoặc thử tải lại.
+                {tx('loadFailedHint')}
               </p>
               <button
                 type="button"
                 onClick={() => onRefetch?.()}
                 className="px-5 py-2.5 rounded-full bg-[#0B57D0] text-white text-xs font-bold cursor-pointer hover:bg-blue-700"
               >
-                Thử lại
+                {tx('retry')}
               </button>
             </div>
           ) : nodesData.length === 0 ? (
@@ -549,12 +397,12 @@ export function KnowledgeAnalyticsView({
                 <span className="material-symbols-outlined text-[34px]">hub</span>
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-[#E3E3E3]">
-                Chưa có Đồ thị tri thức nào được xuất bản trong phạm vi này
+                {tx('emptyTitle')}
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-[#C4C7C5] max-w-lg">
                 {canManageGraph
-                  ? 'Hãy tải lên giáo trình ở Trung tâm Xử lý AI hoặc trong tab Tài liệu của khóa học, chạy bóc tách 4 Agent AI và duyệt xuất bản lên Neo4j.'
-                  : 'Giảng viên chưa xuất bản đồ thị tri thức cho khóa học hoặc tài liệu này. Hãy thử chọn khóa học khác ở thanh phạm vi phía trên.'}
+                  ? tx('emptyTeacher')
+                  : tx('emptyStudent')}
               </p>
               {canManageGraph && (
                 <Link
@@ -562,16 +410,16 @@ export function KnowledgeAnalyticsView({
                   className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0B57D0] hover:bg-blue-700 text-white text-xs font-bold transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]">cloud_upload</span>
-                  <span>Mở Trung tâm Xử lý &amp; Xuất bản AI</span>
+                  <span>{tx('openCentre')}</span>
                 </Link>
               )}
             </div>
-          ) : activeTab === 'graph' ? (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          ) : view !== 'table' ? (
+            <div className="grid grid-cols-1 gap-3 xl:min-h-0 xl:flex-1 xl:grid-cols-12 xl:grid-rows-1">
               {/* Left Canvas Column */}
               <div
-                className={`flex flex-col gap-4 transition-all duration-300 ${
-                  isInspectorCollapsed ? 'xl:col-span-12' : 'xl:col-span-8'
+                className={`flex flex-col gap-3 transition-all duration-300 xl:min-h-0 ${
+                  isInspectorCollapsed && !isPathOpen ? 'xl:col-span-12' : 'xl:col-span-8'
                 }`}
               >
                 <GraphFilterBar
@@ -590,7 +438,7 @@ export function KnowledgeAnalyticsView({
                   onSelectNode={(id) => onSelectNode(id)}
                 />
 
-                <div className="relative w-full h-[700px] xl:h-[calc(100vh-220px)] min-h-[580px] bg-white dark:bg-[#1E1F20] rounded-3xl overflow-hidden border border-slate-200/60 dark:border-white/5 shadow-xs">
+                <div className="relative h-[70dvh] min-h-[460px] w-full overflow-hidden rounded-3xl bg-surface shadow-sm xl:h-auto xl:min-h-0 xl:flex-1">
                   {/* Floating Edit Toolbar when isEditMode is active */}
                   {canManageGraph && isEditMode && (
                     <EditFloatingPalette
@@ -606,31 +454,51 @@ export function KnowledgeAnalyticsView({
                     />
                   )}
 
-                  <GraphCanvas
-                    nodes={rawNodes}
-                    edges={rawEdges}
-                    selectedNodeId={selectedNodeId}
-                    onSelectNode={onSelectNode}
-                    hoveredNodeId={hoveredNodeId}
-                    onHoverNode={onHoverNode}
-                    filterCategory={filterCategory}
-                    searchQuery={searchQuery}
-                    depth={depth}
-                    isSmartDimActive={isSmartDimActive}
-                    isEditMode={Boolean(canManageGraph && isEditMode)}
-                    activeTool={activeTool}
-                    layoutMode={layoutMode}
-                    onAddNodeAtPosition={handleCanvasAddNodeAtPosition}
-                    onDeleteNode={(id) => {
-                      onDeleteNode?.(id);
-                      showToast('Đã xóa đối tượng khỏi đồ thị');
-                    }}
-                    onConnectNodes={handleTriggerConnect}
-                    onConnectStartNodeChange={(id) => setConnectPendingNodeId(id)}
-                    highlightPathIds={highlightPathIds}
-                    isFocusMode={false}
-                    onOpenAiRepairModal={() => setIsAiRepairModalOpen(true)}
-                  />
+                  {view === 'scene' ? (
+                    <Graph3DView
+                      nodes={nodesData}
+                      edges={mastery.sceneEdges}
+                      progress={mastery.progress}
+                      selectedNodeId={selectedNodeId}
+                      hoveredNodeId={hoveredNodeId}
+                      filterCategory={filterCategory}
+                      searchQuery={searchQuery}
+                      isSmartDimActive={isSmartDimActive}
+                      highlightPathIds={learningWay ? learningWay.nodeIds : highlightPathIds}
+                      highlightPairs={learningWay?.pairs}
+                      onSelectNode={onSelectNode}
+                      onHoverNode={onHoverNode}
+                      onClearPath={() => setHighlightPathIds(null)}
+                      onUnavailable={disableScene}
+                    />
+                  ) : (
+                    <GraphCanvas
+                      nodes={mastery.flowNodes}
+                      edges={mastery.flowEdges}
+                      selectedNodeId={selectedNodeId}
+                      onSelectNode={onSelectNode}
+                      hoveredNodeId={hoveredNodeId}
+                      onHoverNode={onHoverNode}
+                      filterCategory={filterCategory}
+                      searchQuery={searchQuery}
+                      depth={depth}
+                      isSmartDimActive={isSmartDimActive}
+                      isEditMode={Boolean(canManageGraph && isEditMode)}
+                      activeTool={activeTool}
+                      layoutMode={layoutMode}
+                      onAddNodeAtPosition={handleCanvasAddNodeAtPosition}
+                      onDeleteNode={(id) => {
+                        onDeleteNode?.(id);
+                        showToast(tx('toastDeleted'));
+                      }}
+                      onConnectNodes={handleTriggerConnect}
+                      onConnectStartNodeChange={(id) => setConnectPendingNodeId(id)}
+                      highlightPathIds={learningWay ? learningWay.nodeIds : highlightPathIds}
+                      highlightPairs={learningWay?.pairs}
+                      isFocusMode={false}
+                      onOpenAiRepairModal={() => setIsAiRepairModalOpen(true)}
+                    />
+                  )}
 
                   {/* Floating Draft Action Bar at Bottom of Canvas */}
                   {canManageGraph && (isEditMode || hasUnsavedChanges) && (
@@ -639,8 +507,8 @@ export function KnowledgeAnalyticsView({
                         <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
                         <span className="font-bold">
                           {hasUnsavedChanges
-                            ? `Bản nháp có ${unsavedCount} thay đổi`
-                            : 'Chế độ Chỉnh sửa trực tiếp'}
+                            ? tx('draftChanges', { count: unsavedCount })
+                            : tx('liveEditing')}
                         </span>
                       </div>
 
@@ -651,11 +519,11 @@ export function KnowledgeAnalyticsView({
                           type="button"
                           onClick={() => {
                             onResetDraftChanges();
-                            showToast('Đã hoàn tác các thay đổi local về bản gốc');
+                            showToast(tx('toastReverted'));
                           }}
                           className="text-slate-300 dark:text-slate-600 hover:text-white dark:hover:text-black font-semibold cursor-pointer border-none bg-transparent"
                         >
-                          Hoàn tác
+                          {tx('undo')}
                         </button>
                       )}
 
@@ -669,22 +537,22 @@ export function KnowledgeAnalyticsView({
                           {isSavingCourseGraph ? (
                             <>
                               <span className="material-symbols-outlined text-[15px] animate-spin">sync</span>
-                              <span>Đang lưu...</span>
+                              <span>{tx('saving')}</span>
                             </>
                           ) : (
                             <>
                               <span className="material-symbols-outlined text-[15px]">save</span>
-                              <span>Lưu đồ thị khóa học</span>
+                              <span>{tx('saveCourseGraph')}</span>
                             </>
                           )}
                         </button>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => showToast('Đã lưu các thay đổi trực quan trên đồ thị')}
+                          onClick={() => showToast(tx('toastSavedVisual'))}
                           className="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer border-none shadow-xs"
                         >
-                          Lưu thay đổi
+                          {tx('saveChanges')}
                         </button>
                       )}
                     </div>
@@ -694,12 +562,12 @@ export function KnowledgeAnalyticsView({
                     <button
                       onClick={() => setIsInspectorCollapsed(false)}
                       className="absolute right-4 top-4 z-30 bg-white dark:bg-[#1E1F20] px-4 py-2 rounded-full text-[#0B57D0] dark:text-[#A8C7FA] hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-all flex items-center gap-2 cursor-pointer shadow-sm"
-                      title="Mở rộng Bảng chi tiết thực thể"
+                      title={tx('expandDetail')}
                       type="button"
                     >
                       <span className="material-symbols-outlined text-[20px]">first_page</span>
                       <span className="text-xs font-bold text-slate-800 dark:text-[#E3E3E3] pr-1">
-                        Chi tiết Node
+                        {tx('nodeDetail')}
                       </span>
                     </button>
                   )}
@@ -707,13 +575,27 @@ export function KnowledgeAnalyticsView({
               </div>
 
               {/* Right Inspector Panel Column */}
-              {!isInspectorCollapsed && (
-                <div className="xl:col-span-4 w-full">
+              {isPathOpen && (
+                <div className="w-full xl:col-span-4 xl:min-h-0">
+                  <LearningPathPanel mastery={mastery} onSelectNode={onSelectNode} isDocked />
+                </div>
+              )}
+              {!isPathOpen && !isInspectorCollapsed && (
+                <div className="w-full xl:col-span-4 xl:min-h-0 xl:overflow-y-auto">
                   <NodeInspectorPanel
                     node={selectedNode}
                     allNodes={allNodesData.length > 0 ? allNodesData : nodesData}
                     conceptDetail={conceptDetail}
                     isConceptLoading={isConceptDetailLoading}
+                    progressSlot={
+                      <MasteryDetail
+                        overlay={mastery.overlay}
+                        applied={mastery.applied}
+                        selectedNodeId={selectedNodeId}
+                        onSelectNode={onSelectNode}
+                      />
+                    }
+                    studySlot={selectedCourseId && studyCode ? <StudyConceptButton courseId={selectedCourseId} conceptCode={studyCode} /> : undefined}
                     canManageGraph={canManageGraph}
                     selectedMaterialId={selectedMaterialId}
                     selectedCourseId={selectedCourseId}
@@ -734,7 +616,7 @@ export function KnowledgeAnalyticsView({
                     }}
                     onDeleteNode={(id) => {
                       onDeleteNode?.(id);
-                      showToast('Đã xóa đối tượng khỏi đồ thị');
+                      showToast(tx('toastDeleted'));
                     }}
                     isCollapsed={isInspectorCollapsed}
                     onToggleCollapse={() => setIsInspectorCollapsed(true)}
@@ -743,15 +625,18 @@ export function KnowledgeAnalyticsView({
               )}
             </div>
           ) : (
-            <KnowledgeMatrixTable
-              nodes={nodesData}
-              selectedNodeId={selectedNodeId}
-              onSelectNode={(id) => {
-                onSelectNode(id);
-                setActiveTab('graph');
-              }}
-              onSwitchToGraph={() => setActiveTab('graph')}
-            />
+            <div className="xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+              <KnowledgeMatrixTable
+                nodes={nodesData}
+                progress={mastery.progress}
+                selectedNodeId={selectedNodeId}
+                onSelectNode={(id) => {
+                  onSelectNode(id);
+                  selectMode(graphViewBeforeTable);
+                }}
+                onSwitchToGraph={() => selectMode(graphViewBeforeTable)}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -814,7 +699,7 @@ export function KnowledgeAnalyticsView({
         currentNodes={nodesData}
         currentEdges={edgesData}
         onApplyRepairedGraph={() => {
-          showToast('Đã áp dụng bản sửa đổi AI cho đồ thị môn học thành công!');
+          showToast(tx('toastAiApplied'));
           onRefetch?.();
         }}
         onFocusIssueTarget={(targetId, targetType) => {

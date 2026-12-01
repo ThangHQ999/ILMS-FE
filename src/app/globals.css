@@ -88,9 +88,45 @@
     --border: transparent;
     --input: #E1E5EA;
     --ring: #A8C7FA;
+
+    /* Knowledge graph (read by the WebGL scene) */
+    --graph-bg: #F7F9FC;
+    --graph-star: #C7CDD6;
+    --graph-focus: #0B57D0;
+    --graph-path: #C4570C;
+    --graph-locked: #9AA3B2;
+    --graph-learning: #B7791F;
+    --graph-passed: #17895C;
+    --graph-node-concept: #2F6FE4;
+    --graph-node-process: #8247D1;
+    --graph-node-exercise: #17895C;
+    --graph-node-topic: #C98206;
+    --graph-node-detail: #7C8698;
+    --graph-edge-prerequisite: #B7791F;
+    --graph-edge-structure: #6B7A93;
+    --graph-edge-related: #8B5CC7;
+    --graph-edge-causal: #0F8B8D;
   }
 
   .dark {
+    /* Knowledge graph */
+    --graph-bg: #17181A;
+    --graph-star: #6F7379;
+    --graph-focus: #D3E3FD;
+    --graph-path: #FF9F43;
+    --graph-locked: #5F6368;
+    --graph-learning: #F2B84B;
+    --graph-passed: #6DD3A0;
+    --graph-node-concept: #7CACF8;
+    --graph-node-process: #C09CF5;
+    --graph-node-exercise: #6DD3A0;
+    --graph-node-topic: #F5C25B;
+    --graph-node-detail: #9AA0A6;
+    --graph-edge-prerequisite: #F2B84B;
+    --graph-edge-structure: #93A4C0;
+    --graph-edge-related: #B99BE8;
+    --graph-edge-causal: #5CD0CF;
+
     /* Theme Surface & Status Tokens (Gemini Dark MD3) */
     --font-sans: var(--font-plus-jakarta-sans, 'Plus Jakarta Sans'), sans-serif;
 
@@ -693,5 +729,385 @@ pre::-webkit-scrollbar-thumb {
   }
 }
 
+/* Sign-in and sign-up: controls that sit on the glass card and over the backdrop. */
+.ilms-auth-chip {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(30, 64, 175, 0.14);
+  color: #0f2a5c;
+  transition: background-color 0.2s;
+}
+.ilms-auth-chip:hover {
+  background: #fff;
+}
+.dark .ilms-auth-chip {
+  background: rgba(8, 30, 80, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(186, 230, 253, 0.2);
+  color: #e0f2fe;
+}
+.dark .ilms-auth-chip:hover {
+  background: rgba(20, 60, 130, 0.7);
+}
+.ilms-auth-tabs {
+  background: rgba(30, 64, 175, 0.09);
+}
+.dark .ilms-auth-tabs {
+  background: rgba(2, 12, 42, 0.5);
+}
+.ilms-auth-input {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(30, 64, 175, 0.18);
+  color: #0f172a;
+}
+.ilms-auth-input::placeholder {
+  color: #64748b;
+}
+.dark .ilms-auth-input {
+  background: rgba(2, 14, 46, 0.62);
+  border-color: rgba(186, 230, 253, 0.2);
+  color: #f0f9ff;
+}
+.dark .ilms-auth-input::placeholder {
+  color: rgba(186, 230, 253, 0.5);
+}
+.ilms-auth-input:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.dark .ilms-auth-input:focus {
+  outline-color: #7dd3fc;
+}
+.ilms-auth-primary {
+  background: linear-gradient(90deg, #2563eb, #4f46e5);
+  color: #fff;
+  box-shadow: 0 12px 28px -12px rgba(37, 99, 235, 0.75);
+}
+.dark .ilms-auth-primary {
+  background: linear-gradient(90deg, #bae6fd, #a5f3fc);
+  color: #020617;
+  box-shadow: 0 12px 28px -12px rgba(125, 211, 252, 0.6);
+}
+.ilms-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.dark .ilms-auth-divider {
+  color: rgba(186, 230, 253, 0.65);
+}
+.ilms-auth-divider::before,
+.ilms-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.25;
+}
 
+/* The 3D graph behind the sign-in card: above the backdrop, below the page, never catching the pointer. */
+.ilms-auth-constellation {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  animation: ilms-auth-appear 1.2s ease both;
+}
+.ilms-auth-constellation canvas {
+  pointer-events: none !important;
+}
+@keyframes ilms-auth-appear {
+  from { opacity: 0; }
+}
 
+/* The password strength box on the sign-up glass card. */
+.ilms-world-glass .ilms-strength {
+  background: rgba(30, 64, 175, 0.08);
+}
+.dark .ilms-world-glass .ilms-strength {
+  background: rgba(2, 14, 46, 0.55);
+}
+
+/* The picture owl on sign-in and sign-up. */
+.ilms-owl-float {
+  animation: ilms-owl-float 3.6s ease-in-out infinite alternate;
+}
+@keyframes ilms-owl-float {
+  from { transform: translateY(5px); }
+  to { transform: translateY(-7px); }
+}
+.ilms-owl-stage {
+  --owl-x: 0;
+  --owl-y: 0;
+  position: relative;
+  transform: perspective(700px) rotateY(calc(var(--owl-x) * 14deg)) rotateX(calc(var(--owl-y) * -8deg));
+  transform-origin: 50% 85%;
+  transition: transform 0.25s ease-out;
+  filter: drop-shadow(0 22px 26px rgba(8, 40, 110, 0.35));
+}
+.ilms-owl-stage[data-mood='watch'] {
+  transform: perspective(700px) rotateY(18deg) rotateX(-6deg) translateX(8px);
+}
+/* A shown password: the owl looks, leaning in a little. */
+.ilms-owl-stage[data-mood='peek'] {
+  transform: perspective(700px) rotateY(8deg) rotate(4deg);
+}
+.ilms-owl-stage[data-mood='cover'] {
+  transform: scale(0.97);
+}
+.ilms-owl-stage[data-mood='shake'] {
+  animation: ilms-owl-shake 0.9s ease-in-out;
+}
+.ilms-owl-stage[data-mood='hop'] {
+  animation: ilms-owl-hop 0.7s ease-out;
+}
+.ilms-owl-stage[data-mood='cheer'] {
+  animation: ilms-owl-hop 0.6s ease-out 2;
+}
+@keyframes ilms-owl-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  15%, 55% { transform: translateX(-14px) rotate(-5deg); }
+  35%, 75% { transform: translateX(14px) rotate(5deg); }
+}
+@keyframes ilms-owl-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(4px) scale(1.06, 0.92); }
+  55% { transform: translateY(-34px) scale(0.96, 1.06); }
+  80% { transform: translateY(0) scale(1.04, 0.95); }
+}
+.ilms-owl-picture {
+  object-fit: contain;
+}
+/* Covering the eyes: the wings rise first (0.75s), and only then does the covered picture take over.
+   Coming down it is the reverse, with no wait. The pivots are the shoulders on the 760x620 canvas. */
+.ilms-owl-rig {
+  transition: transform 0.7s cubic-bezier(0.45, 0.05, 0.3, 1), opacity 0.1s linear;
+}
+.ilms-owl-cover {
+  opacity: 0;
+  transition: opacity 0.12s linear;
+}
+.ilms-owl-wing-left {
+  transform-origin: 32.9% 60%;
+  transform: translate(0, 0) rotate(0deg);
+}
+.ilms-owl-wing-right {
+  transform-origin: 70.3% 60%;
+  transform: translate(0, 0) rotate(0deg);
+}
+.ilms-owl-stage:is([data-mood='cover'], [data-mood='peek']) .ilms-owl-wing-left {
+  transform: translate(2.9%, -0.65%) rotate(152deg);
+}
+.ilms-owl-stage[data-mood='cover'] .ilms-owl-wing-right {
+  transform: translate(-2.9%, -0.65%) rotate(-152deg);
+}
+/* A shown password: one wing stays lower, so one eye looks out. */
+.ilms-owl-stage[data-mood='peek'] .ilms-owl-wing-right {
+  transform: translate(-2%, 0) rotate(-104deg);
+}
+.ilms-owl-stage[data-mood='cover'] .ilms-owl-rig {
+  opacity: 0;
+  transition: transform 0.7s cubic-bezier(0.45, 0.05, 0.3, 1), opacity 0.14s linear 0.66s;
+}
+.ilms-owl-stage[data-mood='cover'] .ilms-owl-cover {
+  opacity: 1;
+  transition: opacity 0.18s linear 0.58s;
+}
+.ilms-owl-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* Sized by the height, so the ring stays inside the owl's own space. */
+  height: 100%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  pointer-events: none;
+}
+.ilms-owl-halo circle { transition: stroke-width 0.25s, stroke 0.25s; }
+.ilms-owl-halo .is-off { stroke: rgba(100, 130, 200, 0.4); }
+.ilms-owl-halo .is-lit { stroke: #f59e0b; }
+.ilms-owl-halo .is-full { stroke: #10b981; }
+.ilms-owl-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ilms-owl-sparks > span {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  color: #fbbf24;
+  font-size: 20px;
+  animation: ilms-owl-spark 1.1s ease-out both;
+}
+@keyframes ilms-owl-spark {
+  from { transform: rotate(var(--angle)) translateY(-40px) scale(0.4); opacity: 1; }
+  to { transform: rotate(var(--angle)) translateY(-170px) scale(1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The wings still move with reduced motion: a short movement the visitor causes, unlike the floating,
+     which never stops and is switched off below. Asked for by the product owner. */
+  .ilms-owl-float,
+  .ilms-owl-stage,
+  .ilms-owl-sparks > span {
+    animation: none !important;
+  }
+  .ilms-owl-stage {
+    transform: none !important;
+  }
+}
+
+/* Solid, so the text behind the owl's speech bubble does not show through. */
+.ilms-owl-tip {
+  background: #fff;
+  color: #0f2a5c;
+  box-shadow: 0 14px 30px -14px rgba(8, 40, 110, 0.55);
+}
+.dark .ilms-owl-tip {
+  background: #e0f2fe;
+  color: #07213f;
+}
+
+/* Login success transition: Knowledge Warp & Soft Dissolve. */
+.ilms-auth-primary-success {
+  background: linear-gradient(90deg, #059669, #10b981);
+  color: #fff;
+  box-shadow: 0 14px 30px -12px rgba(16, 185, 129, 0.65);
+}
+.dark .ilms-auth-primary-success {
+  background: linear-gradient(90deg, #6ee7b7, #34d399);
+  color: #022c22;
+  box-shadow: 0 14px 30px -12px rgba(52, 211, 153, 0.5);
+}
+.ilms-login-check-path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: ilms-login-check-draw 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ilms-login-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+.ilms-login-card-in {
+  animation: ilms-login-card-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+@keyframes ilms-login-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.ilms-login-aura-ring {
+  animation: ilms-login-aura-pulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+@keyframes ilms-login-aura-pulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+.ilms-login-ring-progress {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ilms-login-ring-fill var(--ilms-ring-duration, 910ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ilms-login-ring-fill {
+  to { stroke-dashoffset: 0; }
+}
+.ilms-login-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 48%,
+    transparent 74%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  animation: ilms-login-sheen 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+  will-change: transform;
+}
+.dark .ilms-login-sheen {
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(186, 230, 253, 0.22) 48%,
+    transparent 74%
+  );
+}
+@keyframes ilms-login-sheen {
+  from {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+.ilms-login-stagger {
+  animation: ilms-login-stagger-in 340ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+@keyframes ilms-login-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ilms-login-portal-glow {
+  background: radial-gradient(circle at 50% 46%, rgba(56, 189, 248, 0.36), rgba(37, 99, 235, 0.14) 38%, transparent 70%);
+  will-change: transform, opacity;
+}
+.dark .ilms-login-portal-glow {
+  background: radial-gradient(circle at 50% 46%, rgba(125, 211, 252, 0.28), rgba(56, 189, 248, 0.12) 38%, transparent 70%);
+}
+.ilms-login-progress-fill {
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: ilms-login-progress var(--ilms-progress-duration, 910ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+@keyframes ilms-login-progress {
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ilms-login-aura-ring,
+  .ilms-login-sheen,
+  .ilms-login-stagger,
+  .ilms-login-card-in,
+  .ilms-login-check-path,
+  .ilms-login-ring-progress,
+  .ilms-login-progress-fill {
+    animation: none !important;
+  }
+  .ilms-login-stagger {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ilms-login-sheen {
+    display: none !important;
+  }
+  .ilms-login-check-path,
+  .ilms-login-ring-progress {
+    stroke-dashoffset: 0 !important;
+  }
+  .ilms-login-progress-fill {
+    transform: scaleX(1) !important;
+  }
+}

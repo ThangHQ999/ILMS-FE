@@ -68,6 +68,19 @@ test('a destructive change saves only after confirmation, with confirmCodeChange
   assert.deepEqual(confirmed.saved, [{ title: 't', confirmCodeChanges: true }]);
 });
 
+test('replacing document graphs needs confirmation but does not confirm code changes', async () => {
+  const preview = { ...CLEAN, replacedDocuments: [{ materialId: 'm1', title: 'Chapter 1.docx' }] };
+
+  const cancelled = setup({ preview, isConfirmed: false });
+  assert.deepEqual(await cancelled.run(), { status: 'cancelled' });
+  assert.equal(cancelled.saved.length, 0);
+  assert.equal(cancelled.asked.length, 1);
+
+  const confirmed = setup({ preview });
+  assert.equal((await confirmed.run()).status, 'saved');
+  assert.deepEqual(confirmed.saved, [{ title: 't' }]);
+});
+
 test('nothing is saved when the preview fails or answers an unknown shape', async () => {
   for (const [options, reason] of [
     [{ previewStatus: 502 }, 'aiUnavailable'],

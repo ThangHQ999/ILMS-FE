@@ -349,3 +349,54 @@ export const courseConceptDetailSchema = z
   });
 export type CourseConceptDetail = z.infer<typeof courseConceptDetailSchema>;
 
+export const myCourseTeacherSchema = z.object({
+  id: z.string(),
+  fullName: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  avatarUrl: z.string().nullable().optional(),
+});
+
+export const myCourseItemSchema = z.object({
+  id: z.string(),
+  courseCode: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  backgroundUrl: z.string().nullable().optional(),
+  visibility: z.string().nullable().optional(),
+  status: z.string(),
+  classId: z.string(),
+  classCode: z.string(),
+  className: z.string(),
+  myRoleInClass: z.string().default('STUDENT'),
+  teacher: myCourseTeacherSchema.nullable().optional(),
+  semester: z.string().nullable().optional(),
+  academicYear: z.string().nullable().optional(),
+  startDate: z.string().nullable().optional(),
+  endDate: z.string().nullable().optional(),
+  assignedAt: z.string().nullable().optional(),
+  chaptersCount: z.coerce.number().int().nonnegative().default(0),
+  lessonsCount: z.coerce.number().int().nonnegative().default(0),
+  materialsCount: z.coerce.number().int().nonnegative().default(0),
+  completedLessonsCount: z.coerce.number().int().nonnegative().default(0),
+  progressPercent: z.coerce.number().int().min(0).max(100).default(0),
+});
+
+export type MyCourseItem = z.infer<typeof myCourseItemSchema>;
+
+export interface MyCourseFilters {
+  classId?: string;
+  search?: string;
+  status?: string;
+  semester?: string;
+  page?: number;
+  size?: number;
+}
+
+export const courseInstructorOptionSchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  email: z.string().nullable().optional(),
+  avatarUrl: z.string().nullable().optional(),
+});
+export type CourseInstructorOption = z.infer<typeof courseInstructorOptionSchema>;
+

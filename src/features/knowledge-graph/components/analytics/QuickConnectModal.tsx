@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   STANDARD_RELATIONS,
@@ -27,6 +28,7 @@ export function QuickConnectModal({
   targetNode,
 }: QuickConnectModalProps) {
   const [selectedRelation, setSelectedRelation] = useState<string>('REQUIRES');
+  const tx = useTranslations('knowledgeGraph.ui');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -99,10 +101,10 @@ export function QuickConnectModal({
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#E3E3E3]">
-                Thiết Lập Quan Hệ Tri Thức
+                {tx('connectTitle')}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-[#C4C7C5]">
-                Chọn liên kết logic giữa 2 khái niệm hoặc tạo quan hệ tùy biến
+                {tx('connectSubtitle')}
               </p>
             </div>
           </div>
@@ -119,7 +121,7 @@ export function QuickConnectModal({
         <div className="p-2.5 rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] flex items-center justify-between gap-2.5 text-xs shrink-0">
           <div className="flex-1 min-w-0">
             <span className="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block uppercase">
-              Nguồn (Source)
+              {tx('relationSource')}
             </span>
             <span className="font-bold text-slate-900 dark:text-[#E3E3E3] truncate block text-[11px]" title={sourceNode.label}>
               {sourceNode.label}
@@ -131,7 +133,7 @@ export function QuickConnectModal({
           </div>
           <div className="flex-1 min-w-0 text-right">
             <span className="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block uppercase">
-              Đích (Target)
+              {tx('relationTarget')}
             </span>
             <span className="font-bold text-slate-900 dark:text-[#E3E3E3] truncate block text-[11px]" title={targetNode.label}>
               {targetNode.label}
@@ -153,7 +155,7 @@ export function QuickConnectModal({
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Tìm loại quan hệ (VD: IS_A, REQUIRES, nguyên nhân, bao hàm...)"
+              placeholder={tx('searchRelation')}
               className="w-full pl-9 pr-8 py-1.5 rounded-xl text-xs bg-[#F0F4F9] dark:bg-[#282A2C] border border-slate-200/80 dark:border-white/10 text-slate-900 dark:text-[#E3E3E3] outline-none focus:ring-2 focus:ring-[#0B57D0] dark:focus:ring-[#A8C7FA] font-medium"
             />
             {searchQuery && (
@@ -173,13 +175,13 @@ export function QuickConnectModal({
           {/* Category Filter Horizontal Pills */}
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-xs scrollbar-none">
             {[
-              { id: 'all', label: 'Tất cả (22)' },
-              { id: 'dependency', label: 'Tiên quyết' },
-              { id: 'hierarchy', label: 'Phân loại' },
-              { id: 'composition', label: 'Bao hàm' },
-              { id: 'association', label: 'Liên kết' },
-              { id: 'causality', label: 'Hệ quả' },
-              { id: 'origin', label: 'Nguồn gốc' },
+              { id: 'all', label: tx('relationAll') },
+              { id: 'dependency', label: tx('relCat_dependency') },
+              { id: 'hierarchy', label: tx('relCat_hierarchy') },
+              { id: 'composition', label: tx('relCat_composition') },
+              { id: 'association', label: tx('relCat_association') },
+              { id: 'causality', label: tx('relCat_causality') },
+              { id: 'origin', label: tx('relCat_origin') },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -207,7 +209,7 @@ export function QuickConnectModal({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#C4C7C5]">
                 <span className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                  Chọn loại quan hệ ({filteredRelations.length}):
+                  {tx('chooseRelation', { count: filteredRelations.length })}
                 </span>
                 {totalPages > 1 && (
                   <span className="font-mono text-[10px]">
@@ -218,7 +220,7 @@ export function QuickConnectModal({
 
               {paginatedRelations.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400 rounded-xl bg-slate-50 dark:bg-[#282A2C]/40 border border-dashed border-slate-200 dark:border-white/10">
-                  Không tìm thấy loại quan hệ nào khớp với &quot;{searchQuery}&quot;
+                  {tx('noRelationMatch', { query: searchQuery })}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -250,12 +252,12 @@ export function QuickConnectModal({
                               {rel.value}
                             </span>
                             <span className="text-[10px] text-slate-500 dark:text-[#C4C7C5] truncate block">
-                              {rel.description}
+                              {tx(`relDesc_${rel.value}`)}
                             </span>
                           </div>
                         </div>
                         <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#282A2C] text-slate-500 dark:text-[#C4C7C5] shrink-0 font-medium">
-                          {rel.categoryLabel}
+                          {tx(`relCat_${rel.category}`)}
                         </span>
                       </button>
                     );
@@ -267,8 +269,11 @@ export function QuickConnectModal({
               {totalPages > 1 && (
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-[10px] text-slate-400">
-                    Hiển thị {(safeCurrentPage - 1) * PAGE_SIZE + 1} -{' '}
-                    {Math.min(safeCurrentPage * PAGE_SIZE, filteredRelations.length)} / {filteredRelations.length}
+                    {tx('showingRange', {
+                      from: (safeCurrentPage - 1) * PAGE_SIZE + 1,
+                      to: Math.min(safeCurrentPage * PAGE_SIZE, filteredRelations.length),
+                      total: filteredRelations.length,
+                    })}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -277,7 +282,7 @@ export function QuickConnectModal({
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-[#282A2C] cursor-pointer"
                     >
-                      ‹ Trước
+                      ‹ {tx('previous')}
                     </button>
                     <span className="text-[10px] font-mono font-bold px-1 text-slate-700 dark:text-[#E3E3E3]">
                       {safeCurrentPage}/{totalPages}
@@ -288,7 +293,7 @@ export function QuickConnectModal({
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                       className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-[#282A2C] cursor-pointer"
                     >
-                      Sau ›
+                      {tx('next')} ›
                     </button>
                   </div>
                 </div>
@@ -297,18 +302,18 @@ export function QuickConnectModal({
           ) : (
             <div className="space-y-1.5 p-3 rounded-2xl bg-[#F0F4F9]/60 dark:bg-[#282A2C]/60 border border-slate-200/80 dark:border-white/10 animate-fade-in">
               <label className="text-xs font-bold text-slate-700 dark:text-[#E3E3E3]">
-                Nhập mã loại quan hệ tùy biến:
+                {tx('customRelation')}
               </label>
               <input
                 type="text"
                 value={customRelationInput}
                 onChange={(e) => setCustomRelationInput(e.target.value)}
-                placeholder="Ví dụ: INHERITS_FROM, TRANSLATES_TO, OPTIMIZES_FOR..."
+                placeholder={tx('customRelationExample')}
                 className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#1E1F20] border border-slate-200/80 dark:border-white/10 text-xs font-mono font-medium text-slate-900 dark:text-[#E3E3E3] outline-none focus:ring-2 focus:ring-[#0B57D0] dark:focus:ring-[#A8C7FA]"
                 autoFocus
               />
               <p className="text-[11px] text-slate-500 dark:text-[#C4C7C5]">
-                Tự động chuẩn hóa chữ hoa (UPPERCASE) và gạch dưới cho đồ thị.
+                {tx('customRelationHint')}
               </p>
             </div>
           )}
@@ -316,14 +321,14 @@ export function QuickConnectModal({
           {/* Custom Relation Toggle */}
           <div className="pt-1.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between shrink-0">
             <span className="text-[11px] font-medium text-slate-500 dark:text-[#C4C7C5]">
-              {isCustomMode ? 'Đang ở chế độ nhập tùy biến' : 'Không tìm thấy loại phù hợp?'}
+              {isCustomMode ? tx('customModeOn') : tx('noSuitableType')}
             </span>
             <button
               type="button"
               onClick={() => setIsCustomMode(!isCustomMode)}
               className="text-xs font-semibold text-[#0B57D0] dark:text-[#A8C7FA] hover:underline cursor-pointer border-none bg-transparent"
             >
-              {isCustomMode ? '← Chọn từ danh sách chuẩn' : '+ Tự tạo quan hệ tùy biến'}
+              {isCustomMode ? tx('backToList') : tx('addCustom')}
             </button>
           </div>
 
@@ -334,14 +339,14 @@ export function QuickConnectModal({
               onClick={onClose}
               className="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#282A2C] transition-colors cursor-pointer border-none bg-transparent"
             >
-              Hủy bỏ
+              {tx('cancel')}
             </button>
             <button
               type="submit"
               disabled={isCustomMode && !customRelationInput.trim()}
               className="px-4 py-1.5 rounded-full text-xs font-bold text-white bg-[#0B57D0] dark:bg-[#A8C7FA] dark:text-[#062E6F] hover:bg-[#0842A0] dark:hover:bg-[#8AB4F8] transition-colors cursor-pointer border-none shadow-md disabled:opacity-50"
             >
-              Thiết Lập Quan Hệ
+              {tx('createRelation')}
             </button>
           </div>
         </form>

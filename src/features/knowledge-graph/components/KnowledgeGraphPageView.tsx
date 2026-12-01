@@ -4,6 +4,7 @@ import { graphWriteEndpoint, useGraphSaveGuard } from '@/components/shared/Graph
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useUserRole } from '@/hooks/useUserRole';
+import { useTranslations } from 'next-intl';
 import { useGraphMode } from '../hooks/useGraphMode';
 import { useGraphData } from '../hooks/useGraphData';
 import {
@@ -28,18 +29,31 @@ import { askOwlAboutConcept } from '@/hooks/useSocraticLessonContext';
 import type { KnowledgeNodeData } from '../types';
 import { KnowledgeAnalyticsView } from './analytics/KnowledgeAnalyticsView';
 import { KnowledgeFocusView } from './focus/KnowledgeFocusView';
+import { useAppliedMastery, useMasteryToggle } from '../hooks/useAppliedMastery';
+import type { UseMasteryOverlay } from '../model/mastery-overlay';
 
-export function KnowledgeGraphPageView() {
+interface KnowledgeGraphPageViewProps {
+  /** Provided by the route and always the same function, so it may be called as a hook. */
+  useMastery: UseMasteryOverlay;
+  /** Set when another page hosts the graph: the course is fixed and the app chrome is the host's. */
+  embeddedCourseId?: string;
+  embeddedMaterialId?: string | null;
+}
+
+export function KnowledgeGraphPageView({ useMastery, embeddedCourseId, embeddedMaterialId }: KnowledgeGraphPageViewProps) {
+  const isEmbedded = Boolean(embeddedCourseId);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const t = useTranslations('knowledgeGraph.toolbar');
+  const tx = useTranslations('knowledgeGraph.ui');
   const { user, isTeacher, isAdmin } = useUserRole();
 
-  const initialCourseId = searchParams.get('courseId');
-  const initialMaterialId = searchParams.get('materialId');
+  const initialCourseId = embeddedCourseId ?? searchParams.get('courseId');
+  const initialMaterialId = embeddedMaterialId ?? searchParams.get('materialId');
   const initialConceptCode = searchParams.get('concept');
 
-  const { isFocus, switchMode } = useGraphMode();
+  const { isFocus, switchMode } = useGraphMode(!isEmbedded);
   const graphState = useGraphData({
     initialCourseId,
     initialMaterialId,
@@ -88,8 +102,22 @@ export function KnowledgeGraphPageView() {
     );
   }, [graphState.publishedGraphs, graphState.selectedMaterialId]);
 
+  const { isOn: isMasteryOn, toggle: toggleMastery } = useMasteryToggle();
+  const overlay = useMastery(graphState.selectedCourseId || activePublishedSummary?.courseId || null);
+  const masteryView = useAppliedMastery({
+    overlay,
+    isOn: isMasteryOn,
+    nodes: graphState.nodesData,
+    edges: graphState.edgesData,
+    flowNodes: graphState.rawNodes,
+    flowEdges: graphState.rawEdges,
+  });
+  const mastery = { ...masteryView, overlay, isOn: isMasteryOn, toggle: toggleMastery };
+
   const syncScopeUrl = useCallback(
     (nextCourseId: string | null, nextMaterialId: string | null) => {
+      // The host page owns its address.
+      if (isEmbedded) return;
       const next = new URLSearchParams(searchParams.toString());
       if (nextCourseId) next.set('courseId', nextCourseId);
       else next.delete('courseId');
@@ -98,7 +126,7 @@ export function KnowledgeGraphPageView() {
       const qs = next.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [pathname, router, searchParams]
+    [isEmbedded, pathname, router, searchParams]
   );
 
   const handleSelectCourse = useCallback(
@@ -122,13 +150,13 @@ export function KnowledgeGraphPageView() {
   const handleSaveCourseGraph = useCallback(async () => {
     const courseId = graphState.selectedCourseId;
     if (!courseId) {
-      showToast('Vui lòng chọn môn học từ danh sách trước khi lưu đồ thị tri thức!');
+      showToast(tx('chooseCourseFirst'));
       return;
     }
 
     const payload: ImportKnowledgeGraphRequestDTO = {
-      title: graphState.graphTitle || 'Đồ thị tri thức môn học',
-      description: 'Cập nhật từ Canvas đồ thị tri thức môn học',
+      title: graphState.graphTitle || tx('courseGraphTitle'),
+      description: tx('courseGraphNote'),
       nodes: graphState.nodesData.map((n) => ({
         id: n.id,
         ...(n.storedCanonicalCode ? { canonicalCode: n.storedCanonicalCode } : {}),
@@ -153,21 +181,25 @@ export function KnowledgeGraphPageView() {
       });
       if (result.status !== 'saved') return;
       showToast(
-        `Đã lưu đồ thị môn học thành công qua Spring Boot! (${result.value.totalNodes ?? graphState.nodesData.length} nút, ${result.value.totalEdges ?? graphState.edgesData.length} cạnh)`
+        tx('toastGraphSaved', { nodes: result.value.totalNodes ?? graphState.nodesData.length, edges: result.value.totalEdges ?? graphState.edgesData.length })
       );
       graphState.resetDraftChanges();
       graphState.refetch();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Không thể lưu đồ thị vào khóa học.');
+      showToast(err instanceof Error ? err.message : tx('saveFailed'));
     }
   }, [graphState, importGraphMutation, graphSave, showToast]);
 
   // Thêm Node trực tiếp qua POST /api/v1/knowledge-graphs/courses/{courseId}/nodes
   const handleAddNode = useCallback(
     (newNode: KnowledgeNodeData) => {
-      graphState.addNode(newNode);
       const courseId = graphState.selectedCourseId;
-      if (courseId) {
+      if (!courseId) {
+        showToast(t('chooseCourseToEdit'));
+        return;
+      }
+      graphState.addNode(newNode);
+      {
         createNodeMutation.mutate(
           {
             courseId,
@@ -182,24 +214,28 @@ export function KnowledgeGraphPageView() {
           },
           {
             onSuccess: () => {
-              showToast(`Đã thêm nút "${newNode.label}" vào đồ thị môn học.`);
+              showToast(tx('toastConceptAdded', { name: newNode.label }));
             },
             onError: (err) => {
-              showToast(err instanceof Error ? err.message : 'Lỗi khi lưu nút vào server.');
+              showToast(err instanceof Error ? err.message : tx('addNodeFailed'));
             },
           }
         );
       }
     },
-    [createNodeMutation, graphState, showToast]
+    [createNodeMutation, graphState, showToast, t]
   );
 
   // Sửa Node trực tiếp qua PUT /api/v1/knowledge-graphs/courses/{courseId}/nodes/{nodeId}
   const handleUpdateNode = useCallback(
     (id: string, updates: Partial<KnowledgeNodeData>) => {
-      graphState.updateNode(id, updates);
       const courseId = graphState.selectedCourseId;
-      if (courseId) {
+      if (!courseId) {
+        showToast(t('chooseCourseToEdit'));
+        return;
+      }
+      graphState.updateNode(id, updates);
+      {
         updateNodeMutation.mutate(
           {
             courseId,
@@ -214,46 +250,54 @@ export function KnowledgeGraphPageView() {
           },
           {
             onSuccess: () => {
-              showToast(`Đã cập nhật nút "${updates.label || id}" thành công.`);
+              showToast(tx('toastConceptUpdated', { name: updates.label || id }));
             },
             onError: (err) => {
-              showToast(err instanceof Error ? err.message : 'Lỗi khi cập nhật nút.');
+              showToast(err instanceof Error ? err.message : tx('updateNodeFailed'));
             },
           }
         );
       }
     },
-    [graphState, showToast, updateNodeMutation]
+    [graphState, showToast, updateNodeMutation, t]
   );
 
   // Xóa Node trực tiếp qua DELETE /api/v1/knowledge-graphs/courses/{courseId}/nodes/{nodeId}
   const handleDeleteNode = useCallback(
     (id: string) => {
-      graphState.deleteNode(id);
       const courseId = graphState.selectedCourseId;
-      if (courseId) {
+      if (!courseId) {
+        showToast(t('chooseCourseToEdit'));
+        return;
+      }
+      graphState.deleteNode(id);
+      {
         deleteNodeMutation.mutate(
           { courseId, nodeId: id },
           {
             onSuccess: () => {
-              showToast(`Đã xóa nút khỏi đồ thị môn học.`);
+              showToast(tx('toastDeleted'));
             },
             onError: (err) => {
-              showToast(err instanceof Error ? err.message : 'Lỗi khi xóa nút.');
+              showToast(err instanceof Error ? err.message : tx('deleteNodeFailed'));
             },
           }
         );
       }
     },
-    [deleteNodeMutation, graphState, showToast]
+    [deleteNodeMutation, graphState, showToast, t]
   );
 
   // Thêm Cạnh trực tiếp qua POST /api/v1/knowledge-graphs/courses/{courseId}/edges
   const handleConnectNodes = useCallback(
     (source: string, target: string, rawRelation?: string, label?: string) => {
-      graphState.addEdge(source, target, rawRelation, label);
       const courseId = graphState.selectedCourseId;
-      if (courseId) {
+      if (!courseId) {
+        showToast(t('chooseCourseToEdit'));
+        return;
+      }
+      graphState.addEdge(source, target, rawRelation, label);
+      {
         createEdgeMutation.mutate(
           {
             courseId,
@@ -265,16 +309,16 @@ export function KnowledgeGraphPageView() {
           },
           {
             onSuccess: () => {
-              showToast(`Đã lưu quan hệ liên kết mới vào đồ thị môn học.`);
+              showToast(tx('toastRelationSaved'));
             },
             onError: (err) => {
-              showToast(err instanceof Error ? err.message : 'Lỗi khi tạo quan hệ liên kết.');
+              showToast(err instanceof Error ? err.message : tx('addEdgeFailed'));
             },
           }
         );
       }
     },
-    [createEdgeMutation, graphState, showToast]
+    [createEdgeMutation, graphState, showToast, t]
   );
 
   const handleWithdrawPublication = useCallback(
@@ -283,13 +327,13 @@ export function KnowledgeGraphPageView() {
         { materialId, publicationId, reason },
         {
           onSuccess: () => {
-            showToast('Đã thu hồi phiên bản đồ thị tri thức khỏi Neo4j.');
+            showToast(tx('toastWithdrawn'));
             graphState.setSelectedMaterialId(null);
             graphState.refetch();
           },
           onError: (err) => {
             showToast(
-              err instanceof Error ? err.message : 'Không thể thu hồi phiên bản xuất bản này.'
+              err instanceof Error ? err.message : tx('withdrawFailed')
             );
           },
         }
@@ -302,33 +346,17 @@ export function KnowledgeGraphPageView() {
     (publicationId: string) => {
       retryPubMutation.mutate(publicationId, {
         onSuccess: () => {
-          showToast('Đã gửi yêu cầu thử xuất bản lại phiên bản đồ thị.');
+          showToast(tx('toastRetrySent'));
           graphState.refetch();
         },
         onError: (err) => {
           showToast(
-            err instanceof Error ? err.message : 'Không thể thử lại xuất bản đồ thị.'
+            err instanceof Error ? err.message : tx('retryFailed')
           );
         },
       });
     },
     [graphState, retryPubMutation, showToast]
-  );
-
-  const handleFocusOpenLesson = useCallback(
-    (node: KnowledgeNodeData) => {
-      const courseId =
-        graphState.selectedCourseId || activePublishedSummary?.courseId || null;
-      const firstLessonId =
-        node.linkedLessonIds?.[0] || graphState.conceptDetail?.linkedLessonIds?.[0] || null;
-
-      if (courseId && firstLessonId) {
-        router.push(`/courses/${courseId}/lessons/${firstLessonId}`);
-      } else if (courseId) {
-        router.push(`/courses/${courseId}?tab=syllabus`);
-      }
-    },
-    [activePublishedSummary?.courseId, graphState.conceptDetail?.linkedLessonIds, graphState.selectedCourseId, router]
   );
 
   const handleFocusAskAi = useCallback(
@@ -381,13 +409,11 @@ export function KnowledgeGraphPageView() {
       ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
       : '';
 
-  const canOpenLessonFromFocus = Boolean(
-    graphState.selectedCourseId || activePublishedSummary?.courseId
-  );
 
   if (isFocus) {
-    return (
+    const focusView = (
       <KnowledgeFocusView
+        isLoading={graphState.isLoading}
         userFullName={userFullName}
         courseId={graphState.selectedCourseId}
         courseOptions={courseOptions}
@@ -395,26 +421,28 @@ export function KnowledgeGraphPageView() {
         edgesData={graphState.edgesData}
         rawNodes={graphState.rawNodes}
         rawEdges={graphState.rawEdges}
+        mastery={mastery}
         selectedNodeId={graphState.selectedNodeId}
         selectedNode={graphState.selectedNode}
         conceptDetail={graphState.conceptDetail}
         isConceptDetailLoading={graphState.isConceptDetailLoading}
-        canOpenLesson={canOpenLessonFromFocus}
         onSelectNode={graphState.setSelectedNodeId}
         hoveredNodeId={graphState.hoveredNodeId}
         onHoverNode={graphState.setHoveredNodeId}
-        onOpenLesson={handleFocusOpenLesson}
         onAskAiTutor={handleFocusAskAi}
         onExitFocus={() => switchMode('analytics')}
         onRefetch={graphState.refetch}
       />
     );
+    // Inside a host page the full screen has to cover that page.
+    return isEmbedded ? <div className="fixed inset-0 z-[60]">{focusView}</div> : focusView;
   }
 
   return (
     <>
     {graphSave.dialog}
     <KnowledgeAnalyticsView
+      isEmbedded={isEmbedded}
       userFullName={userFullName}
       canManageGraph={canManageGraph}
       graphTitle={graphState.graphTitle}
@@ -441,6 +469,7 @@ export function KnowledgeGraphPageView() {
       externalToastMessage={toastMessage}
       nodesData={graphState.nodesData}
       allNodesData={graphState.allNodesData}
+      mastery={mastery}
       edgesData={graphState.edgesData}
       showAuxiliaryNodes={graphState.showAuxiliaryNodes}
       onToggleAuxiliaryNodes={graphState.onToggleAuxiliaryNodes}

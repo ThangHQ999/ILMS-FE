@@ -1,5 +1,7 @@
 'use client';
 
+import { translateSublabel } from '../../utils/sublabel';
+import { useTranslations } from 'next-intl';
 import React, { useState, useMemo } from 'react';
 import type { KnowledgeNodeData } from '../../types';
 import type { ConceptDetail } from '../../knowledge-graph.schema';
@@ -20,6 +22,9 @@ interface NodeInspectorPanelProps {
   allNodes?: KnowledgeNodeData[];
   conceptDetail?: ConceptDetail | null;
   isConceptLoading?: boolean;
+  progressSlot?: React.ReactNode;
+  /** Takes the reader to the lesson teaching this concept. */
+  studySlot?: React.ReactNode;
   canManageGraph?: boolean;
   selectedMaterialId?: string | null;
   selectedCourseId?: string | null;
@@ -47,6 +52,8 @@ export function NodeInspectorPanel({
   allNodes = [],
   conceptDetail,
   isConceptLoading = false,
+  progressSlot,
+  studySlot,
   canManageGraph = false,
   selectedMaterialId = null,
   selectedCourseId = null,
@@ -66,6 +73,7 @@ export function NodeInspectorPanel({
   onToggleCollapse,
 }: NodeInspectorPanelProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>('overview');
+  const tx = useTranslations('knowledgeGraph.ui');
   const [showAdminHistory, setShowAdminHistory] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState('');
   const [confirmWithdrawOpen, setConfirmWithdrawOpen] = useState(false);
@@ -227,7 +235,7 @@ export function NodeInspectorPanel({
     });
     if (linkedSteps.length > 0) {
       linkedSteps.sort((a, b) => a.stepNumber - b.stepNumber);
-      return [{ name: 'Quy trình thực thi', steps: linkedSteps }];
+      return [{ name: tx('process'), steps: linkedSteps }];
     }
     return [];
   }, [allNodes, conceptDetail?.processes, node]);
@@ -257,8 +265,8 @@ export function NodeInspectorPanel({
       if (isLinked && (k === 'EXERCISE' || k === 'EXERCISE_STEP' || n.label.toLowerCase().startsWith('bài tập'))) {
         linkedEx.push({
           id: n.id,
-          title: n.label || 'Bài tập rèn luyện',
-          content: n.description || n.auxiliaryActionText || 'Thực hành cài đặt thuật toán.',
+          title: n.label || tx('practiceExercise'),
+          content: n.description || n.auxiliaryActionText || tx('implementIt'),
         });
       }
     });
@@ -285,7 +293,7 @@ export function NodeInspectorPanel({
       if (isLinked && (k === 'EXAMPLE' || n.label.toLowerCase().startsWith('ví dụ'))) {
         linkedEg.push({
           id: n.id,
-          title: n.label || 'Ví dụ minh họa',
+          title: n.label || tx('example'),
           explanation: n.description || '',
         });
       }
@@ -316,10 +324,10 @@ export function NodeInspectorPanel({
           <span className="material-symbols-outlined text-[32px]">touch_app</span>
         </div>
         <h4 className="text-sm font-bold text-slate-800 dark:text-[#E3E3E3]">
-          Chưa chọn thực thể tri thức
+          {tx('noNodeTitle')}
         </h4>
         <p className="text-xs text-slate-500 dark:text-[#C4C7C5] max-w-xs mt-1">
-          Nhấp vào bất kỳ nút nào trên đồ thị Neo4j để xem định nghĩa, quy trình, bài tập, ví dụ và lộ trình liên kết.
+          {tx('noNodeHint')}
         </p>
       </div>
     );
@@ -333,6 +341,15 @@ export function NodeInspectorPanel({
     node.materialTitle,
     1
   );
+
+  // Until the content arrives an empty tab must not claim there is none.
+  const hasContent = {
+    overview: Boolean(definition),
+    processes: processes.length > 0,
+    exercises: exercises.length > 0,
+    examples: examples.length > 0,
+  }[activeTab];
+  const isWaiting = isConceptLoading && !hasContent;
 
   const handleAskAi = () => {
     if (!node) return;
@@ -367,7 +384,7 @@ export function NodeInspectorPanel({
           <div className="flex items-center gap-2 flex-wrap">
             {node.isAuxiliary ? (
               <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 text-[11px] font-bold">
-                Chi tiết phụ trợ • {node.sublabel || 'Quy trình'}
+                {tx('detailBadge', { name: translateSublabel(tx, node.sublabel) || tx('tabProcesses') })}
               </span>
             ) : (
               <span className="px-2.5 py-0.5 rounded-full bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] text-[11px] font-bold">
@@ -386,7 +403,7 @@ export function NodeInspectorPanel({
                 type="button"
                 onClick={() => onEditNode(node)}
                 className="p-1.5 rounded-full text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer border-none bg-transparent"
-                title="Chỉnh sửa thông tin node này"
+                title={tx('editNodeHint')}
               >
                 <span className="material-symbols-outlined text-[18px]">edit</span>
               </button>
@@ -396,7 +413,7 @@ export function NodeInspectorPanel({
                 type="button"
                 onClick={() => setConfirmDeleteOpen(true)}
                 className="p-1.5 rounded-full text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer border-none bg-transparent"
-                title="Xóa node khỏi đồ thị"
+                title={tx('deleteNodeHint')}
               >
                 <span className="material-symbols-outlined text-[18px]">delete</span>
               </button>
@@ -404,7 +421,7 @@ export function NodeInspectorPanel({
             <button
               onClick={onToggleCollapse}
               className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-[#F0F4F9] dark:hover:bg-[#282A2C] transition-colors cursor-pointer border-none bg-transparent"
-              title="Thu gọn bảng chi tiết"
+              title={tx('collapseDetail')}
               type="button"
             >
               <span className="material-symbols-outlined text-[20px]">dock_to_right</span>
@@ -418,46 +435,23 @@ export function NodeInspectorPanel({
           </h3>
           {node.materialTitle && (
             <p className="text-[11px] text-slate-500 dark:text-[#C4C7C5] mt-0.5">
-              Nguồn: {node.materialTitle}
+              {tx('source', { name: node.materialTitle })}
             </p>
           )}
         </div>
 
         {!node.isAuxiliary && (
           <>
-            {/* Mastery bar */}
-            {typeof node.masteryScore === 'number' && node.masteryScore > 0 ? (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-500 dark:text-[#C4C7C5] font-medium">Độ nắm vững</span>
-                  <span className="font-bold text-slate-800 dark:text-[#E3E3E3]">
-                    {node.masteryScore}%
-                  </span>
-                </div>
-                <div className="h-1.5 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${
-                      node.masteryScore >= 80 ? 'bg-emerald-500' : 'bg-[#0B57D0] dark:bg-[#A8C7FA]'
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(0, node.masteryScore))}%` }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 py-1">
-                <span>Độ nắm vững</span>
-                <span className="font-mono text-[10px]">Chưa có dữ liệu học tập</span>
-              </div>
-            )}
+            {progressSlot}
 
             {/* 4 Tabs */}
             <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#F0F4F9] dark:bg-[#282A2C]">
               {(
                 [
-                  ['overview', 'Tổng quan', null],
-                  ['processes', 'Quy trình', totalStepsCount],
-                  ['exercises', 'Bài tập', exercises.length],
-                  ['examples', 'Ví dụ', examples.length],
+                  ['overview', tx('tabOverview'), null],
+                  ['processes', tx('tabProcesses'), totalStepsCount],
+                  ['exercises', tx('tabExercises'), exercises.length],
+                  ['examples', tx('tabExamples'), examples.length],
                 ] as const
               ).map(([key, label, count]) => (
                 <button
@@ -488,10 +482,10 @@ export function NodeInspectorPanel({
             <div className="rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-[#162B4D]/70 dark:to-[#1A237E]/40 border border-blue-200/80 dark:border-blue-900/60 p-4 space-y-2">
               <div className="text-[10px] uppercase font-bold tracking-wider text-[#0B57D0] dark:text-[#A8C7FA] flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[15px]">account_tree</span>
-                <span>Thuộc thực thể tri thức chính</span>
+                <span>{tx('belongsTo')}</span>
               </div>
               <div className="font-extrabold text-sm text-slate-900 dark:text-[#E3E3E3]">
-                {node.parentEntityLabel || 'Thuật toán Sắp xếp nổi bọt'}
+                {node.parentEntityLabel || tx('coreConcept')}
               </div>
               {node.parentEntityId && (
                 <button
@@ -500,7 +494,7 @@ export function NodeInspectorPanel({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B57D0] hover:bg-blue-700 text-white text-[11px] font-bold transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">arrow_back</span>
-                  <span>Mở thực thể tri thức chính</span>
+                  <span>{tx('openMain')}</span>
                 </button>
               )}
             </div>
@@ -512,16 +506,17 @@ export function NodeInspectorPanel({
                   {node.icon || 'info'}
                 </span>
                 <span>
-                  {node.stepNumber ? `Thao tác bước #${node.stepNumber}` : 'Chi tiết nội dung'}
+                  {node.stepNumber ? tx('stepAction', { number: node.stepNumber }) : tx('contentDetail')}
                 </span>
               </div>
               <p className="leading-relaxed whitespace-pre-line text-xs font-normal">
-                {node.auxiliaryActionText || node.description || 'Chi tiết thành phần bổ trợ cho giải thuật.'}
+                {node.auxiliaryActionText || node.description || tx('supportingDetail')}
               </p>
             </div>
           </div>
-        ) : isConceptLoading && activeTab !== 'overview' ? (
-          <div className="space-y-2.5 animate-pulse">
+        ) : isWaiting ? (
+          <div role="status" className="space-y-2.5 animate-pulse">
+            <p className="text-muted-foreground">{tx('loadingKnowledge')}</p>
             <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
             <div className="h-16 w-full rounded-xl bg-slate-100 dark:bg-slate-800/70" />
           </div>
@@ -529,7 +524,7 @@ export function NodeInspectorPanel({
           <>
             <div className="space-y-1.5">
               <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                Định nghĩa &amp; Tri thức cốt lõi
+                {tx('definitionHeading')}
               </div>
               {definition ? (
                 <p className="text-slate-600 dark:text-[#C4C7C5] leading-relaxed whitespace-pre-line">
@@ -537,7 +532,7 @@ export function NodeInspectorPanel({
                 </p>
               ) : (
                 <p className="text-slate-400 italic">
-                  Chưa có định nghĩa chi tiết được lưu trên Neo4j cho thực thể này.
+                  {tx('noDefinition')}
                 </p>
               )}
             </div>
@@ -546,7 +541,7 @@ export function NodeInspectorPanel({
               <div className="rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 p-4 space-y-2">
                 <div className="font-bold text-xs text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">warning</span>
-                  <span>Ngoại lệ &amp; Giới hạn áp dụng</span>
+                  <span>{tx('exceptionsHeading')}</span>
                 </div>
                 <ul className="space-y-1.5 list-disc list-inside text-xs text-amber-950 dark:text-amber-200/90 leading-relaxed">
                   {node.exceptions.map((ex, i) => (
@@ -560,7 +555,7 @@ export function NodeInspectorPanel({
               <div className="rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 p-4 space-y-2">
                 <div className="font-bold text-xs text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                  <span>Điều kiện áp dụng</span>
+                  <span>{tx('conditionsHeading')}</span>
                 </div>
                 <ul className="space-y-1.5 list-disc list-inside text-xs text-blue-950 dark:text-blue-200/90 leading-relaxed">
                   {node.conditions.map((cond, i) => (
@@ -572,7 +567,7 @@ export function NodeInspectorPanel({
 
             {argumentsList.length > 0 && (
               <div className="space-y-1.5">
-                <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">Lập luận</div>
+                <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">{tx('reasoning')}</div>
                 {argumentsList.map((arg, idx) => (
                   <div
                     key={`studio-arg-${idx}`}
@@ -593,7 +588,7 @@ export function NodeInspectorPanel({
             {prereqs.length > 0 && (
               <div className="space-y-1.5">
                 <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                  Tiền đề cần học trước ({prereqs.length})
+                  {tx('prerequisitesHeading', { count: prereqs.length })}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {prereqs.map((pre, idx) => (
@@ -613,7 +608,7 @@ export function NodeInspectorPanel({
             {successors.length > 0 && (
               <div className="space-y-1.5">
                 <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                  Kiến thức kế tiếp ({successors.length})
+                  {tx('successorsHeading', { count: successors.length })}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {successors.map((succ, idx) => (
@@ -633,7 +628,7 @@ export function NodeInspectorPanel({
             {chunksList.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                  Đoạn trích tài liệu gốc ({chunksList.length})
+                  {tx('excerptsHeading', { count: chunksList.length })}
                 </div>
                 <div className="space-y-2">
                   {chunksList.map((chk, idx) => (
@@ -644,7 +639,7 @@ export function NodeInspectorPanel({
                       {chk.locator && (
                         <div className="font-semibold text-slate-800 dark:text-[#E3E3E3] mb-1">
                           {chk.locator.toLowerCase().startsWith('page:')
-                            ? `Trang ${chk.locator.slice(5).trim()}`
+                            ? tx('page', { number: chk.locator.slice(5).trim() })
                             : chk.locator}
                         </div>
                       )}
@@ -658,7 +653,7 @@ export function NodeInspectorPanel({
         ) : activeTab === 'processes' ? (
           processes.length === 0 ? (
             <p className="text-slate-400 italic text-center py-6">
-              Không có quy trình từng bước cho thực thể này.
+              {tx('noProcess')}
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -690,7 +685,7 @@ export function NodeInspectorPanel({
         ) : activeTab === 'exercises' ? (
           exercises.length === 0 ? (
             <p className="text-slate-400 italic text-center py-6">
-              Chưa có bài tập gắn với thực thể này.
+              {tx('noExercise')}
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -705,7 +700,7 @@ export function NodeInspectorPanel({
                     <ol className="space-y-1 pt-1">
                       {ex.steps.map((s, stepIdx) => (
                         <li key={`ex-step-${s.stepNumber || stepIdx}-${stepIdx}`}>
-                          <strong>Bước {s.stepNumber}:</strong> {s.action}
+                          <strong>{tx('stepNumber', { number: s.stepNumber })}</strong> {s.action}
                         </li>
                       ))}
                     </ol>
@@ -716,7 +711,7 @@ export function NodeInspectorPanel({
           )
         ) : examples.length === 0 ? (
           <p className="text-slate-400 italic text-center py-6">
-            Chưa có ví dụ minh họa cho thực thể này.
+            {tx('noExample')}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -747,7 +742,7 @@ export function NodeInspectorPanel({
             >
               <span className="inline-flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px]">history</span>
-                <span>Lịch sử phiên bản</span>
+                <span>{tx('revisionHistory')}</span>
               </span>
               <span className="material-symbols-outlined text-[18px]">
                 {showAdminHistory ? 'expand_less' : 'expand_more'}
@@ -757,12 +752,12 @@ export function NodeInspectorPanel({
             {showAdminHistory && (
               <div className="rounded-2xl bg-[#F0F4F9] dark:bg-[#282A2C] p-3 space-y-2 text-[11px]">
                 <div className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                  Phiên bản ({revisionsQuery.data?.length ?? 0})
+                  {tx('revisions', { count: revisionsQuery.data?.length ?? 0 })}
                 </div>
                 {revisionsQuery.isLoading ? (
-                  <p className="text-slate-400">Đang tải lịch sử phiên bản...</p>
+                  <p className="text-slate-400">{tx('loadingRevisions')}</p>
                 ) : (revisionsQuery.data ?? []).length === 0 ? (
-                  <p className="text-slate-400">Chưa có bản ghi lịch sử revision.</p>
+                  <p className="text-slate-400">{tx('noRevisions')}</p>
                 ) : (
                   <ul className="space-y-1">
                     {(revisionsQuery.data ?? []).slice(0, 4).map((rev, revIdx) => (
@@ -777,12 +772,12 @@ export function NodeInspectorPanel({
                 )}
 
                 <div className="font-bold text-slate-700 dark:text-[#E3E3E3] pt-1">
-                  Nhật ký kiểm toán ({auditQuery.data?.length ?? 0})
+                  {tx('auditLog', { count: auditQuery.data?.length ?? 0 })}
                 </div>
                 {auditQuery.isLoading ? (
-                  <p className="text-slate-400">Đang tải audit log...</p>
+                  <p className="text-slate-400">{tx('loadingAudit')}</p>
                 ) : (auditQuery.data ?? []).length === 0 ? (
-                  <p className="text-slate-400">Chưa có nhật ký thay đổi.</p>
+                  <p className="text-slate-400">{tx('noAudit')}</p>
                 ) : (
                   <ul className="space-y-1">
                     {(auditQuery.data ?? []).slice(0, 4).map((log, logIdx) => (
@@ -799,7 +794,7 @@ export function NodeInspectorPanel({
                   <div className="pt-2 mt-2 border-t border-slate-200/80 dark:border-slate-700 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-slate-700 dark:text-[#E3E3E3]">
-                        Xuất bản ({activePublicationStatus || 'PUBLISHED'})
+                        {tx('publication', { status: activePublicationStatus || 'PUBLISHED' })}
                       </span>
                       {onRetryPublication &&
                         (activePublicationStatus ?? '').toUpperCase() === 'FAILED' && (
@@ -809,7 +804,7 @@ export function NodeInspectorPanel({
                             onClick={() => onRetryPublication(activePublicationId)}
                             className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
                           >
-                            {isRetryingPublication ? 'Đang thử lại...' : 'Thử xuất bản lại'}
+                            {isRetryingPublication ? tx('retrying') : tx('retryPublish')}
                           </button>
                         )}
                     </div>
@@ -820,7 +815,7 @@ export function NodeInspectorPanel({
                         onClick={() => setConfirmWithdrawOpen(true)}
                         className="w-full py-1.5 px-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-[11px] font-bold border border-rose-200/70 dark:border-rose-900 cursor-pointer"
                       >
-                        Thu hồi bản đồ thị đã xuất bản (Withdraw)
+                        {tx('withdraw')}
                       </button>
                     )}
 
@@ -830,7 +825,7 @@ export function NodeInspectorPanel({
                           type="text"
                           value={withdrawReason}
                           onChange={(e) => setWithdrawReason(e.target.value)}
-                          placeholder="Lý do thu hồi (tùy chọn)..."
+                          placeholder={tx('withdrawReason')}
                           className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-[11px] focus:outline-none"
                         />
                         <div className="flex items-center justify-end gap-1.5">
@@ -842,7 +837,7 @@ export function NodeInspectorPanel({
                             }}
                             className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-[10px] font-semibold cursor-pointer"
                           >
-                            Hủy
+                            {tx('cancel')}
                           </button>
                           <button
                             type="button"
@@ -858,7 +853,7 @@ export function NodeInspectorPanel({
                             }}
                             className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
                           >
-                            {isWithdrawing ? 'Đang thu hồi...' : 'Xác nhận thu hồi'}
+                            {isWithdrawing ? tx('withdrawing') : tx('confirmWithdraw')}
                           </button>
                         </div>
                       </div>
@@ -873,6 +868,7 @@ export function NodeInspectorPanel({
 
       {/* Action Footer */}
       <div className="p-4 bg-[#F0F4F9]/70 dark:bg-[#282A2C]/60 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+        {studySlot && <div className="flex">{studySlot}</div>}
         {node.isAuxiliary && node.parentEntityId && (
           <button
             type="button"
@@ -880,7 +876,7 @@ export function NodeInspectorPanel({
             className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#D3E3FD] dark:bg-[#162B4D] text-[#041E49] dark:text-[#A8C7FA] hover:bg-[#B9D0F9] text-xs font-bold transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-            <span>Mở Thực thể tri thức chính</span>
+            <span>{tx('openMain')}</span>
           </button>
         )}
         <div className="flex items-center gap-2">
@@ -890,7 +886,7 @@ export function NodeInspectorPanel({
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0B57D0] hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">smart_toy</span>
-            <span>Hỏi AI Tutor</span>
+            <span>{tx('askTutor')}</span>
           </button>
           {onSwitchToFocus && (
             <button
@@ -899,7 +895,7 @@ export function NodeInspectorPanel({
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-[#1E1F20] hover:bg-slate-100 dark:hover:bg-[#333537] text-slate-700 dark:text-[#E3E3E3] text-xs font-bold border border-slate-200/80 dark:border-slate-700 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">center_focus_strong</span>
-              <span>Focus</span>
+              <span>{tx('focus')}</span>
             </button>
           )}
         </div>
@@ -910,7 +906,7 @@ export function NodeInspectorPanel({
             {confirmDeleteOpen ? (
               <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 space-y-2 text-xs">
                 <p className="font-semibold text-rose-800 dark:text-rose-200">
-                  Xác nhận xóa khái niệm "{node.label}" khỏi đồ thị?
+                  {tx('confirmDelete', { name: node.label })}
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -921,14 +917,14 @@ export function NodeInspectorPanel({
                     }}
                     className="flex-1 py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer border-none text-[11px]"
                   >
-                    Xóa ngay
+                    {tx('deleteNow')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteOpen(false)}
                     className="py-1.5 px-3 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer border-none text-[11px]"
                   >
-                    Hủy
+                    {tx('cancel')}
                   </button>
                 </div>
               </div>
@@ -941,7 +937,7 @@ export function NodeInspectorPanel({
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[#0B57D0] dark:text-[#A8C7FA] text-xs font-bold transition-colors cursor-pointer border border-blue-200/60 dark:border-blue-900/60"
                   >
                     <span className="material-symbols-outlined text-[16px]">edit</span>
-                    <span>Sửa node</span>
+                    <span>{tx('editNode')}</span>
                   </button>
                 )}
                 {onDeleteNode && (
@@ -951,7 +947,7 @@ export function NodeInspectorPanel({
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors cursor-pointer border border-rose-200/60 dark:border-rose-900/60"
                   >
                     <span className="material-symbols-outlined text-[16px]">delete</span>
-                    <span>Xóa node</span>
+                    <span>{tx('deleteNode')}</span>
                   </button>
                 )}
               </div>
@@ -968,9 +964,7 @@ export function NodeInspectorPanel({
           >
             <span className="material-symbols-outlined text-[16px]">edit_note</span>
             <span>
-              {isStartingDraft
-                ? 'Đang tạo bản nháp...'
-                : 'Mở Trình duyệt nháp tài liệu (/tasks)'}
+              {isStartingDraft ? tx('creatingDraft') : tx('openDraft')}
             </span>
           </button>
         )}

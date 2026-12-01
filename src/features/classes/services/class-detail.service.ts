@@ -2,10 +2,16 @@ import { api } from '@/lib/axios';
 import { ApiError, type ApiResponse, type PaginatedResponse } from '@/types/common';
 import { getClassById, normalizeClassApiId, type ClassLookupResult } from './class.service';
 import type { ClassItem } from '../schemas/class.schema';
-import { classOverviewResponseSchema } from '../schemas/class-detail.schema';
+import {
+  classOverviewResponseSchema,
+  assignCourseInputSchema,
+  updateClassCourseInputSchema,
+} from '../schemas/class-detail.schema';
 import type {
   ClassDetailData,
   ClassCourse,
+  AssignCourseInput,
+  UpdateClassCourseInput,
   ClassAnnouncement,
   GradebookStudent,
   GradebookAiAnalysis,
@@ -907,6 +913,12 @@ export async function getClassCourses(classId: string): Promise<ClassCourse[]> {
             : rec.instructorName
               ? String(rec.instructorName)
               : undefined,
+        teacherId: teacher?.id
+          ? String(teacher.id)
+          : rec.teacherId
+            ? String(rec.teacherId)
+            : null,
+        academicYear: rec.academicYear ? String(rec.academicYear) : undefined,
         studentsCount:
           rec.studentsCount !== undefined ? Number(rec.studentsCount) : undefined,
         knowledgeNodesCount:
@@ -1223,21 +1235,41 @@ export async function getClassDetailData(classId: string): Promise<ClassDetailDa
 }
 
 /**
- * Assign a course to class.
+ * Assign a course to class (optionally with an assigned teacher).
  * Endpoint: POST /api/v1/classes/{classId}/courses
  */
 export async function assignCourseToClass(
   classId: string,
-  courseId: string,
+  courseOrInput: string | AssignCourseInput,
   semester = 'Học kỳ 1',
   academicYear = '2026-2027'
 ): Promise<void> {
   const apiId = normalizeClassApiId(classId);
+  const input =
+    typeof courseOrInput === 'string'
+      ? { courseId: courseOrInput, semester, academicYear }
+      : assignCourseInputSchema.parse(courseOrInput);
+
   await api.post<ApiResponse<unknown>>(`/classes/${apiId}/courses`, {
-    courseId,
-    semester,
-    academicYear,
+    courseId: input.courseId,
+    semester: input.semester ?? semester,
+    academicYear: input.academicYear ?? academicYear,
+    ...(input.teacherId ? { teacherId: input.teacherId } : {}),
   });
+}
+
+/**
+ * Update class-course metadata (e.g. assign/change/clear teacher, semester, academicYear, status).
+ * Endpoint: PUT /api/v1/classes/{classId}/courses/{courseId}
+ */
+export async function updateClassCourse(
+  classId: string,
+  courseId: string,
+  input: UpdateClassCourseInput
+): Promise<void> {
+  const apiId = normalizeClassApiId(classId);
+  const parsed = updateClassCourseInputSchema.parse(input);
+  await api.put<ApiResponse<unknown>>(`/classes/${apiId}/courses/${courseId}`, parsed);
 }
 
 /**

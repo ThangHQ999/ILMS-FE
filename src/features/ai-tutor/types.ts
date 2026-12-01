@@ -109,6 +109,13 @@ export interface ChatMessage {
   step_progress?: SocraticStepProgress | null;
   referenced_chunk_ids?: string[];
   referenced_node_ids?: string[];
+  /** How the tutor taught in this answer, and the concept it was about. */
+  active_strategy?: string | null;
+  active_canonical_code?: string | null;
+  /** Set on an answer about the website, which is not part of the tutoring history. */
+  siteQuestion?: string;
+  /** Kept in this browser only, so the server does not know its id. */
+  isLocal?: boolean;
   user_feedback?: string | null;
   feedback_rating?: 'LIKE' | 'DISLIKE' | '1' | '2' | '3' | '4' | '5' | null;
   isStreaming?: boolean;

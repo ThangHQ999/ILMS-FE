@@ -4,11 +4,9 @@ import React, { useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCurrentUser } from '../hooks/useCurrentUser';
-import { RegisterHeader } from './RegisterHeader';
+import { consumePostLoginRedirect, savePostLoginRedirect } from '@/lib/auth-redirect';
+import { AuthShell } from './shell/AuthShell';
 import { RegisterForm } from './RegisterForm';
-import { RegisterShowcase } from './RegisterShowcase';
-import { RegisterTrustMetrics } from './RegisterTrustMetrics';
-import { RegisterFooter } from './RegisterFooter';
 
 function RegisterParamsBanner() {
   const searchParams = useSearchParams();
@@ -26,7 +24,7 @@ function RegisterParamsBanner() {
   ].includes(error);
 
   return (
-    <div className="w-full max-w-md lg:max-w-7xl mx-auto mb-4 px-5 py-3 rounded-full bg-[#FCEBA4] dark:bg-[#3C2A1E] text-[#725200] dark:text-[#FFB784] text-xs font-medium flex items-center gap-2.5 animate-fade-in border-none shadow-none">
+    <div role="alert" className="w-full mb-4 px-5 py-3 rounded-2xl bg-[#FCEBA4] dark:bg-[#3C2A1E] text-[#725200] dark:text-[#FFB784] text-xs font-medium flex items-center gap-2.5 animate-fade-in border-none shadow-none">
       <span className="material-symbols-outlined text-[18px] text-[#725200] dark:text-[#FFB784] shrink-0">
         warning
       </span>
@@ -44,35 +42,21 @@ export function RegisterPageView() {
   const { data: user, isSuccess } = useCurrentUser();
 
   useEffect(() => {
+    const rawRedirect = new URLSearchParams(window.location.search).get('redirect');
+    if (rawRedirect) {
+      savePostLoginRedirect(rawRedirect);
+    }
     if (isSuccess && user) {
-      router.replace('/dashboard');
+      router.replace(consumePostLoginRedirect('/dashboard', rawRedirect));
     }
   }, [isSuccess, user, router]);
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#E1E5EA] dark:bg-[#131314] text-[#1F1F1F] dark:text-[#E3E3E3] antialiased">
-      <RegisterHeader />
-
-      <main className="w-full pt-16 sm:pt-20 flex-grow flex flex-col justify-between relative overflow-hidden">
-        <div className="flex flex-col w-full relative py-6 md:py-10 px-4 sm:px-6 lg:px-12 items-center justify-center min-h-[calc(100vh-5rem)]">
-          <Suspense fallback={null}>
-            <RegisterParamsBanner />
-          </Suspense>
-
-          {/* Main Container */}
-          <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col gap-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              <RegisterForm />
-              <RegisterShowcase />
-            </div>
-
-            <RegisterTrustMetrics />
-          </div>
-        </div>
-      </main>
-
-      <RegisterFooter />
-    </div>
+    <AuthShell>
+      <Suspense fallback={null}>
+        <RegisterParamsBanner />
+      </Suspense>
+      <RegisterForm />
+    </AuthShell>
   );
 }
-

@@ -1,17 +1,29 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { getSafeRedirectPath } from '@/lib/auth-redirect';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 import { useOAuthLogin } from '../hooks/useOAuthLogin';
+import { useOwlSignals } from './scene/OwlContext';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { CheckEmailNotice } from './CheckEmailNotice';
 import { OAuthProvider } from '../types';
 
 export function RegisterForm() {
   const t = useTranslations('auth.register');
   const tCommon = useTranslations('common');
   const tAuth = useTranslations('auth');
+  const [loginHref, setLoginHref] = useState('/login');
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('redirect');
+    const safe = getSafeRedirectPath(raw, '');
+    if (safe) {
+      setLoginHref(`/login?redirect=${encodeURIComponent(safe)}`);
+    }
+  }, []);
   const {
     formData,
     errors,
@@ -20,37 +32,30 @@ export function RegisterForm() {
     passwordStrength,
     isLoading,
     isSuccess,
+    sentTo,
+    startOver,
     handleChange,
     togglePasswordVisibility,
     toggleConfirmPasswordVisibility,
     handleRegister,
   } = useRegisterForm();
   const { loginWithOAuth, loadingProvider } = useOAuthLogin();
+  useOwlSignals({
+    isPasswordShown: showPassword || showConfirmPassword,
+    strength: passwordStrength.score,
+    errors,
+    isSuccess,
+  });
+
+  if (sentTo) return <CheckEmailNotice email={sentTo} onUseAnother={startOver} />;
 
   return (
-    <div className="w-full lg:col-span-7 flex flex-col justify-center">
-      <div className="w-full bg-white dark:bg-[#1E1F20] rounded-3xl p-6 sm:p-8 md:p-10 shadow-none border-none transition-all duration-300">
-        {/* Top Badge & Header */}
+    <div>
         <div className="mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D3E3FD] text-[#041E49] dark:bg-[#162B4D] dark:text-[#A8C7FA] text-xs font-medium mb-3 border-none shadow-none">
-            <span className="material-symbols-outlined text-[16px] animate-pulse" style={{ fontVariationSettings: "'FILL' 1" }}>
-              auto_awesome
-            </span>
-            <span>{t('badge')}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#E3E3E3] tracking-tight mb-2">
-            {t('title')}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-[#C4C7C5]">
-            {t('subtitle')}
-          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{t('title')}</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-sky-100/80">{t('subtitle')}</p>
         </div>
 
-        {isSuccess && (
-          <div role="status" className="mb-4 rounded-2xl bg-[#C4EED0] text-[#0D652D] dark:bg-[#142E20] dark:text-[#81C995] p-3 text-xs border-none">
-            {t('successMessage')}
-          </div>
-        )}
         {errors.general && (
           <div role="alert" className="mb-4 rounded-2xl bg-[#FAD2CF] text-[#B3261E] dark:bg-[#3C1919] dark:text-[#F28B82] p-3 text-xs border-none">
             {errors.general}
@@ -60,17 +65,19 @@ export function RegisterForm() {
         <form className="space-y-4" onSubmit={handleRegister} noValidate>
           {/* 1. Name Cluster: 3 Columns */}
           <div>
-            <label className="block text-sm font-semibold text-slate-800 dark:text-[#E3E3E3] mb-1.5">
+            <label className="block text-sm font-semibold text-slate-800 dark:text-sky-50 mb-1.5">
               {t('fullName')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <input
                   name="lastName"
+                  autoComplete="family-name"
+                  aria-label={t('lastName')}
                   value={formData.lastName}
                   onChange={handleChange}
                   placeholder={t('lastNamePlaceholder')}
-                  className="w-full h-11 px-4 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] text-sm border-none focus:outline-none transition-all"
+                  className="ilms-auth-input w-full h-11 px-4 rounded-full text-sm"
                 />
                 {errors.lastName && <p className="mt-1 text-xs text-red-500">{errors.lastName}</p>}
                 <span className="block mt-1 text-[11px] text-slate-400 px-2">{t('lastNameHint')}</span>
@@ -78,20 +85,24 @@ export function RegisterForm() {
               <div>
                 <input
                   name="middleName"
+                  autoComplete="additional-name"
+                  aria-label={t('middleName')}
                   value={formData.middleName}
                   onChange={handleChange}
                   placeholder={t('middleNamePlaceholder')}
-                  className="w-full h-11 px-4 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] text-sm border-none focus:outline-none transition-all"
+                  className="ilms-auth-input w-full h-11 px-4 rounded-full text-sm"
                 />
                 <span className="block mt-1 text-[11px] text-slate-400 px-2">{t('middleNameHint')}</span>
               </div>
               <div>
                 <input
                   name="firstName"
+                  autoComplete="given-name"
+                  aria-label={t('firstName')}
                   value={formData.firstName}
                   onChange={handleChange}
                   placeholder={t('firstNamePlaceholder')}
-                  className="w-full h-11 px-4 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] text-sm border-none focus:outline-none transition-all"
+                  className="ilms-auth-input w-full h-11 px-4 rounded-full text-sm"
                 />
                 {errors.firstName && <p className="mt-1 text-xs text-red-500">{errors.firstName}</p>}
                 <span className="block mt-1 text-[11px] text-slate-400 px-2">{t('firstNameHint')}</span>
@@ -101,19 +112,20 @@ export function RegisterForm() {
 
           {/* 2. Email */}
           <div>
-            <label className="block text-sm font-semibold text-slate-800 dark:text-[#E3E3E3] mb-1.5" htmlFor="reg-email">
+            <label className="block text-sm font-semibold text-slate-800 dark:text-sky-50 mb-1.5" htmlFor="reg-email">
               {t('email')} <span className="text-red-500">*</span>
             </label>
             <div className="relative flex items-center">
-              <span className="absolute left-4 material-symbols-outlined text-slate-400 text-[18px]">mail</span>
+              <span className="absolute left-4 material-symbols-outlined z-10 text-slate-500 dark:text-sky-200/80 text-[18px]">mail</span>
               <input
                 id="reg-email"
                 name="email"
+                autoComplete="email"
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder={t('emailPlaceholder')}
-                className="w-full h-11 pl-11 pr-4 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] text-sm border-none focus:outline-none transition-all"
+                className="ilms-auth-input w-full h-11 pl-11 pr-4 rounded-full text-sm"
               />
             </div>
             {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
@@ -122,19 +134,20 @@ export function RegisterForm() {
           {/* 3. Passwords & Strength */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-semibold text-slate-800 dark:text-[#E3E3E3] mb-1.5" htmlFor="reg-pwd">
+              <label className="block text-sm font-semibold text-slate-800 dark:text-sky-50 mb-1.5" htmlFor="reg-pwd">
                 {t('password')} <span className="text-red-500">*</span>
               </label>
               <div className="relative flex items-center">
-                <span className="absolute left-4 material-symbols-outlined text-slate-400 text-[18px]">lock</span>
+                <span className="absolute left-4 material-symbols-outlined z-10 text-slate-500 dark:text-sky-200/80 text-[18px]">lock</span>
                 <input
                   id="reg-pwd"
                   name="password"
+                  autoComplete="new-password"
                   type={showPassword ? 'text' : 'password'}
                   value={formData.password}
                   onChange={handleChange}
                   placeholder={t('passwordPlaceholder')}
-                  className="w-full h-11 pl-11 pr-11 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] text-sm border-none focus:outline-none transition-all"
+                  className="ilms-auth-input w-full h-11 pl-11 pr-11 rounded-full text-sm"
                 />
                 <button type="button" onClick={togglePasswordVisibility} aria-label={t('togglePassword')} className="absolute right-3.5 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined text-[18px]">{showPassword ? 'visibility_off' : 'visibility'}</span>
@@ -144,19 +157,20 @@ export function RegisterForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 dark:text-[#E3E3E3] mb-1.5" htmlFor="reg-cpwd">
+              <label className="block text-sm font-semibold text-slate-800 dark:text-sky-50 mb-1.5" htmlFor="reg-cpwd">
                 {t('confirmPassword')} <span className="text-red-500">*</span>
               </label>
               <div className="relative flex items-center">
-                <span className="absolute left-4 material-symbols-outlined text-slate-400 text-[18px]">lock_reset</span>
+                <span className="absolute left-4 material-symbols-outlined z-10 text-slate-500 dark:text-sky-200/80 text-[18px]">lock_reset</span>
                 <input
                   id="reg-cpwd"
                   name="confirmPassword"
+                  autoComplete="new-password"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   placeholder={t('confirmPasswordPlaceholder')}
-                  className="w-full h-11 pl-11 pr-11 rounded-full bg-[#F0F4F9] dark:bg-[#282A2C] text-slate-900 dark:text-[#E3E3E3] text-sm border-none focus:outline-none transition-all"
+                  className="ilms-auth-input w-full h-11 pl-11 pr-11 rounded-full text-sm"
                 />
                 <button type="button" onClick={toggleConfirmPasswordVisibility} aria-label={t('toggleConfirmPassword')} className="absolute right-3.5 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined text-[18px]">{showConfirmPassword ? 'visibility_off' : 'visibility'}</span>
@@ -197,7 +211,7 @@ export function RegisterForm() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#D3E3FD] hover:bg-[#B9D0F9] text-[#041E49] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] dark:text-[#062E6F] font-medium text-sm border-none shadow-none transition-colors whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            className="ilms-auth-primary w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-bold text-sm transition-transform hover:-translate-y-0.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
           >
             <span>{isLoading ? t('submitting') : t('submitButton')}</span>
             <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
@@ -205,19 +219,14 @@ export function RegisterForm() {
         </form>
 
         {/* 6. Social Signup */}
-        <div className="mt-6 pt-5 relative">
-          <div className="relative flex items-center justify-center mb-4">
-            <div className="w-full h-[1px] bg-[#E1E5EA] dark:bg-[#282A2C]" />
-            <span className="absolute px-3 bg-white dark:bg-[#1E1F20] text-[11px] text-slate-400 font-medium tracking-wider uppercase">
-              {t('quickRegister')}
-            </span>
-          </div>
+        <div className="mt-6">
+          <div className="ilms-auth-divider mb-4">{t('quickRegister')}</div>
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               disabled={loadingProvider !== null || isLoading}
               onClick={() => loginWithOAuth('google')}
-              className="flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3] border-none shadow-none text-sm font-medium transition-colors disabled:opacity-60 cursor-pointer"
+              className="ilms-auth-chip flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-full text-sm font-semibold disabled:opacity-60 cursor-pointer"
             >
               {loadingProvider === 'google' ? (
                 <span className="w-4 h-4 border-2 border-[#0B57D0] border-t-transparent rounded-full animate-spin shrink-0" />
@@ -235,7 +244,7 @@ export function RegisterForm() {
               type="button"
               disabled={loadingProvider !== null || isLoading}
               onClick={() => loginWithOAuth('github')}
-              className="flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-full bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F] dark:bg-[#282A2C] dark:hover:bg-[#333537] dark:text-[#E3E3E3] border-none shadow-none text-sm font-medium transition-colors disabled:opacity-60 cursor-pointer"
+              className="ilms-auth-chip flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-full text-sm font-semibold disabled:opacity-60 cursor-pointer"
             >
               {loadingProvider === 'github' ? (
                 <span className="w-4 h-4 border-2 border-slate-700 dark:border-white border-t-transparent rounded-full animate-spin shrink-0" />
@@ -251,14 +260,13 @@ export function RegisterForm() {
 
         {/* 7. Footer Link */}
         <div className="mt-6 text-center">
-          <p className="text-sm text-slate-500 dark:text-[#C4C7C5]">
+          <p className="text-sm text-slate-600 dark:text-sky-100/75">
             {t('hasAccountPrompt')}{' '}
-            <Link href="/login" className="text-[#0B57D0] dark:text-[#A8C7FA] font-medium hover:underline">
+            <Link href={loginHref} className="font-bold text-blue-700 dark:text-sky-200 hover:underline">
               {t('loginNow')}
             </Link>
           </p>
         </div>
-      </div>
     </div>
   );
 }

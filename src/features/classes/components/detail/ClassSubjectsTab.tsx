@@ -279,7 +279,7 @@ export function ClassSubjectsTab({
               key={c.id}
               course={c}
               canRemove={currentRole === 'owner'}
-              onAssignTeacher={() => onAssignTeacherClick(c)}
+              onAssignTeacher={currentRole !== 'student' ? () => onAssignTeacherClick(c) : undefined}
               onAiExtract={() => handleTriggerAiExtract(c)}
               onRemove={() => onRemoveClick(c)}
             />
@@ -350,6 +350,16 @@ export function ClassSubjectsTab({
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center">
+                  {currentRole !== 'student' && (
+                    <button
+                      type="button"
+                      onClick={() => onAssignTeacherClick(c)}
+                      className="px-4 py-2.5 rounded-full bg-[#E1E5EA] dark:bg-[#282A2C] text-gray-800 dark:text-[#E3E3E3] hover:opacity-90 font-semibold text-xs transition-all border-none flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">person_add</span>
+                      <span>{t('assignInstructorBtn')}</span>
+                    </button>
+                  )}
                   <Link
                     href={`/courses/${c.id}`}
                     className="px-5 py-2.5 rounded-full bg-[#D3E3FD] dark:bg-[#A8C7FA] text-[#041E49] dark:text-[#062E6F] hover:brightness-95 font-semibold text-xs transition-all border-none flex items-center gap-1.5 whitespace-nowrap"

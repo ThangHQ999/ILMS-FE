@@ -7,7 +7,7 @@ import { useScrollSectionProgress } from '../hooks/useScrollSectionProgress';
 import { LandingHeader } from './LandingHeader';
 import { LandingFooter } from './LandingFooter';
 import { ScrollConstellationRail } from './shared/ScrollConstellationRail';
-import { AtmosphericHorizonBackdrop } from './shared/AtmosphericHorizonBackdrop';
+import { AtmosphericHorizonBackdrop } from '@/components/shared/AtmosphericHorizonBackdrop';
 import { LandingHeroSection } from './sections/LandingHeroSection';
 import { SocraticDialecticSection } from './sections/SocraticDialecticSection';
 import { SmartClassroomSection } from './sections/SmartClassroomSection';
